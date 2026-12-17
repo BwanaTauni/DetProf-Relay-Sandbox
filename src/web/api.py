@@ -36,7 +36,7 @@ def _data_url(data: bytes, mime: str) -> str:
 def _region_json(regions) -> list[dict[str, object]]:
     return [{"id": r.rid, "color": "#%02x%02x%02x" % r.rgb,
              "type": r.mode, "angle": math.degrees(r.stitch_angle),
-             "enabled": True} for r in regions]
+             "bbox": list(r.bbox), "area": r.area, "enabled": True} for r in regions]
 
 
 def load_file(state: ApiState, payload: dict[str, object]) -> dict[str, object]:
