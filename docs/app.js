@@ -3,7 +3,7 @@ const S = {regions: [], spools: [], width: 640, height: 420, selected: null,
   vertex: null, editContour: false,
   server: false, before: '', after: '', box: null, dragging: false,
   rotating: false, panning: false, zoom: 1, panX: 0, panY: 0, panStart: null,
-  viewMode: 'realism', dstPaths: []}; const demoSvg = [
+  viewMode: 'realism', dstPaths: [], dstEvents: [], palette: [], dpr: 1}; const demoSvg = [
   '<svg xmlns="http://www.w3.org/2000/svg" width="640" height="420">',
   '<rect width="640" height="420" fill="#252b35"/>',
   '<path fill="#38b58b" d="M90 230 180 80 270 230 360 80 480 230 550 340Z"/>',
@@ -23,8 +23,14 @@ function imageSize(url) { return new Promise((resolve, reject) => {
   const img = new Image(); img.onload = () => resolve([img.naturalWidth, img.naturalHeight]);
   img.onerror = reject; img.src = url; }); } function canvasPoint(event, canvas) {
   const rect = canvas.getBoundingClientRect();
-  return {x: (event.clientX-rect.left)*canvas.width/rect.width,
-    y: (event.clientY-rect.top)*canvas.height/rect.height}; }
+  return {x: (event.clientX-rect.left)*S.width/rect.width,
+    y: (event.clientY-rect.top)*S.height/rect.height}; }
+function resizeCanvas(canvas,w,h) {
+  const d=window.devicePixelRatio||1; S.dpr=d;
+  canvas.style.width=`${w}px`; canvas.style.height=`${h}px`;
+  canvas.width=Math.round(w*d); canvas.height=Math.round(h*d);
+  canvas.getContext('2d').setTransform(d,0,0,d,0,0);
+}
 function setImages(before, after, width, height) {
   Object.assign(S, {before, after, width, height}); const stage = $('imageStage');
   stage.style.display = 'block';
@@ -32,9 +38,10 @@ function setImages(before, after, width, height) {
   [['beforeImage', before], ['afterImage', after]].forEach(([id, src]) => {
     const img = $(id); img.src = src;
     img.style.width = `${width}px`; img.style.height = `${height}px`; });
-  $('overlay').width = width; $('overlay').height = height; $('emptyState').style.display = 'none';
+  resizeCanvas($('overlay'),width,height); $('emptyState').style.display = 'none';
   $('beforeImage').style.clipPath='inset(0 50% 0 0)';
   $('afterImage').style.clipPath='inset(0 0 0 50%)';
+  $('curtainLine').style.width='1.5px';
   $('dimensionText').textContent = `${width} × ${height} px`; drawOverlay(); }
 async function loadDemo() {
   S.regions = demoRegions.map(r => ({...r})); S.spools = [0, 1, 2];
@@ -65,7 +72,8 @@ async function loadFile(file) {
     const form = new FormData(); form.append('file', file);
     const res = await fetch('/api/load', {method: 'POST', body: form});
     const data = await res.json(); if (!res.ok) throw Error(data.error);
-    S.regions = data.regions; S.spools = data.palette.map((_, i) => i);
+    S.regions = data.regions; S.palette = data.palette;
+    S.spools = data.palette.map((_, i) => i);
     setImages(data.preview, data.preview, data.width, data.height); } else {
     const url = file.type === 'image/png' ? URL.createObjectURL(file) : $url(await file.text());
     const [w, h] = await imageSize(url); setImages(url, url, w, h);
@@ -104,7 +112,7 @@ function requestData() {
   ['beforeImage','afterImage'].forEach(id=>$(id).style.visibility=mode==='dst'?'hidden':'visible');
   $('curtainLine').style.display=mode==='dst'?'none':'block';
   if(mode==='dst' && S.server){ const data=await post('/api/dst_preview',requestData());
-    S.dstPaths=data.events||data.stitches||[];
+    S.dstPaths=data.stitches||[]; S.dstEvents=data.events||[];
     status(`DST · ${S.dstPaths.length} · J${data.jumps} · T${data.trims}`); }
   drawOverlay(); } async function renderNow() {
   if (!S.regions.length) return; status('Идёт расчёт стежков...'); if (S.server) {
@@ -116,25 +124,28 @@ function requestData() {
       ' области · демо'; }
   $('afterImage').src = S.after; status('Предпросмотр готов'); drawOverlay();
   if(S.viewMode==='dst') await setViewMode('dst'); } function drawOverlay() {
-  const c = $('overlay'), ctx = c.getContext('2d'); ctx.clearRect(0, 0, c.width, c.height);
+  const c=$('overlay'),ctx=c.getContext('2d');
+  ctx.clearRect(0,0,S.width,S.height); ctx.lineWidth=1.5/(S.dpr*S.zoom);
   if(S.viewMode==='dst') drawDstPaths(ctx); if (S.box) {
-    ctx.strokeStyle = '#7de0b2'; ctx.setLineDash([6, 4]);
+    ctx.strokeStyle='#7de0b2';ctx.setLineDash([5/(S.dpr*S.zoom),3/(S.dpr*S.zoom)]);
     ctx.strokeRect(S.box[0], S.box[1], S.box[2]-S.box[0], S.box[3]-S.box[1]); }
   const r = S.regions.find(x => x.id === S.selected); if (!r) return;
   const [x0, y0, x1, y1] = r.bbox;
   if (S.editContour) drawNodes(ctx,r);
   ctx.strokeStyle = r.enabled ? '#ffe37d' : '#ff6f78';
-  ctx.setLineDash([7, 4]); ctx.strokeRect(x0, y0, x1-x0, y1-y0); ctx.setLineDash([]);
+  ctx.setLineDash([5/(S.dpr*S.zoom),3/(S.dpr*S.zoom)]);
+  ctx.strokeRect(x0,y0,x1-x0,y1-y0);ctx.setLineDash([]);
   const x = (x0+x1)/2, y = (y0+y1)/2, a = r.angle*Math.PI/180;
-  ctx.strokeStyle = '#47e4ff'; ctx.lineWidth = 3; ctx.beginPath();
+  ctx.strokeStyle='#47e4ff'; ctx.lineWidth=1.5/(S.dpr*S.zoom); ctx.beginPath();
   ctx.moveTo(x-Math.cos(a)*34, y-Math.sin(a)*34);
   ctx.lineTo(x+Math.cos(a)*34, y+Math.sin(a)*34); ctx.stroke();
-  ctx.beginPath(); ctx.arc(x+Math.cos(a)*34, y+Math.sin(a)*34, 7, 0, Math.PI*2);
+  ctx.beginPath(); ctx.arc(x+Math.cos(a)*34,y+Math.sin(a)*34,4/(S.dpr*S.zoom),0,Math.PI*2);
   ctx.fillStyle = '#47e4ff'; ctx.fill(); } function areaAt(x, y) {
   const inside=p=>p.reduce((v,a,i)=>{const b=p[(i+1)%p.length];
     return v+Number((a[1]>y)!==(b[1]>y)&&x<(b[0]-a[0])*(y-a[1])/(b[1]-a[1])+a[0]);},0)%2;
-  const hit=r=>r.thumbnail?.length ? r.thumbnail.reduce((n,p)=>n+inside(p),0)%2===1 :
-    x>=r.bbox[0]&&x<=r.bbox[2]&&y>=r.bbox[1]&&y<=r.bbox[3];
+  const hit=r=>!r.is_background&&(r.thumbnail?.length ?
+    r.thumbnail.reduce((n,p)=>n+inside(p),0)%2===1 :
+    x>=r.bbox[0]&&x<=r.bbox[2]&&y>=r.bbox[1]&&y<=r.bbox[3]);
   return S.regions.filter(hit).sort((a,b)=>a.area-b.area||b.id-a.id)[0]; }
 function setAngle(degrees) {
   const r = S.regions.find(x => x.id === S.selected); if (!r) return;
@@ -151,16 +162,21 @@ function angleFromPoint(x, y) {
   const r=S.regions.find(v=>v.id===S.selected); if(!r)return;
   const cx=(r.bbox[0]+r.bbox[2])/2, cy=(r.bbox[1]+r.bbox[3])/2;
   setAngle(Math.atan2(y-cy,x-cx)*180/Math.PI); } function angleFromEvent(e, canvas) {
-  const rect=canvas.getBoundingClientRect(); const x=(e.clientX-rect.left)*canvas.width/rect.width;
-  const y=(e.clientY-rect.top)*canvas.height/rect.height; angleFromPoint(x,y); }
+  const rect=canvas.getBoundingClientRect();
+  angleFromPoint((e.clientX-rect.left)*150/rect.width,
+    (e.clientY-rect.top)*150/rect.height); }
 function drawDial() {
-  const c = $('angleDial'), ctx = c.getContext('2d'); ctx.clearRect(0,0,c.width,c.height);
-  ctx.strokeStyle = '#435064'; ctx.lineWidth = 2; ctx.beginPath();
-  ctx.arc(75,75,52,0,Math.PI*2); ctx.stroke();
-  const r = S.regions.find(x => x.id === S.selected); const a = (r?.angle || 0)*Math.PI/180;
-  ctx.strokeStyle = '#7de0b2'; ctx.lineWidth = 4; ctx.beginPath();
+  const c=$('angleDial'); resizeCanvas(c,150,150);
+  const ctx=c.getContext('2d'); ctx.clearRect(0,0,150,150);
+  ctx.strokeStyle='#435064'; ctx.lineWidth=1.5/S.dpr; ctx.beginPath();
+  ctx.arc(75,75,52,0,Math.PI*2);ctx.stroke();
+  const r=S.regions.find(x=>x.id===S.selected),a=(r?.angle||0)*Math.PI/180;
+  ctx.strokeStyle='#7de0b2';ctx.beginPath();
   ctx.moveTo(75-Math.cos(a)*38,75-Math.sin(a)*38);
-  ctx.lineTo(75+Math.cos(a)*38,75+Math.sin(a)*38); ctx.stroke(); }
+  ctx.lineTo(75+Math.cos(a)*38,75+Math.sin(a)*38);ctx.stroke(); }
+function refreshCanvases() {
+  resizeCanvas($('overlay'),S.width,S.height); drawOverlay(); drawDial();
+}
 function demoPng(){const i=new Image();i.onload=()=>{const c=document.createElement('canvas');
   c.width=S.width;c.height=S.height;c.getContext('2d').drawImage(i,0,0);
   c.toBlob(b=>downloadBlob(b,'demo.png'),'image/png')};i.src=S.after}
@@ -216,6 +232,7 @@ function fitToScreen() {
     if (r) { r.type = $('stitchType').value; renderNow(); } };
   $('density').oninput = e => $('densityValue').textContent = `${e.target.value} px`;
   $('pullComp').oninput = e => $('pullValue').textContent = `${e.target.value} мм`;
-  bindCanvasPointer(); document.querySelectorAll('[data-export]').forEach(b => b.onclick = () =>
+  window.onresize=refreshCanvases; bindCanvasPointer();
+  document.querySelectorAll('[data-export]').forEach(b => b.onclick = () =>
     exportFile(b.dataset.export).catch(e => alert(e.message))); } bind(); detectServer();
 
