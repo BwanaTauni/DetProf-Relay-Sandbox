@@ -239,8 +239,9 @@ def load_svg(svg_text: str, color_tol: float = 28.0, flat_tol: float = 0.25) -> 
     rule = _parse_style(root.attrib.get("style", "")).get("fill-rule", "evenodd")
     raw: list[tuple[RGB, tuple[tuple[Point, ...], ...], str, bool]] = []
     grads = _gradient_colors(root)
+    curve_tol = min(flat_tol, min(width, height) / 1200.0 * 0.25)
     _walk(root, (1.0, 0.0, 0.0, 1.0, -ox, -oy), None, rule, 1.0,
-          flat_tol, grads, (width, height), raw)
+          curve_tol, grads, (width, height), raw)
     palette, ids = _cluster_colors([it[0] for it in raw], color_tol)
     shapes = tuple(SvgShape(i, ids[i], palette[ids[i]], it[1], it[2], it[3])
                    for i, it in enumerate(raw))

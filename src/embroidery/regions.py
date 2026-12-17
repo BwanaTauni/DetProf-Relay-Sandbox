@@ -68,26 +68,41 @@ def _fill_row(smap: array, cmap: array, row_off: int, gw: int,
         elif prev != 0 and acc == 0:
             for x in range(start_x, min(gw, int(math.ceil(xval - 0.5)))):
                 smap[row_off + x], cmap[row_off + x] = sid, cid
+def _downsample_maps(src_s: array, src_c: array, sw: int, sh: int,
+                     gw: int, gh: int) -> tuple[array, array]:
+    smap, cmap = array("h", [-1] * (gw*gh)), array("b", [-1] * (gw*gh))
+    for y in range(gh):
+        ya, yb = y*sh//gh, max(y*sh//gh+1, (y+1)*sh//gh)
+        for x in range(gw):
+            xa, xb = x*sw//gw, max(x*sw//gw+1, (x+1)*sw//gw)
+            counts = {}
+            for yy in range(ya, min(sh, yb)):
+                for xx in range(xa, min(sw, xb)):
+                    i=yy*sw+xx; key=(src_s[i],src_c[i])
+                    if key[0]>=0: counts[key]=counts.get(key,0)+1
+            if counts:
+                sid,cid=max(counts,key=counts.get); i=y*gw+x; smap[i],cmap[i]=sid,cid
+    return smap,cmap
+
 def rasterize_document(doc: SvgDocument, work_scale: float = 1.0
                        ) -> tuple[int, int, array, array]:
-    """Rasterize SVG shapes in painter's order onto (shape_map, color_map)."""
-    gw = max(16, int(math.ceil(doc.width * work_scale)))
-    gh = max(16, int(math.ceil(doc.height * work_scale)))
-    smap, cmap = array("h", [-1] * (gw * gh)), array("b", [-1] * (gw * gh))
+    """Supersample SVG fills at 1200px minimum, then retain dominant subpixel paint."""
+    gw=max(16,int(math.ceil(doc.width*work_scale)))
+    gh=max(16,int(math.ceil(doc.height*work_scale)))
+    scale=max(work_scale,1200/max(1.0,min(doc.width,doc.height)))
+    sw=max(16,int(math.ceil(doc.width*scale))); sh=max(16,int(math.ceil(doc.height*scale)))
+    smap,cmap=array("h",[-1]*(sw*sh)),array("b",[-1]*(sw*sh))
     for shape in doc.shapes:
         if shape.is_background: continue
-        polys = shape.polygons
-        if work_scale != 1.0:
-            polys = tuple(tuple((x * work_scale, y * work_scale) for x, y in r) for r in polys)
-        buckets, active = _scanline_edges(polys, gw, gh), []
-        nonzero = shape.fill_rule == "nonzero"
-        for y in range(gh):
-            if buckets[y]:
-                active.extend(buckets[y])
-            _fill_row(smap, cmap, y * gw, gw, active, nonzero, shape.index, shape.color_id)
-            if active:
-                active = [(x + s, s, ye, w) for x, s, ye, w in active if ye > y]
-    return gw, gh, smap, cmap
+        polys=tuple(tuple((x*scale,y*scale) for x,y in r) for r in shape.polygons)
+        buckets,active=_scanline_edges(polys,sw,sh),[]
+        for y in range(sh):
+            if buckets[y]: active.extend(buckets[y])
+            _fill_row(smap,cmap,y*sw,sw,active,shape.fill_rule=="nonzero",
+                      shape.index,shape.color_id)
+            if active: active=[(x+s,s,ye,w) for x,s,ye,w in active if ye>y]
+    if sw!=gw or sh!=gh: smap,cmap=_downsample_maps(smap,cmap,sw,sh,gw,gh)
+    return gw,gh,smap,cmap
 def _chamfer_pass(dist: array, bw: int, bh: int, rev: bool) -> int:
     ys, xs = (range(bh - 1, -1, -1), range(bw - 1, -1, -1)) if rev else (range(bh), range(bw))
     dx, dy, peak = (1, bw, 0) if rev else (-1, -bw, 0)
@@ -221,6 +236,10 @@ def extract_regions_from_maps(gw: int, gh: int, smap: array, cmap: array,
             for rid, (sid, cid, bb, mask, area, md, maj, ms, outline) in enumerate(raw)
             for mode in (_classify(mask, area, bb[2] - bb[0], bb[3] - bb[1],
                                    md, ms, satin_max_hw),)]
+def point_in_region(region: Region, x: float, y: float) -> bool:
+    edges=((a,b) for ring in region.outline for a,b in zip(ring,ring[1:]+ring[:1]))
+    return sum((a[1]>y)!=(b[1]>y) and x<(b[0]-a[0])*(y-a[1])/(b[1]-a[1])+a[0]
+               for a,b in edges)%2==1
 def extract_regions(doc: SvgDocument, work_scale: float = 1.0,
                     satin_max_hw: float = 13.5, min_area: int = 8
                     ) -> tuple[int, int, array, list[Region]]:
