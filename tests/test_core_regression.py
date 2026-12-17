@@ -1,0 +1,67 @@
+"""Core image, SVG-layer, stitch-plan and Tajima regression contracts."""
+from __future__ import annotations
+
+import tempfile
+import unittest
+from pathlib import Path
+
+from src.embroidery.dst_io import export_dst, inspect_dst
+from src.embroidery.png_io import read_png_rgba
+from src.embroidery.planner import plan_embroidery_png
+from src.embroidery.regions import rasterize_document
+from src.embroidery.svg_io import load_svg
+
+
+ROOT = Path(__file__).resolve().parents[1]
+REFERENCE = ROOT / "docs/relay/Moclinamaud-Hurricane/artifacts/01_source_flat.png"
+
+
+class CoreRegression(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.width, cls.height, cls.rgba = read_png_rgba(REFERENCE)
+        cls.plan = plan_embroidery_png(REFERENCE)
+
+    def test_reference_color_silhouettes(self):
+        pixels = self.width * self.height
+        for color_id, rgb in enumerate(self.plan.palette):
+            truth = [tuple(self.rgba[i*4:i*4+3]) == rgb for i in range(pixels)]
+            predicted = [v == color_id for v in self.plan.color_map]
+            inter = sum(a and b for a, b in zip(truth, predicted))
+            union = sum(a or b for a, b in zip(truth, predicted))
+            self.assertGreaterEqual(inter / max(1, union), 0.97, rgb)
+
+    def test_upper_rays_and_eye_are_not_green(self):
+        green = max(range(len(self.plan.palette)),
+                    key=lambda i: self.plan.palette[i][1])
+        for x, y in ((403, 100), (381, 450), (380, 480)):
+            self.assertNotEqual(self.plan.color_map[y*self.width+x], green)
+
+    def test_stitches_and_dst_are_valid(self):
+        self.assertTrue(self.plan.stitches)
+        self.assertTrue(all(0 <= s.color_id < len(self.plan.palette)
+                            for s in self.plan.stitches))
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "regression.dst"
+            export_dst(self.plan, path)
+            report = inspect_dst(path)
+            self.assertTrue(report["eof"])
+            self.assertGreater(report["counts"]["stitch"], 0)
+
+    def test_evenodd_holes_and_dark_layer_order(self):
+        svg = '''<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100">
+        <rect width="100" height="100" fill="#fff"/>
+        <path fill="#35a050" d="M10 10H90V90H10Z M30 30H70V70H30Z"/>
+        <path d="M15 50H85" fill="none" stroke="#000000" stroke-width="2"/>
+        </svg>'''
+        doc = load_svg(svg)
+        self.assertTrue(doc.shapes[0].is_background)
+        self.assertEqual(doc.shapes[-1].rgb, (0, 0, 0))
+        w, _, shape_map, _ = rasterize_document(doc)
+        self.assertEqual(shape_map[20*w+20], 1)
+        self.assertEqual(shape_map[50*w+50], 2)
+        self.assertGreaterEqual(shape_map[50*w+50], shape_map[20*w+20])
+
+
+if __name__ == "__main__":
+    unittest.main()
