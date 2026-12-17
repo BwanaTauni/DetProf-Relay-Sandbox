@@ -2,9 +2,7 @@
 from __future__ import annotations
 import math, re, xml.etree.ElementTree as ET
 from dataclasses import dataclass
-Point = tuple[float, float]
-RGB = tuple[int, int, int]
-Matrix = tuple[float, float, float, float, float, float]
+Point=tuple[float,float]; RGB=tuple[int,int,int]; Matrix=tuple[float,float,float,float,float,float]
 _ID: Matrix = (1.0, 0.0, 0.0, 1.0, 0.0, 0.0)
 _TOK_RE = re.compile(r"[MmLlHhVvCcSsQqTtAaZz]|[-+]?(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?")
 _NUM_RE = re.compile(r"[-+]?(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?")
@@ -215,8 +213,7 @@ def _walk(elem: ET.Element, pmat: Matrix, fill: str | None, stroke: str | None,
     rule = st.get("fill-rule", elem.attrib.get("fill-rule", rule))
     if tag in ("path", "rect"):
         rgb = _resolve_fill(fill, gradients)
-        if tag == "path":
-            polys = parse_path_d(elem.attrib.get("d", ""), tol=flat_tol)
+        if tag == "path": polys=parse_path_d(elem.attrib.get("d", ""),tol=flat_tol)
         else:
             x, y = float(elem.attrib.get("x", 0)), float(elem.attrib.get("y", 0))
             w, h = float(elem.attrib.get("width", 0)), float(elem.attrib.get("height", 0))
@@ -231,9 +228,12 @@ def _walk(elem: ET.Element, pmat: Matrix, fill: str | None, stroke: str | None,
             if rgb is not None and tf:
                 box=[p for ring in tf for p in ring]
                 bg=tag=="rect" and min(x for x,y in box)<=0.5 and min(y for x,y in box)<=0.5
-                cw,ch=canvas
-                bg=bg and max(x for x,y in box)>=cw-.5 and max(y for x,y in box)>=ch-.5
+                cw,ch=canvas; bg &= (max(x for x,y in box)>=cw-.5 and max(y for x,y in box)>=ch-.5)
                 out.append((rgb,tf,rule,bg))
+            sc=_resolve_fill(stroke,gradients)
+            if sc and fill and fill.lower()!="none" and _resolve_fill(fill,gradients):
+                w=float(_NUM_RE.findall(st.get("stroke-width",elem.get("stroke-width","1")))[0])
+                out.append((sc,_stroke_polys(tf,w*math.sqrt(abs(a*dm-b*c)),elem),"nonzero",False))
         return
     for child in elem: _walk(child,mat,fill,stroke,rule,op,flat_tol,gradients,canvas,out)
 def load_svg(svg_text: str, color_tol: float = 28.0, flat_tol: float = 0.25) -> SvgDocument:
