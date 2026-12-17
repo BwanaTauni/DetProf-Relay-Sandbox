@@ -14,9 +14,9 @@ from src.embroidery.planner import (StitchConfig, StitchPlan, _compute_stats,
                                     plan_embroidery, plan_embroidery_png, tech_summary)
 from src.embroidery.png_io import resize_nn, write_png_rgba
 from src.embroidery.renderer import render_plan
-from src.embroidery.regions import chamfer_dist, point_in_region
 from src.embroidery.shader import RenderConfig
-from src.web.vector_plan import prepare_vector_plan
+from src.web.svg_replan import edited_region, prepare_vector_plan
+_edited_region = edited_region
 class ApiState:
     """State for one in-memory browser session."""
     def __init__(self):
@@ -64,38 +64,6 @@ def load_file(state: ApiState, payload: dict[str, object]) -> dict[str, object]:
             "preview": state.source_url, "regions": _region_json(plan.regions),
             "palette": ["#%02x%02x%02x" % c for c in plan.palette]}
 
-def _edited_region(region, item: dict[str, object], width: int, height: int):
-    """Apply browser-edited rings and rebuild the tight raster mask."""
-    raw = item.get("thumbnail")
-    if not isinstance(raw, list):
-        return region
-    rings = []
-    for ring in raw:
-        if not isinstance(ring, list) or len(ring) < 3:
-            continue
-        points = tuple((float(p[0]), float(p[1])) for p in ring
-                       if isinstance(p, (list, tuple)) and len(p) == 2)
-        if len(points) >= 3 and all(math.isfinite(x+y) for x, y in points):
-            rings.append(points)
-    if not rings:
-        return region
-    x0 = max(0, math.floor(min(x for ring in rings for x, _ in ring)))
-    y0 = max(0, math.floor(min(y for ring in rings for _, y in ring)))
-    x1 = min(width, math.ceil(max(x for ring in rings for x, _ in ring)))
-    y1 = min(height, math.ceil(max(y for ring in rings for _, y in ring)))
-    bw, bh = x1-x0, y1-y0
-    if bw < 1 or bh < 1 or bw*bh > 4_000_000:
-        raise ValueError("edited polygon bounds are invalid")
-    mask = bytearray(bw*bh)
-    edited = replace(region, outline=tuple(rings), bbox=(x0,y0,x1,y1), mask=mask)
-    for y in range(bh):
-        for x in range(bw):
-            mask[y*bw+x] = point_in_region(edited, x0+x+.5, y0+y+.5)
-    area = sum(mask)
-    if not area:
-        raise ValueError("edited polygon has no filled pixels")
-    _, max_dist = chamfer_dist(mask, bw, bh)
-    return replace(edited, area=area, max_dist=max_dist)
 def _split_long_stitch(stitch):
     """Split tatami spans so larger physical designs stay DST-record safe."""
     dx, dy = stitch.x1-stitch.x0, stitch.y1-stitch.y0
@@ -116,7 +84,7 @@ def _render_plan(plan: StitchPlan, payload: dict[str, object],
         if item.get("enabled", not r.is_background):
             mode = str(item.get("type", r.mode))
             angle = math.radians(float(item.get("angle", math.degrees(r.stitch_angle))))
-            edited = _edited_region(r, item, plan.width, plan.height)
+            edited = edited_region(r, item, plan.width, plan.height)
             updated.append(replace(edited, mode=mode, stitch_angle=angle))
     thread_width = float(payload.get("thread_width_mm", 0.35))
     if not math.isfinite(thread_width) or not 0.05 <= thread_width <= 2.0:
