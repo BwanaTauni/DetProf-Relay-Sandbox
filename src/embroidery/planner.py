@@ -29,7 +29,7 @@ class StitchConfig:
     tatami_stagger: tuple[float, ...] = (0.0, 0.25, 0.50, 0.75)
     satin_pitch: float = 0.84; satin_width: float = 1.10; pull_comp: float = 0.45
     underlay: bool = True; underlay_pitch: float = 5.4; min_area: int = 8; mm_per_px: float = 0.145
-
+    material: str = "rayon"; texture: str = "silky"
 
 @dataclass(frozen=True)
 class StitchPlan:
