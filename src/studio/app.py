@@ -3,10 +3,11 @@ from __future__ import annotations
 
 import math
 import tkinter as tk
+from array import array
 from dataclasses import replace
 from tkinter import filedialog, messagebox, ttk
 
-from src.embroidery.dst_io import _encode_body, export_dst
+from src.embroidery.dst_io import _encode_body, export_dst, export_exp, export_pes
 from src.embroidery.planner import (StitchConfig, _compute_stats, _sewing_order,
                                     plan_embroidery, plan_embroidery_png, tech_summary)
 from src.embroidery.png_io import composite_bg, write_png_rgba
@@ -33,6 +34,7 @@ class Studio(tk.Tk):
         self.mode = tk.StringVar(value="Простой")
         self.material = tk.StringVar(value=_MATERIALS[0])
         self.texture = tk.StringVar(value=_TEXTURES[0])
+        self.thread_order = []
         self._layout()
 
     def _layout(self) -> None:
@@ -47,6 +49,13 @@ class Studio(tk.Tk):
         ttk.Label(bar, text="Фактура").pack(side="left", padx=(8, 3))
         ttk.Combobox(bar, textvariable=self.texture, values=_TEXTURES,
                      state="readonly", width=14).pack(side="left")
+        queue = ttk.LabelFrame(self, text="Очередь катушек", padding=4)
+        queue.pack(fill="x", padx=6)
+        self.spools = ttk.Treeview(queue, columns=("color",), show="headings", height=2)
+        self.spools.heading("color", text="Порядок смен нити · выберите цвет и двигайте")
+        self.spools.pack(side="left", fill="x", expand=True)
+        ttk.Button(queue, text="↑", command=lambda: self._move_spool(-1)).pack(side="left")
+        ttk.Button(queue, text="↓", command=lambda: self._move_spool(1)).pack(side="left")
         body = ttk.Panedwindow(self, orient="horizontal"); body.pack(fill="both", expand=True)
         self.canvas = CanvasView(body); self.layers = LayerPanel(body, self.rebuild)
         body.add(self.canvas, weight=4); body.add(self.layers, weight=2)
@@ -54,6 +63,8 @@ class Studio(tk.Tk):
         ttk.Button(foot, text="PNG · прозрачный", command=self.save_transparent).pack(side="left")
         ttk.Button(foot, text="PNG · на ткани", command=self.save_fabric).pack(side="left", padx=6)
         ttk.Button(foot, text="Tajima .DST", command=self.save_dst).pack(side="left")
+        ttk.Button(foot, text="Brother .PES", command=self.save_pes).pack(side="left", padx=4)
+        ttk.Button(foot, text="Melco .EXP", command=self.save_exp).pack(side="left")
         ttk.Button(foot, text="Масштаб 1:1",
                    command=lambda: self.canvas.set_scale(1.0)).pack(side="right")
         self.status = ttk.Label(foot, text="Откройте SVG или PNG-макет")
@@ -71,6 +82,7 @@ class Studio(tk.Tk):
             self.plan = (plan_embroidery_png(path, cfg) if path.lower().endswith(".png")
                          else plan_embroidery(open(path, encoding="utf-8").read(), cfg))
             self.layers.load_regions(self.plan.regions, self.plan.palette)
+            self._load_spools()
             self.rebuild()
         except Exception as exc:
             messagebox.showerror("Не удалось открыть макет", str(exc))
@@ -154,15 +166,57 @@ class Studio(tk.Tk):
         """Export rendered stitches over a fabric-colored background."""
         self._save(True)
 
-    def save_dst(self) -> None:
-        """Export stitches to the Tajima DST machine format."""
+    def _load_spools(self) -> None:
+        self.thread_order = list(range(len(self.plan.palette)))
+        self.spools.delete(*self.spools.get_children())
+        for cid in self.thread_order:
+            rgb = self.plan.palette[cid]
+            label = "#%02x%02x%02x" % rgb
+            self.spools.insert("", "end", iid=str(cid), values=(label,))
+
+    def _move_spool(self, delta: int) -> None:
+        selected = self.spools.selection()
+        if not selected: return
+        cid = int(selected[0]); index = self.thread_order.index(cid)
+        target = max(0, min(len(self.thread_order)-1, index+delta))
+        self.thread_order[index], self.thread_order[target] = (
+            self.thread_order[target], self.thread_order[index])
+        self.spools.move(str(cid), "", target); self.spools.selection_set(str(cid))
+
+    def _ordered_plan(self):
+        order = self.thread_order or list(range(len(self.plan.palette)))
+        remap = {old: new for new, old in enumerate(order)}
+        palette = tuple(self.plan.palette[i] for i in order)
+        regions = tuple(replace(r, color_id=remap[r.color_id]) for r in self.plan.regions)
+        stitches = tuple(replace(s, color_id=remap[s.color_id]) for s in self.plan.stitches)
+        cmap = array(self.plan.color_map.typecode,
+                     (remap[v] if v >= 0 else v for v in self.plan.color_map))
+        return replace(self.plan, palette=palette, regions=regions,
+                       stitches=stitches, color_map=cmap)
+
+    def _save_machine(self, extension: str) -> None:
         if self.plan is None: return
-        path = filedialog.asksaveasfilename(
-            defaultextension=".DST", filetypes=[("Tajima DST", "*.DST")])
+        kinds = {".DST": ("Tajima DST", export_dst), ".PES": ("Brother PES", export_pes),
+                 ".EXP": ("Melco EXP", export_exp)}
+        label, writer = kinds[extension]
+        path = filedialog.asksaveasfilename(defaultextension=extension,
+                                             filetypes=[(label, "*"+extension)])
         if path:
-            result = export_dst(self.plan, path)
+            result = writer(self._ordered_plan(), path)
             self._update_tech_status()
-            self.title(f"Студия вышивки | DST сохранён: {result['records']} записей")
+            self.title(f"Студия вышивки | {extension} сохранён: {result['bytes']} байт")
+
+    def save_dst(self) -> None:
+        """Export machine stitches to Tajima DST."""
+        self._save_machine(".DST")
+
+    def save_pes(self) -> None:
+        """Export machine stitches to Brother PES."""
+        self._save_machine(".PES")
+
+    def save_exp(self) -> None:
+        """Export machine stitches to Melco EXP."""
+        self._save_machine(".EXP")
 
 
 def main() -> None:
