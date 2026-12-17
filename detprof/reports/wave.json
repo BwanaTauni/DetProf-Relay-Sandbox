@@ -1,9 +1,9 @@
 {
- "wave": "CODE:src/studio/app.py,src/studio/layer_panel.py,MAP.md",
- "opened": "2026-12-17T14:26:05+00:00",
+ "wave": "CODE:src/embroidery/dst_io.py,src/embroidery/planner.py,MAP.md",
+ "opened": "2026-12-17T14:31:40+00:00",
  "allow": [
-  "src/studio/app.py",
-  "src/studio/layer_panel.py",
+  "src/embroidery/dst_io.py",
+  "src/embroidery/planner.py",
   "MAP.md"
  ],
  "snapshot": {
@@ -12,7 +12,7 @@
   ".gitignore": "b3775ae33698825cd16f935ded25613ab2526692be555383c78700a285a760ee",
   "AGENT.md": "1ca1e765605deb1738de5890a1e561eea6011b005c9fce72dc8afac25fadd753",
   "CONSTITUTION.md": "cbadfe6762a4ce853093226a6d5c9821bdf8804a328a45966bdd67823d612b23",
-  "MAP.md": "a008ec83cba7bd1cf0e932737e58beed37e6315bc06dc2eb98ee65e45ca5c7bd",
+  "MAP.md": "0cebc9af5d00b850342e1ef15848caa7b0c40c38282a5c0e516be58572d0cb5f",
   "README.md": "5c52594ffcc8a8bc3228205ba2e5159fec856ab9cfddf7d7b75ff1e0c8c96f1f",
   "contracts/REGISTRY.json": "b3db3e60a72e3f5c6bbf5f7f7b3d5ff2a88f7753842a4bb37353046a5cf483c0",
   "demo/MAP.md": "fe291c088be149774ba9a98a2b976ba60de97011ef02628da143989bf8a9ee8b",
@@ -84,9 +84,13 @@
   "src/embroidery/svg_io.py": "81c86918b41ff7f6f5dd8375d220174810fdcea27fa75ad2b5527cbd1e4f8924",
   "src/embroidery/tatami.py": "3bc5c855939889914dd38f6b8be6ed17afb25a975dc51c6d7229c50dbab5e042",
   "src/studio/__init__.py": "a05a86c3ceb45145915d0205e018d3e6b03f705bd693f2113e8eb72c76da69e1",
-  "src/studio/canvas_view.py": "fddd380071f9c1d96312ee4f5c7f524c3adf26c9f120f35ad065797618fff3ae"
+  "src/studio/app.py": "bc6b0e07d81713c844ebc6717248c00c516e0e10eff89789d746b9a58100f238",
+  "src/studio/canvas_view.py": "fddd380071f9c1d96312ee4f5c7f524c3adf26c9f120f35ad065797618fff3ae",
+  "src/studio/layer_panel.py": "d6da53011f331a743ee7823b5c10c5a46f0de91171e620173f812f3520428308"
  },
  "backed": [
-  "MAP.md"
+  "MAP.md",
+  "src/embroidery/dst_io.py",
+  "src/embroidery/planner.py"
  ]
 }
