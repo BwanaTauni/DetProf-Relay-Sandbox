@@ -218,16 +218,16 @@ def _walk(elem: ET.Element, pmat: Matrix, fill: str | None, stroke: str | None,
             w, h = float(elem.attrib.get("width", 0)), float(elem.attrib.get("height", 0))
             polys = [((x,y),(x+w,y),(x+w,y+h),(x,y+h))] if w>0 and h>0 else []
         if polys:
-            a,b,c,dm,e,f=mat
-            tf=tuple(tuple((a*x+c*y+e,b*x+dm*y+f) for x,y in r) for r in polys)
+            a,b,c,dm,e,f=mat; tf=tuple(tuple((a*x+c*y+e,b*x+dm*y+f) for x,y in r) for r in polys)
             if rgb is None and stroke:
                 rgb=_resolve_fill(stroke,gradients)
                 width=float(_NUM_RE.findall(st.get("stroke-width",elem.get("stroke-width","1")))[0])
                 tf=_stroke_polys(tf,width*math.sqrt(abs(a*dm-b*c)),elem); rule="nonzero"
             if rgb is not None and tf:
                 box=[p for ring in tf for p in ring]
-                bg=tag=="rect" and min(x for x,y in box)<=0.5 and min(y for x,y in box)<=0.5
-                cw,ch=canvas; bg &= (max(x for x,y in box)>=cw-.5 and max(y for x,y in box)>=ch-.5)
+                cw,ch=canvas; corners=((0,0),(cw,0),(cw,ch),(0,ch))
+                bg=all(any(abs(px-x)<.5 and abs(py-y)<.5 for px,py in box)
+                       for x,y in corners)
                 out.append((rgb,tf,rule,bg))
             sc=_resolve_fill(stroke,gradients)
             if sc and fill and fill.lower()!="none" and _resolve_fill(fill,gradients):
