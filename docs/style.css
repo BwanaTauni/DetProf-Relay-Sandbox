@@ -53,6 +53,9 @@ select, input[type="number"] { border: 1px solid var(--line); border-radius: 6px
   position: relative; display: grid; flex: 1; min-height: 390px; overflow: hidden;
   place-items: center; border: 1px solid #303a49; border-radius: 10px; background: #202630;
 }
+.canvas-frame.drop-target { outline: 2px dashed var(--accent); outline-offset: -8px; }
+.image-stage { will-change: transform; }
+#overlay { touch-action: none; }
 .canvas-grid {
   position: absolute; inset: 0; opacity: .17;
   background-image: linear-gradient(#697585 1px, transparent 1px),
