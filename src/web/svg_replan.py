@@ -51,7 +51,7 @@ def prepare_vector_plan(source_url: str, base: StitchPlan,
     hm = float(payload.get("height_mm", base.height*.145))
     if not all(math.isfinite(v) and v > 0 for v in (wm, hm)):
         raise ValueError("target dimensions must be finite and positive")
-    pxmm = 10.0 if final else min(10.0, 680/max(wm, hm))
+    pxmm = 10.0
     scale = min(max(wm*pxmm/base.width, hm*pxmm/base.height),
                 2400/max(base.width, base.height))
     cfg = StitchConfig(underlay=False, work_scale=scale,

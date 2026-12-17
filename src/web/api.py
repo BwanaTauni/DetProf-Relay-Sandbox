@@ -1,18 +1,14 @@
 """JSON and multipart API for the stdlib embroidery service."""
 from __future__ import annotations
-import base64, math, os
-from array import array; import tempfile, re
-import xml.etree.ElementTree as ET; from dataclasses import replace
-from pathlib import Path
-from src.embroidery.dst_io import (_encode_body, export_dst, export_exp,
-                                   export_pes, inspect_dst)
+import base64, math, os, tempfile, re, xml.etree.ElementTree as ET
+from array import array; from dataclasses import replace; from pathlib import Path
+from src.embroidery.dst_io import _encode_body, export_dst, export_exp, export_pes, inspect_dst
 from src.embroidery.planner import (StitchConfig, StitchPlan, _compute_stats,
                                     _digitize_region, _sewing_order,
                                     plan_embroidery, plan_embroidery_png, tech_summary)
 from src.embroidery.png_io import resize_nn, write_png_rgba
 from src.embroidery.renderer import render_plan; from src.embroidery.shader import RenderConfig
-from src.web.svg_replan import edited_region, prepare_vector_plan
-_edited_region = edited_region
+from src.web.svg_replan import edited_region, prepare_vector_plan; _edited_region = edited_region
 class ApiState:
     """State for one in-memory browser session."""
     def __init__(self):
@@ -81,10 +77,10 @@ def load_file(state: ApiState, payload: dict[str, object]) -> dict[str, object]:
             "preview": state.source_url, "regions": _region_json(plan.regions),
             "palette": ["#%02x%02x%02x" % c for c in plan.palette]}
 
-def _split_long_stitch(stitch):
-    """Split tatami spans so larger physical designs stay DST-record safe."""
+def _split_long_stitch(stitch, mm_per_px):
+    """Split long spans so larger physical designs stay DST-record safe."""
     dx, dy = stitch.x1-stitch.x0, stitch.y1-stitch.y0
-    count = max(1, math.ceil(math.hypot(dx,dy)*0.145/10.0))
+    count = max(1, math.ceil(math.hypot(dx,dy)*mm_per_px/10.0))
     return [stitch._replace(x0=stitch.x0+dx*i/count,
                             y0=stitch.y0+dy*i/count,
                             x1=stitch.x0+dx*(i+1)/count,
@@ -125,7 +121,8 @@ def _render_plan(plan: StitchPlan, payload: dict[str, object],
     w, h = max(1, round(plan.width * sx)), max(1, round(plan.height * sy))
     scaled = [s._replace(x0=s.x0*sx, x1=s.x1*sx,
                          y0=s.y0*sy, y1=s.y1*sy) for s in stitches]
-    stitches = [part for s in scaled for part in _split_long_stitch(s)]
+    mm_per_px = float(payload.get("width_mm", w*.145))/w
+    stitches = [part for s in scaled for part in _split_long_stitch(s, mm_per_px)]
     order = payload.get("spool_order", list(range(len(plan.palette))))
     order = [int(i) for i in order if 0 <= int(i) < len(plan.palette)]
     order += [i for i in range(len(plan.palette)) if i not in order]
@@ -166,9 +163,10 @@ def render(state: ApiState, payload: dict[str, object]) -> dict[str, object]:
                      float(payload.get("width_mm", plan.width*.145)),
                      float(payload.get("height_mm", plan.height*.145)),
                      bool(payload.get("final_quality", False)))
-    _, counts, _, _, thread_mm = _encode_body(plan, 0.145, True)
+    mmpp = float(payload.get("width_mm", plan.width*.145))/plan.width
+    _, counts, _, _, thread_mm = _encode_body(plan, mmpp, True)
     nst, _, stops, trims = counts
-    tech = tech_summary(plan, 0.145, nst, trims, stops, thread_mm / 1000.0)
+    tech = tech_summary(plan, mmpp, nst, trims, stops, thread_mm / 1000.0)
     state.rendered, state.last_plan, state.last_tech = png, plan, tech
     return {"preview": _data_url(png, "image/png"), "width": plan.width,
             "height": plan.height,
@@ -193,7 +191,8 @@ def dst_preview(state: ApiState, payload: dict[str, object]) -> dict[str, object
     if state.plan is None:
         raise ValueError("load a design first")
     plan = _render_plan(state.plan, payload, state.source_url)
-    scale = float(payload.get("mm_per_px", 0.145)) * 10
+    mmpp = float(payload.get("width_mm", plan.width*.145))/plan.width
+    scale = mmpp * 10
     paths = []
     for stitch in plan.stitches:
         paths.append({"x0": round((stitch.x0-plan.width/2)*scale),
@@ -214,14 +213,15 @@ def export(state: ApiState, payload: dict[str, object]) -> dict[str, object]:
     """Generate an embroidery file or operator text sheet as base64."""
     render(state, {**payload, "final_quality": True})
     plan, kind = state.last_plan, str(payload.get("format", "DST")).upper()
+    mmpp = float(payload.get("width_mm", plan.width*.145))/plan.width
     with tempfile.TemporaryDirectory() as d:
         path = Path(d) / ("output." + kind.lower())
         if kind == "DST":
-            export_dst(plan, path)
+            export_dst(plan, path, mmpp)
         elif kind == "PES":
-            export_pes(plan, path, label=Path(state.filename).stem.upper())
+            export_pes(plan, path, mmpp, label=Path(state.filename).stem.upper())
         elif kind == "EXP":
-            export_exp(plan, path)
+            export_exp(plan, path, mmpp)
         elif kind == "PNG":
             path.write_bytes(state.rendered)
         elif kind == "TXT":
