@@ -241,6 +241,7 @@ function drawDstPaths(ctx) {
   S.dstPaths.forEach(p=>{
     const x0=(p.x0/10/wm+.5)*S.width, y0=(.5-p.y0/10/hm)*S.height;
     const x1=(p.x1/10/wm+.5)*S.width, y1=(.5-p.y1/10/hm)*S.height;
+    if(p.kind==='trim'){ctx.fillStyle='orange';ctx.beginPath();ctx.arc(x1,y1,3,0,7);ctx.fill();return;}
     ctx.strokeStyle=String(p.kind).includes('jump')?'#ffbf69':'#61e7c0';
     ctx.setLineDash(ctx.strokeStyle==='#ffbf69'?[3,3]:[]);
     ctx.beginPath(); ctx.moveTo(x0,y0); ctx.lineTo(x1,y1); ctx.stroke(); }); ctx.setLineDash([]);

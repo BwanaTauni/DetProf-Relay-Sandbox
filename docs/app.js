@@ -127,7 +127,7 @@ function demoPreview() {
   ['beforeImage','afterImage'].forEach(id=>$(id).style.visibility=mode==='dst'?'hidden':'visible');
   $('curtainLine').style.display=mode==='dst'?'none':'block';
   if(mode==='dst' && S.server){ const data=await post('/api/dst_preview',requestData());
-    S.dstPaths=data.stitches||[];
+    S.dstPaths=data.events||data.stitches||[];
     status(`DST · ${S.dstPaths.length} · J${data.jumps} · T${data.trims}`); }
   drawOverlay(); } async function renderNow() {
   if (!S.regions.length) return; status('Пересчитываю…'); if (S.server) {
