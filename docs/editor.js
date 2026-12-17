@@ -1,11 +1,21 @@
 // Object cards, contour editing, and canvas overlays.
+function regionLabel(r) {
+  if(r.is_background)return 'Фон (выкл.)';
+  const [red,green,blue]=String(r.color||'').match(/[a-f0-9]{2}/gi)||[];
+  const rgb=[red,green,blue].map(x=>parseInt(x||'00',16));
+  const color=rgb[0]>150&&rgb[1]>85&&rgb[2]<150?'Золотой':
+    rgb[0]>90&&rgb[1]<85&&rgb[2]<130?'Бордовый':'Нить';
+  const type={tatami:'Татами',satin_straight:'Гладь',
+    satin_curved:'Криволинейная гладь'}[r.type]||r.type;
+  return `${color} · ${type}`;
+}
 function drawAreas() {
   const list=$('areaList'); list.replaceChildren(); S.regions.forEach(r=>{
     const card=document.createElement('article'); card.className='object-card';
     const thumb=document.createElement('canvas'); thumb.width=120; thumb.height=64;
     drawObjectThumb(thumb,r.id);
     const sw=document.createElement('i'); sw.className='swatch'; sw.style.background=r.color;
-    const name=document.createElement('span'); name.textContent=`Объект ${r.id} · ${r.type}`;
+    const name=document.createElement('span'); name.textContent=regionLabel(r);
     const label=document.createElement('label');
     label.textContent=r.enabled?'Вышивать':'Пропустить';
     const check=document.createElement('input'); check.type='checkbox'; check.checked=r.enabled;
