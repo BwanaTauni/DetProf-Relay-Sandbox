@@ -1,7 +1,6 @@
 """Pure-stdlib SVG parser (transforms, arcs, Beziers), flattener, and color clustering."""
 from __future__ import annotations
-import math, re, xml.etree.ElementTree as ET
-from dataclasses import dataclass
+import math, re, xml.etree.ElementTree as ET; from dataclasses import dataclass
 Point=tuple[float,float]; RGB=tuple[int,int,int]; Matrix=tuple[float,float,float,float,float,float]
 _ID: Matrix = (1.0, 0.0, 0.0, 1.0, 0.0, 0.0)
 _TOK_RE = re.compile(r"[MmLlHhVvCcSsQqTtAaZz]|[-+]?(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?")
@@ -245,6 +244,7 @@ def load_svg(svg_text: str, color_tol: float = 28.0, flat_tol: float = 0.25) -> 
     _walk(root, (1.0, 0.0, 0.0, 1.0, -ox, -oy), None, None, rule, 1.0,
           curve_tol, grads, (width, height), raw)
     palette, ids = _cluster_colors([it[0] for it in raw], color_tol)
-    shapes = tuple(SvgShape(i, ids[i], palette[ids[i]], it[1], it[2], it[3])
-                   for i, it in enumerate(raw))
+    order=sorted(range(len(raw)),key=lambda i:(not raw[i][3],sum(raw[i][0])<96))
+    shapes=tuple(SvgShape(n,ids[i],palette[ids[i]],*raw[i][1:])
+                 for n,i in enumerate(order))
     return SvgDocument(width=width, height=height, palette=palette, shapes=shapes)

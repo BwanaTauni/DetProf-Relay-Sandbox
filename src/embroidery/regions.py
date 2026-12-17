@@ -2,8 +2,7 @@
 from __future__ import annotations
 
 import math
-from array import array
-from collections import deque
+from array import array; from collections import deque
 from dataclasses import dataclass
 from src.embroidery.svg_io import Point, RGB, SvgDocument
 
@@ -196,11 +195,13 @@ def _build_mask(pts: list[tuple[int, int]]) -> tuple[tuple[int, int, int, int], 
     return (x0, y0, x1, y1), mask
 def _match_outline(rings: tuple[tuple[Point, ...], ...],
                    bbox: tuple[int, int, int, int]) -> tuple[tuple[Point, ...], ...]:
-    x0,y0,x1,y1 = bbox; selected = []
+    x0,y0,x1,y1=bbox;selected=[];seen=set()
     for ring in rings:
-        xs, ys = [p[0] for p in ring], [p[1] for p in ring]
-        if max(xs)>=x0 and min(xs)<=x1 and max(ys)>=y0 and min(ys)<=y1:
-            selected.append(ring)
+        clean=tuple(dict.fromkeys(ring)); key=frozenset(clean)
+        if len(clean)<3 or key in seen: continue
+        xs,ys=[p[0] for p in clean],[p[1] for p in clean]
+        contained=min(xs)>=x0-1 and max(xs)<=x1+1 and min(ys)>=y0-1 and max(ys)<=y1+1
+        if contained: selected.append(clean);seen.add(key)
     return tuple(selected)
 def extract_regions_from_maps(gw: int, gh: int, smap: array, cmap: array,
                               palette: tuple[RGB, ...], satin_max_hw: float = 13.5,
@@ -215,8 +216,7 @@ def extract_regions_from_maps(gw: int, gh: int, smap: array, cmap: array,
             if seen[row + x] or smap[row + x] < 0 or cmap[row + x] < 0:
                 continue
             sid, pts = _flood_component(smap, seen, gw, gh, x, y)
-            if len(pts) < min_area:
-                continue
+            if len(pts) < max(16,min_area): continue
             cid, (bbox, mask) = int(cmap[row + x]), _build_mask(pts)
             _, max_d = chamfer_dist(mask, bbox[2] - bbox[0], bbox[3] - bbox[1])
             major, mstd = _pca_stats(pts)
