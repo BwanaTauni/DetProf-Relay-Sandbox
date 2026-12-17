@@ -10,7 +10,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import unquote, urlsplit
 
-from src.web.api import ApiState, export, load_file, render
+from src.web.api import ApiState, dst_preview, export, load_file, render
 
 _DOCS = Path(__file__).resolve().parents[2] / "docs"
 _STATE = ApiState()
@@ -45,7 +45,7 @@ def _payload(handler: BaseHTTPRequestHandler) -> dict[str, object]:
 
 
 class Handler(BaseHTTPRequestHandler):
-    """Serve docs assets and the three JSON API routes."""
+    """Serve docs assets and the JSON API routes."""
     server_version = "DetProfWeb/1.0"
 
     def _send(self, status: int, data: bytes, mime: str) -> None:
@@ -80,6 +80,7 @@ class Handler(BaseHTTPRequestHandler):
             route = urlsplit(self.path).path
             result = {"/api/load": lambda: load_file(_STATE, payload),
                       "/api/render": lambda: render(_STATE, payload),
+                      "/api/dst_preview": lambda: dst_preview(_STATE, payload),
                       "/api/export": lambda: export(_STATE, payload)}.get(route)
             if result is None: self._json(404, {"error": "unknown API route"})
             else: self._json(200, result())
