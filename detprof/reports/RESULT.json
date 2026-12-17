@@ -1,0 +1,11 @@
+{
+  "cmd": "relay",
+  "ts": "2026-12-17T08:55:01+00:00",
+  "seal_id": "C282E1C8 - Sujarento - Kikimora",
+  "gates": {},
+  "color": "GREEN",
+  "status": "OK",
+  "next": "можно коммитить",
+  "warnings": [],
+  "wall_ms": 7
+}

@@ -1,0 +1,29 @@
+{
+  "systems": [
+    "Abune", "Ahbazon", "Aldranette", "Alparena", "Amamake", "Amarr",
+    "Ardar", "Arvasaras", "Aset", "Aubenall", "Auga", "Crielere", "Dal",
+    "Deven", "Dodixie", "Enaluri", "Eszur", "Evati", "Floseswin",
+    "Frerstorn", "Hadozeko", "Hagilur", "Heydieles", "Hikkoken", "Huola",
+    "Ignoitton", "Isbrabata", "Jita", "Kamela", "Kedama", "Kinakka",
+    "Korsiki", "Kourmonen", "Lantorn", "Maurasi", "Moclinamaud",
+    "Muvolailen", "Nagamanen", "Nennamaila", "Nisuwa", "Obe", "Okkamon",
+    "Olettiers", "Otela", "Otsasai", "Oulley", "Perimeter", "Rancer",
+    "Raravoss", "Renarelle", "Sakenta", "Senda", "Siseide", "Sivala",
+    "Skarkon", "Sujarento", "Tama", "Thera", "Todifrauan", "Turnur",
+    "Uedama", "Uitra", "Vard", "Vlillirier"
+  ],
+  "ships": [
+    "Alligator", "Apocalypse", "Arazu", "Armageddon", "Ashimmu",
+    "Barghest", "Bhaalgorn", "Bifrost", "Broadsword", "Catalyst",
+    "Cenotaph", "Cerberus", "Claymore", "Confessor", "Curse", "Cynabal",
+    "Damnation", "Deimos", "Devoter", "Dominix", "Eris", "Flycatcher",
+    "Gila", "Gnosis", "Hecate", "Huginn", "Hurricane", "Ishtar",
+    "Jackdaw", "Khizriel", "Kikimora", "Kronos", "Lachesis", "Legion",
+    "Loki", "Machariel", "Muninn", "Nestor", "Nighthawk", "Nightmare",
+    "Orthrus", "Phantasm", "Praxis", "Proteus", "Rattlesnake", "Raven",
+    "Redeemer", "Sabre", "Sacrilege", "Sarathiel", "Sleipnir",
+    "Stratios", "Svipul", "Tengu", "Thrasher", "Tornado", "Typhoon",
+    "Vagabond", "Vargur", "Vedmak", "Vehement", "Vigilant", "Vindicator",
+    "Vulture"
+  ]
+}
