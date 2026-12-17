@@ -8,7 +8,7 @@
 - date_utc: `2026-12-17`
 - python: `3.11.2` (stdlib only, I-1 compliant)
 - seal_id: `C282E1C8 - Sujarento - Kikimora` (untouched; `SEALS.json` unchanged)
-- waves_completed: `18 waves across waves 1..18`; continuation batches waves 8–11, 12–13, 14–16, 17 and 18 completed
+- waves_completed: `22 waves across waves 1..22`; continuation batches waves 8–11, 12–13, 14–16 and 17–22 completed
 - push_authorized: `true` (`Одобряю push`)
 - seals_approved: `false` (no `seal --approve` invoked)
 - input_svg: `/tmp/arena-coding-uploads/Illuminati-Logo.txt` (`762x647`, 69 `<path>`, `M=69 C=1050 Z=69`, 37 raw hex fills -> 2 clustered thread colors)
@@ -27,15 +27,17 @@
 | `emb_motifs` | `src/embroidery/motifs.py` | 164 | <=40 | <=100 | Dense tatami bed with raised motif penetrations, bean outline and satin dots |
 | `emb_planner` | `src/embroidery/planner.py` | 250 | <=40 | <=100 | SVG/PNG planner, motif routing, quantization, machine micro-filter and satin Auto-Split |
 | `emb_dst_io` | `src/embroidery/dst_io.py` | 250 | <=40 | <=100 | Tajima DST, Brother PES/PEC structure, Melco EXP and reverse reader |
-| `emb_shader` | `src/embroidery/shader.py` | 178 | <=40 | <=100 | `RenderConfig`, motif modes, thread materials, textures, LUT lighting and twist phase |
+| `emb_shader` | `src/embroidery/shader.py` | 195 | <=40 | <=100 | Texture-dependent thread profiles/specular: silky, plush, heavy, macro relief; matte cotton and tinted metallic |
 | `emb_renderer` | `src/embroidery/renderer.py` | 242 | <=40 | <=100 | Fast row-replicated RGBA + `array("H")` height-buffer rasterizer (`z_max` early cull, `bytearray` scalar writes) |
 | `emb_cli` | `src/embroidery/cli.py` | 189 | <=40 | <=100 | SVG/PNG CLI, DST/PES/EXP export, metrics and `--tech-sheet` TXT |
 | `studio_canvas` | `src/studio/canvas_view.py` | 172 | <=40 | <=100 | Before/After curtain, region click selection, contour/angle overlay, crop box and ruler |
 | `studio_app` | `src/studio/app.py` | 228 | <=40 | <=100 | Tk studio with thread-order controls, PNG/DST/PES/EXP exports and operator metrics |
 | `studio_layer` | `src/studio/layer_panel.py` | 99 | <=40 | <=100 | Motif modes and per-region stitch type, angle and spacing editor |
-| `MAP` | `MAP.md` | 37/80 | - | - | Updated with all production nodes, exact `loc`, and import links |
+| `web_api` | `src/web/api.py` | 158 | <=40 | <=100 | Multipart/JSON load, region render, dimensions/materials/spools and five export formats |
+| `web_server` | `src/web/server.py` | 110 | <=40 | <=100 | Threaded stdlib HTTP server, `/api/*` routes and safe `docs/` static serving |
+| `MAP` | `MAP.md` | 39/80 | - | - | Updated with all production nodes, exact `loc`, and import links |
 
-Total production code: `2,853` lines across 15 files (0 external deps, 0 `detprof` imports in `src/`, every file `<=250` LOC, every function `<=40` LOC, every line `<=100` cols). `launch_studio.bat` is 11 lines.
+Total production code: `3,138` lines across 17 Python files (0 external deps, 0 `detprof` imports in `src/`, every file `<=250` LOC, every function `<=40` LOC, every line `<=100` cols). `launch_studio.bat` is 11 lines; `launch_web.bat` is 8 lines.
 
 ## DIFFS
 
@@ -70,6 +72,12 @@ Wave commits (each opened with `python -m detprof brief`, verified with `run` + 
 19. `0216ecd` — `v3.3: wave 17 CLI PES and EXP options` — optional CLI paths for PES/EXP.
 20. `2a5c60a` — `v3.3: wave 18 studio thread order and Windows launcher` — spool ordering, machine export buttons and BAT launcher.
 21. `1d35985` — `v3.3: wave 17 deepen raised motif relief` — broadened motif penetration relief for the comparison render.
+22. `8225863` — `v3.3: wave 19 distinguish thread materials and textures` — material/texture shading matrix.
+23. `a026b39` — `v3.3: wave 20 stdlib web API and server` — multipart/JSON routes and static docs server.
+24. `087ab6e` — `v3.3: wave 21 dark web embroidery studio layout` — responsive browser controls.
+25. `5c37da6` — exposed region bounds for browser-canvas selection.
+26. `6493f00` — `v3.3: wave 22 browser client and one-click web launcher`.
+27. `10d174f` — lazy render before direct PNG/TXT export after API load.
 
 Sibling relay folders untouched: `docs/relay/Amamake-Legion/` unchanged.
 
@@ -132,12 +140,12 @@ Stitches: 2752 (tatami=2388, satin=0, underlay=364) | 3.49 m | 0.61s total
 - DST `minimize_stops=False` (`18` stops) vs `True` (`2` stops): `PASS`
 - Empty transparent PNG & empty DST (`515 B`, `eof=True`): `PASS`
 - CLI `--help` + 6 negative flag tests (`--colors 0/65`, `--max-dim 0`, `--mm-per-px -1`, `--scale -1`, `--bg bogus`): `PASS`
-- `detprof run` after wave 18: G1 0 violations (14 existing advisories), G2 0 violations (1 advisory); baseline YELLOW.
-- `detprof relay check` after waves 17–18: GREEN.
-- Four dense motifs and CLI PES/EXP options exercised; EXP reader decodes signed deltas, jumps and stops.
-- PES validation was structural only (`#PES0001` and embedded PEC signature); no Brother machine/software interoperability test was available.
-- Python compilation and repository LOC/function/column constraints `PASS`.
-- GUI itself not launched: environment lacks `tkinter`; Windows BAT and spool-order interaction remain untested on target OS.
+- `detprof run` after wave 22: G1 0 violations (14 existing advisories), G2 0 violations (1 advisory); baseline YELLOW.
+- `detprof relay check` after waves 19–22: GREEN.
+- 16 material/texture renders produced 16 distinct RGBA buffers; refreshed matrix: `artifacts/13_materials_matrix.png`.
+- Web API: multipart SVG load, JSON render/size/material/angle/spool options and all five exports `PASS`; static docs and JS syntax checked.
+- PES remains structurally checked only (`#PES0001` plus PEC signature); Brother interoperability is unverified.
+- Source and web-asset LOC/column limits `PASS`; desktop GUI and Windows launchers not tested on target OS.
 
 ## NEXT_PROMPT
 
@@ -169,7 +177,7 @@ Stitches: 2752 (tatami=2388, satin=0, underlay=364) | 3.49 m | 0.61s total
 - [ATTACH: artifacts/10_dst_verify.png]
 - [ATTACH: artifacts/11_png_input_roundtrip.png]
 - [ATTACH: artifacts/12_png_badge_dropbg.png]
-- [ATTACH: artifacts/13_materials_matrix.png]
+- [ATTACH: artifacts/13_materials_matrix.png] (updated waves 19)
 - [ATTACH: artifacts/14_art_motifs.png]
 - [ATTACH: artifacts/illuminati.dst]
 - [ATTACH: artifacts/illuminati.txt]
