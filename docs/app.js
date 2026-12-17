@@ -1,7 +1,8 @@
 const $ = id => document.getElementById(id);
 const S = {regions: [], spools: [], width: 640, height: 420, selected: null,
   server: false, before: '', after: '', box: null, dragging: false,
-  rotating: false, panning: false, zoom: 1, panX: 0, panY: 0, panStart: null}; const demoSvg = [
+  rotating: false, panning: false, zoom: 1, panX: 0, panY: 0, panStart: null,
+  viewMode: 'realism', dstPaths: []}; const demoSvg = [
   '<svg xmlns="http://www.w3.org/2000/svg" width="640" height="420">',
   '<rect width="640" height="420" fill="#252b35"/>',
   '<path fill="#38b58b" d="M90 230 180 80 270 230 360 80 480 230 550 340Z"/>',
@@ -22,10 +23,7 @@ async function post(path, body) {
   if (!res.ok) throw Error(data.error || `HTTP ${res.status}`); return data; }
 function imageSize(url) { return new Promise((resolve, reject) => {
   const img = new Image(); img.onload = () => resolve([img.naturalWidth, img.naturalHeight]);
-  img.onerror = reject; img.src = url; }); }
-function applyView() {
-  $('imageStage').style.transform = `translate(${S.panX}px,${S.panY}px) scale(${S.zoom})`; }
-function canvasPoint(event, canvas) {
+  img.onerror = reject; img.src = url; }); } function canvasPoint(event, canvas) {
   const rect = canvas.getBoundingClientRect();
   return {x: (event.clientX-rect.left)*canvas.width/rect.width,
     y: (event.clientY-rect.top)*canvas.height/rect.height}; }
@@ -40,21 +38,20 @@ function setImages(before, after, width, height) {
   $('dimensionText').textContent = `${width} × ${height} px`; drawOverlay(); }
 async function loadDemo() {
   S.regions = demoRegions.map(r => ({...r})); S.spools = [0, 1, 2];
-  setImages($url(demoSvg), $url(demoSvg), 640, 420);
-  $('projectName').textContent = 'Dragon · демо';
+  setImages($url(demoSvg),$url(demoSvg),640,420);$('projectName').textContent='Dragon · демо';
   $('widthMm').value = '92.8'; $('heightMm').value = '60.9'; drawAreas(); drawSpools();
-  $('techSummary').textContent = '3 области · демо-пример'; }
-async function detectServer() {
+$('techSummary').textContent='Демо · 3 области';}async function detectServer(){
   try { S.server = (await (await fetch('/api/health')).json()).ok; }
   catch (_) { S.server = false; }
   $('connection').textContent = S.server ? 'Локальный сервер · подключён' :
-    'Автономное демо · данные локально';
-  if (!S.server) await loadDemo();
-}
+  'Автономное демо · данные локально'; if(!S.server)await loadDemo(); }
 function resetCanvas() {
   Object.assign(S, {regions: [], spools: [], selected: null, box: null,
     before: '', after: '', zoom: 1, panX: 0, panY: 0, dragging: false,
-    rotating: false, panning: false, panStart: null});
+    rotating: false, panning: false, panStart: null, viewMode: 'realism', dstPaths: []});
+  $('beforeImage').style.visibility=$('afterImage').style.visibility='visible';
+  $('curtainLine').style.display='block'; $('realismMode')?.classList.add('active');
+  $('dstMode')?.classList.remove('active');
   ['beforeImage','afterImage'].forEach(id => { $(id).removeAttribute('src'); });
   $('zoom').value = '1'; $('imageStage').style.transform = 'translate(0px,0px) scale(1)';
   $('afterImage').style.clipPath = 'inset(0 0 0 50%)'; $('curtain').value = '50';
@@ -78,20 +75,22 @@ async function loadFile(file) {
   $('heightMm').value = (S.height * .145).toFixed(1);
   drawAreas(); drawSpools(); status('Макет загружен'); await renderNow(); }
 function drawAreas() {
-  const list = $('areaList'); list.replaceChildren(); S.regions.forEach(r => {
-    const row = document.createElement('button');
-    row.className = `area-row ${r.enabled ? 'active' : ''}`;
-    const swatch = document.createElement('i'); swatch.className = 'swatch';
-    swatch.style.background = r.color; const label = document.createElement('span');
-    label.textContent = `Область ${r.id} · ${r.type}`;
-    const check = document.createElement('b'); check.textContent = r.enabled ? '✓' : '○';
-    row.append(swatch, label, check); row.onclick = () => toggleArea(r.id); list.append(row); });
-  drawOverlay(); }
+  const list=$('areaList'); list.replaceChildren(); S.regions.forEach(r=>{
+    const card=document.createElement('article'); card.className='object-card';
+    const thumb=document.createElement('canvas'); thumb.width=120; thumb.height=64;
+    drawObjectThumb(thumb,r.id);
+    const sw=document.createElement('i'); sw.className='swatch'; sw.style.background=r.color;
+    const name=document.createElement('span'); name.textContent=`Объект ${r.id} · ${r.type}`;
+    const label=document.createElement('label');
+    label.textContent=r.enabled?'Вышивать':'Пропустить';
+    const check=document.createElement('input'); check.type='checkbox'; check.checked=r.enabled;
+    check.onchange=()=>toggleArea(r.id); label.prepend(check);
+    card.onclick=e=>{if(e.target!==check){S.selected=r.id;drawAreas();}};
+    card.append(thumb,sw,name,label); list.append(card); }); drawOverlay(); }
 function toggleArea(id) {
   const r = S.regions.find(x => x.id === id); if (!r) return;
   r.enabled = !r.enabled; S.selected = id; $('stitchType').value = r.type;
-  $('angleValue').textContent = `${r.angle}°`; drawAreas(); renderNow(); }
-function drawSpools() {
+  $('angleValue').textContent = `${r.angle}°`; drawAreas(); renderNow(); } function drawSpools() {
   const list = $('spoolOrder'); list.replaceChildren(); S.spools.forEach(i => {
     const r = S.regions.find(x => x.color_id === i) || S.regions[i];
     const li = document.createElement('li'); li.className = 'spool-row';
@@ -112,7 +111,7 @@ function requestData() {
     width_mm: Number($('widthMm').value), height_mm: Number($('heightMm').value),
     material: $('material').value, texture: $('texture').value,
     density: Number($('density').value), pull_comp: Number($('pullComp').value),
-    spool_order: S.spools}; }
+    thread_width_mm: Number($('threadWidth').value), spool_order: S.spools}; }
 function demoPreview() {
   const count = S.regions.filter(r => r.enabled).length;
   const color = $('material').value === 'metallic' ? '#edc66f' : '#7de0b2';
@@ -122,8 +121,15 @@ function demoPreview() {
     '<text x="18" y="45" fill="', color, '" font-size="18">Демо · ',
     $('material').value, ' · ', $('texture').value, '</text><text x="18" y="72"',
     ' fill="#e7edf5" font-size="13">Включено областей: ', count,
-    '</text></svg>'].join(''); }
-async function renderNow() {
+    '</text></svg>'].join(''); } async function setViewMode(mode) {
+  S.viewMode=mode; $('realismMode').classList.toggle('active',mode==='realism');
+  $('dstMode').classList.toggle('active',mode==='dst');
+  ['beforeImage','afterImage'].forEach(id=>$(id).style.visibility=mode==='dst'?'hidden':'visible');
+  $('curtainLine').style.display=mode==='dst'?'none':'block';
+  if(mode==='dst' && S.server){ const data=await post('/api/dst_preview',requestData());
+    S.dstPaths=data.stitches||[];
+    status(`DST · ${S.dstPaths.length} · J${data.jumps} · T${data.trims}`); }
+  drawOverlay(); } async function renderNow() {
   if (!S.regions.length) return; status('Пересчитываю…'); if (S.server) {
     const result = await post('/api/render', requestData()); S.after = result.preview;
     $('techSummary').textContent = `${result.tech.width_mm} × ${result.tech.height_mm} мм · ` +
@@ -131,10 +137,10 @@ async function renderNow() {
     S.after = $url(demoPreview());
     $('techSummary').textContent = `${S.regions.filter(r => r.enabled).length}` +
       ' области · демо'; }
-  $('afterImage').src = S.after; status('Предпросмотр готов'); drawOverlay(); }
-function drawOverlay() {
+  $('afterImage').src = S.after; status('Предпросмотр готов'); drawOverlay();
+  if(S.viewMode==='dst') await setViewMode('dst'); } function drawOverlay() {
   const c = $('overlay'), ctx = c.getContext('2d'); ctx.clearRect(0, 0, c.width, c.height);
-  if (S.box) {
+  if(S.viewMode==='dst') drawDstPaths(ctx); if (S.box) {
     ctx.strokeStyle = '#7de0b2'; ctx.setLineDash([6, 4]);
     ctx.strokeRect(S.box[0], S.box[1], S.box[2]-S.box[0], S.box[3]-S.box[1]); }
   const r = S.regions.find(x => x.id === S.selected); if (!r) return;
@@ -145,15 +151,12 @@ function drawOverlay() {
   ctx.moveTo(x-Math.cos(a)*34, y-Math.sin(a)*34);
   ctx.lineTo(x+Math.cos(a)*34, y+Math.sin(a)*34); ctx.stroke();
   ctx.beginPath(); ctx.arc(x+Math.cos(a)*34, y+Math.sin(a)*34, 7, 0, Math.PI*2);
-  ctx.fillStyle = '#47e4ff'; ctx.fill(); }
-function areaAt(x, y) {
+  ctx.fillStyle = '#47e4ff'; ctx.fill(); } function areaAt(x, y) {
   return S.regions.filter(r => x>=r.bbox[0] && x<=r.bbox[2] && y>=r.bbox[1] && y<=r.bbox[3])
-    .sort((a,b) => a.area-b.area)[0]; }
-function setAngle(degrees) {
+    .sort((a,b) => a.area-b.area)[0]; } function setAngle(degrees) {
   const r = S.regions.find(x => x.id === S.selected); if (!r) return;
   r.angle = Math.round(degrees); $('angleValue').textContent = `${r.angle}°`;
-  drawOverlay(); drawDial(); }
-function handleHit(p, r) {
+  drawOverlay(); drawDial(); } function handleHit(p, r) {
   const x=(r.bbox[0]+r.bbox[2])/2+Math.cos(r.angle*Math.PI/180)*34;
   const y=(r.bbox[1]+r.bbox[3])/2+Math.sin(r.angle*Math.PI/180)*34;
   return Math.hypot(p.x-x,p.y-y) <= 12*S.width/$('overlay').getBoundingClientRect().width; }
@@ -164,8 +167,7 @@ function dialHit(e) {
 function angleFromPoint(x, y) {
   const r=S.regions.find(v=>v.id===S.selected); if(!r)return;
   const cx=(r.bbox[0]+r.bbox[2])/2, cy=(r.bbox[1]+r.bbox[3])/2;
-  setAngle(Math.atan2(y-cy,x-cx)*180/Math.PI); }
-function angleFromEvent(e, canvas) {
+  setAngle(Math.atan2(y-cy,x-cx)*180/Math.PI); } function angleFromEvent(e, canvas) {
   const rect=canvas.getBoundingClientRect(); const x=(e.clientX-rect.left)*canvas.width/rect.width;
   const y=(e.clientY-rect.top)*canvas.height/rect.height; angleFromPoint(x,y); }
 function drawDial() {
@@ -181,18 +183,41 @@ function demoPng(){const i=new Image();i.onload=()=>{const c=document.createElem
   c.toBlob(b=>downloadBlob(b,'demo.png'),'image/png')};i.src=S.after}
 function downloadBlob(blob, name) {
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
-  a.download = name; a.click(); }
-async function exportFile(format) {
+  a.download = name; a.click(); } async function exportFile(format) {
   if (!S.server && !['PNG','TXT'].includes(format)) {
-    alert('Для машинных файлов включите локальный сервер.');
-    return; }
+    alert('Включите сервер для машинных файлов.'); return; }
   if (S.server) {
     const data = await post('/api/export', {...requestData(), format});
     const bytes = Uint8Array.from(atob(data.data), c => c.charCodeAt(0));
     downloadBlob(new Blob([bytes]), data.filename); return; }
   if (format === 'PNG') return demoPng();
   downloadBlob(new Blob([`ДЕМО · ${$('techSummary').textContent}\n`]), 'tech-sheet.txt'); }
+function bindCanvasPointer() {
+  $('overlay').onpointerdown = e => {
+    const c = $('overlay'); if (e.altKey || e.button === 1) {
+      S.panning=true; S.panStart=[e.clientX-S.panX,e.clientY-S.panY];
+      c.setPointerCapture(e.pointerId); return; }
+    const p = canvasPoint(e, c); const r = S.regions.find(x => x.id === S.selected);
+    if (r && handleHit(p, r)) { S.rotating = true; c.setPointerCapture(e.pointerId); return; }
+    const hit = areaAt(p.x, p.y); if (hit) toggleArea(hit.id);
+    else { S.dragging = true; S.box = [p.x,p.y,p.x,p.y]; c.setPointerCapture(e.pointerId); }
+  }; $('overlay').onpointermove = e => {
+    if (S.panning) { S.panX=e.clientX-S.panStart[0]; S.panY=e.clientY-S.panStart[1];
+      applyView(); return; }
+    const p = canvasPoint(e, $('overlay'));
+    if (S.dragging) { S.box[2]=p.x; S.box[3]=p.y; drawOverlay(); }
+    else if (S.rotating) { angleFromPoint(p.x, p.y); drawDial(); }
+  }; $('overlay').onpointerup = () => { const changed=S.dragging||S.rotating;
+    S.dragging=false; S.rotating=false; S.panning=false; if (changed) renderNow(); };
+  $('angleDial').onpointerdown = e => { if (dialHit(e)) { S.rotating=true;
+    e.currentTarget.setPointerCapture(e.pointerId); angleFromEvent(e,e.currentTarget); } };
+  $('angleDial').onpointermove = e => { if (S.rotating) angleFromEvent(e,e.currentTarget); };
+  $('angleDial').onpointerup = () => { if (S.rotating) { S.rotating=false; renderNow(); } }; }
 function bind() {
+  $('realismMode').onclick=()=>setViewMode('realism');
+  $('dstMode').onclick=()=>setViewMode('dst').catch(e=>status(e.message));
+  $('threadWidth').oninput=e=>$('threadWidthValue').textContent=`${e.target.value} мм`;
+  $('threadWidth').onchange=()=>renderNow().catch(e=>status(e.message));
   document.querySelectorAll('.tab').forEach(b => b.onclick = () => {
     document.querySelectorAll('.tab,.tab-panel').forEach(x => x.classList.remove('active'));
     b.classList.add('active'); $(`tab-${b.dataset.tab}`).classList.add('active'); });
@@ -220,26 +245,6 @@ function bind() {
     if (r) { r.type = $('stitchType').value; renderNow(); } };
   $('density').oninput = e => $('densityValue').textContent = `${e.target.value} px`;
   $('pullComp').oninput = e => $('pullValue').textContent = `${e.target.value} мм`;
-  $('overlay').onpointerdown = e => {
-    const c = $('overlay'); if (e.altKey || e.button === 1) {
-      S.panning=true; S.panStart=[e.clientX-S.panX,e.clientY-S.panY];
-      c.setPointerCapture(e.pointerId); return; }
-    const p = canvasPoint(e, c); const r = S.regions.find(x => x.id === S.selected);
-    if (r && handleHit(p, r)) { S.rotating = true; c.setPointerCapture(e.pointerId); return; }
-    const hit = areaAt(p.x, p.y); if (hit) toggleArea(hit.id);
-    else { S.dragging = true; S.box = [p.x,p.y,p.x,p.y]; c.setPointerCapture(e.pointerId); }
-  }; $('overlay').onpointermove = e => {
-    if (S.panning) { S.panX=e.clientX-S.panStart[0]; S.panY=e.clientY-S.panStart[1];
-      applyView(); return; }
-    const p = canvasPoint(e, $('overlay'));
-    if (S.dragging) { S.box[2]=p.x; S.box[3]=p.y; drawOverlay(); }
-    else if (S.rotating) { angleFromPoint(p.x, p.y); drawDial(); }
-  }; $('overlay').onpointerup = () => { const changed=S.dragging||S.rotating;
-    S.dragging=false; S.rotating=false; S.panning=false; if (changed) renderNow(); };
-  $('angleDial').onpointerdown = e => { if (dialHit(e)) { S.rotating=true;
-    e.currentTarget.setPointerCapture(e.pointerId); angleFromEvent(e,e.currentTarget); } };
-  $('angleDial').onpointermove = e => { if (S.rotating) angleFromEvent(e,e.currentTarget); };
-  $('angleDial').onpointerup = () => { if (S.rotating) { S.rotating=false; renderNow(); } };
-  document.querySelectorAll('[data-export]').forEach(b => b.onclick = () =>
+  bindCanvasPointer(); document.querySelectorAll('[data-export]').forEach(b => b.onclick = () =>
     exportFile(b.dataset.export).catch(e => alert(e.message))); }
 bind(); detectServer();
