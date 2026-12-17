@@ -71,16 +71,22 @@ def _clamp(v: float, lo: float = 0.0, hi: float = 1.0) -> float:
     return lo if v < lo else (hi if v > hi else v)
 
 
-def _build_u_tables(is_satin: bool, arch: float) -> tuple[tuple[float, ...], ...]:
+def _build_u_tables(is_satin: bool, arch: float, texture: str
+                    ) -> tuple[tuple[float, ...], ...]:
     hs, sns, zns, aos = [], [], [], []
-    exp_h = 0.48 if is_satin else 0.38
-    ao_min = 0.56 if is_satin else 0.48
-    ao_span = 0.11 if is_satin else 0.16
+    exp_h = {"silky": 0.52, "plush": 0.30, "heavy": 0.24,
+             "macro_relief": 0.72}.get(texture, 0.48 if is_satin else 0.38)
+    height = {"silky": 0.84, "plush": 1.0, "heavy": 1.0,
+              "macro_relief": 1.0}.get(texture, 1.0)
+    ao_min = (0.34 if texture == "macro_relief" else
+              (0.62 if texture == "plush" else (0.56 if is_satin else 0.48)))
+    ao_span = 0.24 if texture == "macro_relief" else (0.20 if texture == "plush" else
+                                                        (0.11 if is_satin else 0.16))
     for i in range(LUT_U):
         u = i / (LUT_U - 1)
         su = max(0.0, math.sin(math.pi * u))
         cu = math.cos(math.pi * u)
-        hs.append(su ** exp_h)
+        hs.append(min(1.0, (su ** exp_h) * height))
         raw_sl = cu * (0.85 + 0.45 * abs(cu)) if is_satin else cu * (0.50 + 0.85 * abs(cu))
         sl = _clamp(raw_sl, -1.1, 1.1) * arch
         inv_n = 1.0 / math.sqrt(1.0 + sl * sl)
@@ -106,17 +112,22 @@ def build_tables(cfg: RenderConfig) -> ThreadTables:
     """Build normalized light/half vectors and all shading LUTs."""
     lx, ly, lz = _norm3(*cfg.light_dir)
     hx, hy, hz = _norm3(lx, ly, lz + 1.0)
-    uh_t, usn_t, uzn_t, uao_t = _build_u_tables(False, cfg.tatami_arch)
-    uh_s, usn_s, uzn_s, uao_s = _build_u_tables(True, cfg.satin_arch)
+    uh_t, usn_t, uzn_t, uao_t = _build_u_tables(False, cfg.tatami_arch, cfg.texture)
+    uh_s, usn_s, uzn_s, uao_s = _build_u_tables(True, cfg.satin_arch, cfg.texture)
     vv, vnz, vao = _build_v_tables()
     taper = []
     for i in range(LUT_U):
         u = i / (LUT_U - 1)
         e = _clamp(min(u, 1.0 - u) / 0.09)
         taper.append(1.0 / (0.74 + 0.26 * (e * e * (3.0 - 2.0 * e))))
-    spec_t = tuple(((i / (LUT_SPEC - 1)) ** 12.0) for i in range(LUT_SPEC))
-    spec_s = tuple(((i / (LUT_SPEC - 1)) ** 11.0) for i in range(LUT_SPEC))
-    tw = tuple(1.0 + cfg.twist_strength * math.sin(2.0 * math.pi * i / LUT_TWIST)
+    power = {"silky": 25.0, "plush": 6.0, "heavy": 8.0,
+             "macro_relief": 16.0}.get(cfg.texture, 12.0)
+    spec_t = tuple((i / (LUT_SPEC - 1)) ** power for i in range(LUT_SPEC))
+    spec_s = tuple((i / (LUT_SPEC - 1)) ** max(4.0, power - 1.0)
+                   for i in range(LUT_SPEC))
+    twist = cfg.twist_strength * {"silky": 0.55, "plush": 2.4, "heavy": 5.0,
+                                  "macro_relief": 3.0}.get(cfg.texture, 1.0)
+    tw = tuple(1.0 + twist * math.sin(2.0 * math.pi * i / LUT_TWIST)
                for i in range(LUT_TWIST))
     return ThreadTables(lx, ly, lz, hx, hy, hz, uh_t, usn_t, uzn_t, uao_t,
                         uh_s, usn_s, uzn_s, uao_s, tuple(taper), vv, vnz, vao,
@@ -161,10 +172,10 @@ def stitch_lighting(tbl: ThreadTables, tx: float, ty: float,
     aniso_d = 0.86 + 0.22 * sin_tl
     aniso_s = 0.60 + 0.50 * (sin_th * sin_th)
     r, g, b, amb, kd, ks_tat, ks_sat = mat
-    material = {"rayon": (1.0, 1.0), "polyester": (0.94, 0.88),
-                "cotton": (0.78, 0.48), "metallic": (1.20, 1.85)}
-    texture = {"silky": (1.0, 1.0), "plush": (1.08, 0.92),
-               "heavy": (1.16, 0.72), "macro_relief": (1.24, 0.82)}
+    material = {"rayon": (1.05, 1.35), "polyester": (0.90, 0.42),
+                "cotton": (0.66, 0.0), "metallic": (1.05, 2.6)}
+    texture = {"silky": (0.92, 1.4), "plush": (1.25, 0.38),
+               "heavy": (1.42, 0.62), "macro_relief": (0.82, 0.95)}
     md, ms = material.get(tbl.material, material["rayon"])
     td, ts = texture.get(tbl.texture, texture["silky"])
     pd, ps = {"diamonds": (1.05, 0.95), "basketweave": (0.96, 1.08),
@@ -173,6 +184,12 @@ def stitch_lighting(tbl: ThreadTables, tx: float, ty: float,
                   tbl.motif, (1.0, 1.0))
     kd, ks_tat, ks_sat = kd * md * td * pd, ks_tat * ms * ts * ps, ks_sat * ms * ts * ps
     sc = 0.38 if is_underlay else jitter
-    ks = 0.0 if is_underlay else (ks_sat if is_satin else ks_tat) * aniso_s
-    sr, sg, sb = (0.28 * r + 183.6) * ks, (0.28 * g + 183.6) * ks, (0.28 * b + 183.6) * ks
+    ks = 0.0 if is_underlay or tbl.material == "cotton" else (
+        (ks_sat if is_satin else ks_tat) * aniso_s)
+    if tbl.material == "metallic":
+        sr = (r * 0.72 + g * 0.18) * ks * 2.4
+        sg = (g * 0.72 + b * 0.18) * ks * 2.4
+        sb = (b * 0.72 + r * 0.18) * ks * 2.4
+    else:
+        sr, sg, sb = (0.28 * r + 183.6) * ks, (0.28 * g + 183.6) * ks, (0.28 * b + 183.6) * ks
     return (lt, lp, ht, hp, r, g, b, amb * sc * aniso_d, kd * sc * aniso_d, sr, sg, sb)
