@@ -45,6 +45,8 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--plan", default=None, help="Optional path to export JSON stitch plan.")
     p.add_argument("--dst", default=None, help="Optional path to export Tajima .dst binary.")
     p.add_argument("--dst-label", default=None, help="Optional 16-char ASCII label in DST header.")
+    p.add_argument("--tech-sheet", action="store_true",
+                   help="Save operator tech sheet next to --dst as a .txt file.")
     p.add_argument("--no-min-stops", action="store_true", help="Keep raw DST color-change order.")
     p.add_argument("--colors", type=int, default=8, help="Max palette colors for PNG (1..64).")
     p.add_argument("--max-dim", type=int, default=800, help="Max working side for PNG (px).")
@@ -99,6 +101,13 @@ def _print_summary(ns: argparse.Namespace, src: Path, kind: str, plan: StitchPla
               f"{dst_info['stitches']} st, {dst_info['jumps']} jmp, "
               f"{dst_info['color_changes']} stops, "
               f"{dst_info['width_mm']}x{dst_info['height_mm']} mm)")
+        tech = dst_info["tech_summary"]
+        print(f"Operator: {tech['width_mm']}x{tech['height_mm']} mm | "
+              f"{tech['stitches']} stitches | {tech['trims']} trims | "
+              f"{tech['color_changes']} color changes | {tech['thread_m']} m | "
+              f"{tech['minutes_at_850_spm']} min @ 850 stitches/min")
+        if ns.tech_sheet:
+            print(f"Tech sheet: {Path(ns.dst).with_suffix('.txt')}")
     if ns.plan:
         print(f"Plan:     {ns.plan}")
     t_plan, t_rend, t_dst = times
@@ -106,9 +115,24 @@ def _print_summary(ns: argparse.Namespace, src: Path, kind: str, plan: StitchPla
           f"total={t_plan + t_rend + t_dst:.2f}s")
 
 
+def _write_tech_sheet(path: Path, info: dict[str, object]) -> None:
+    """Save the operator machine summary as UTF-8 text with LF line endings."""
+    data = info["tech_summary"]
+    lines = ("ТЕХКАРТА ЗАКАЗА", f"Габариты: {data['width_mm']} x {data['height_mm']} мм",
+             f"Стежков: {data['stitches']}", f"Обрезок нити: {data['trims']}",
+             f"Смен катушки: {data['color_changes']}", f"Расход нити: {data['thread_m']} м",
+             f"Время при 850 ст/мин: {data['minutes_at_850_spm']} мин")
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with path.open("w", encoding="utf-8", newline="\n") as fh:
+        fh.write("\n".join(lines) + "\n")
+
+
 def main(argv: list[str] | None = None) -> int:
     """Run digitization, optional DST/JSON export, and PNG rendering."""
-    ns = build_parser().parse_args(argv)
+    parser = build_parser()
+    ns = parser.parse_args(argv)
+    if ns.tech_sheet and not ns.dst:
+        parser.error("--tech-sheet requires --dst")
     scfg, rcfg = _build_configs(ns)
     src = Path(ns.input_file)
     is_png = _is_png(src)
@@ -127,6 +151,8 @@ def main(argv: list[str] | None = None) -> int:
         lbl = ns.dst_label if ns.dst_label is not None else src.stem.upper()
         dst_info = export_dst(plan, ns.dst, mm_per_px=scfg.mm_per_px, label=lbl,
                               minimize_stops=not ns.no_min_stops)
+        if ns.tech_sheet:
+            _write_tech_sheet(Path(ns.dst).with_suffix(".txt"), dst_info)
         t_dst = time.perf_counter() - td
     t1 = time.perf_counter()
     out_size = render_to_png(plan, ns.output_png, rcfg)

@@ -6,9 +6,9 @@ import tkinter as tk
 from dataclasses import replace
 from tkinter import filedialog, messagebox, ttk
 
-from src.embroidery.dst_io import export_dst
+from src.embroidery.dst_io import _encode_body, export_dst
 from src.embroidery.planner import (StitchConfig, _compute_stats, _sewing_order,
-                                    plan_embroidery, plan_embroidery_png)
+                                    plan_embroidery, plan_embroidery_png, tech_summary)
 from src.embroidery.png_io import composite_bg, write_png_rgba
 from src.embroidery.renderer import render_plan
 from src.embroidery.shader import RenderConfig
@@ -72,8 +72,6 @@ class Studio(tk.Tk):
                          else plan_embroidery(open(path, encoding="utf-8").read(), cfg))
             self.layers.load_regions(self.plan.regions, self.plan.palette)
             self.rebuild()
-            count = len(self.plan.regions); stitches = len(self.plan.stitches)
-            self.status.config(text=f"{count} областей · {stitches} стежков")
         except Exception as exc:
             messagebox.showerror("Не удалось открыть макет", str(exc))
 
@@ -126,6 +124,17 @@ class Studio(tk.Tk):
             source = ".detprof/studio-source.png"
             write_png_rgba(source, self.plan.width, self.plan.height, flat)
         self.canvas.set_images(source, path)
+        self._update_tech_status()
+
+    def _update_tech_status(self) -> None:
+        if self.plan is None: return
+        _, counts, _, _, thread_mm = _encode_body(self.plan, 0.145, True)
+        nst, _, colors, trims = counts
+        tech = tech_summary(self.plan, 0.145, nst, trims, colors, thread_mm / 1000.0)
+        text = (f"{tech['width_mm']}×{tech['height_mm']} мм · {nst} стежков · "
+                f"{trims} обрезок · {colors} смен · {tech['thread_m']} м · "
+                f"{tech['minutes_at_850_spm']} мин (850 ст/мин)")
+        self.status.config(text=text)
 
     def _save(self, fabric: bool) -> None:
         if self.plan is None: return
@@ -152,7 +161,8 @@ class Studio(tk.Tk):
             defaultextension=".DST", filetypes=[("Tajima DST", "*.DST")])
         if path:
             result = export_dst(self.plan, path)
-            self.status.config(text=f"DST готов · {result['records']} записей")
+            self._update_tech_status()
+            self.title(f"Студия вышивки | DST сохранён: {result['records']} записей")
 
 
 def main() -> None:
