@@ -36,7 +36,9 @@ def _data_url(data: bytes, mime: str) -> str:
 def _region_json(regions) -> list[dict[str, object]]:
     return [{"id": r.rid, "color": "#%02x%02x%02x" % r.rgb,
              "type": r.mode, "angle": math.degrees(r.stitch_angle),
-             "bbox": list(r.bbox), "area": r.area, "enabled": True} for r in regions]
+             "bbox": list(r.bbox), "area": r.area, "enabled": True,
+             "thumbnail": [[list(p) for p in ring] for ring in r.outline]}
+            for r in regions]
 
 
 def load_file(state: ApiState, payload: dict[str, object]) -> dict[str, object]:
@@ -79,10 +81,16 @@ def _render_plan(plan: StitchPlan, payload: dict[str, object]) -> StitchPlan:
             mode = str(item.get("type", r.mode))
             angle = math.radians(float(item.get("angle", math.degrees(r.stitch_angle))))
             updated.append(replace(r, mode=mode, stitch_angle=angle))
+    thread_width = float(payload.get("thread_width_mm", 0.35))
+    if not math.isfinite(thread_width) or not 0.05 <= thread_width <= 2.0:
+        raise ValueError("thread_width_mm must be between 0.05 and 2.0")
+    width_scale = thread_width / 0.35
     cfg = StitchConfig(material=str(payload.get("material", "rayon")),
                        texture=str(payload.get("texture", "silky")),
                        pull_comp=float(payload.get("pull_comp", 0.45)),
-                       tatami_pitch=float(payload.get("density", 1.22)), underlay=False)
+                       tatami_pitch=float(payload.get("density", 1.22)),
+                       tatami_width=1.46 * width_scale,
+                       satin_width=1.10 * width_scale, underlay=False)
     ordered = _sewing_order(updated)
     stitches = [s for r in ordered for s in _digitize_region(r, cfg)]
     sx = float(payload.get("width_mm", plan.width * cfg.mm_per_px))
@@ -130,6 +138,24 @@ def render(state: ApiState, payload: dict[str, object]) -> dict[str, object]:
     state.rendered, state.last_plan, state.last_tech = png, plan, tech
     return {"preview": _data_url(png, "image/png"), "width": plan.width,
             "height": plan.height, "regions": _region_json(plan.regions), "tech": tech}
+
+
+def dst_preview(state: ApiState, payload: dict[str, object]) -> dict[str, object]:
+    """Return machine-coordinate stitch paths and DST event counts."""
+    if state.plan is None:
+        raise ValueError("load a design first")
+    plan = _render_plan(state.plan, payload)
+    scale = float(payload.get("mm_per_px", 0.145)) * 10
+    paths = []
+    for stitch in plan.stitches:
+        paths.append({"x0": round((stitch.x0-plan.width/2)*scale),
+                      "y0": round(-(stitch.y0-plan.height/2)*scale),
+                      "x1": round((stitch.x1-plan.width/2)*scale),
+                      "y1": round(-(stitch.y1-plan.height/2)*scale),
+                      "color": stitch.color_id, "kind": stitch.kind})
+    _, counts, bounds, _, _ = _encode_body(plan, scale / 10, True)
+    return {"stitches": paths, "jumps": counts[1], "trims": counts[3],
+            "color_changes": counts[2], "bounds_01mm": bounds}
 
 
 def export(state: ApiState, payload: dict[str, object]) -> dict[str, object]:
