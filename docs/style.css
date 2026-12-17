@@ -149,6 +149,23 @@ h2 { margin: 5px 0 0; font-size: 18px; }
 .wide { width: 100%; }
 .tiny { font-size: 9px; text-align: center; }
 .placeholder { padding: 12px; color: var(--muted); font-size: 11px; }
+@media (min-width: 901px) {
+  .workspace { height: calc(100vh - 66px); min-height: 0; }
+  .sidebar { min-height: 0; overflow: auto; }
+  .sidebar-bottom { position: sticky; bottom: 0; background: var(--panel); }
+}
+@media (max-height: 820px) and (min-width: 901px) {
+  .tab-panel { padding: 12px 16px; }
+  .field { gap: 5px; margin: 9px 0; }
+  .angle-card { gap: 5px; padding: 7px; }
+  .angle-card canvas { width: 112px; height: 112px; }
+  .sidebar-bottom { gap: 7px; padding: 10px 16px; }
+  .area-list { max-height: 31vh; }
+}
+@media (max-width: 1366px) and (min-width: 901px) {
+  .workspace { grid-template-columns: minmax(0, 1fr) 340px; }
+  .workarea { padding: 12px 14px; }
+}
 @media (max-width: 900px) {
   .workspace { grid-template-columns: 1fr; }
   .sidebar { border-top: 1px solid var(--line); border-left: 0; }
