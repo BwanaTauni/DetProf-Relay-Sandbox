@@ -68,18 +68,19 @@ $('techSummary').textContent='Демо · 3 области';}async function dete
   $('techSummary').textContent = 'Загрузите макет'; drawOverlay(); drawDial(); }
 async function loadFile(file) {
   if (!file) return; resetCanvas(); status('Читаю макет…');
-  $('projectName').textContent = file.name; if (S.server) {
+  $('projectName').textContent = file.name; let physicalSize = null; if (S.server) {
     const form = new FormData(); form.append('file', file);
     const res = await fetch('/api/load', {method: 'POST', body: form});
     const data = await res.json(); if (!res.ok) throw Error(data.error);
     S.regions = data.regions; S.palette = data.palette;
     S.spools = data.palette.map((_, i) => i);
+    physicalSize = [data.width_mm, data.height_mm];
     setImages(data.preview, data.preview, data.width, data.height); } else {
     const url = file.type === 'image/png' ? URL.createObjectURL(file) : $url(await file.text());
     const [w, h] = await imageSize(url); setImages(url, url, w, h);
     S.regions = demoRegions.map((r, i) => ({...r, id: i+1, bbox: [0, 0, w, h]}));
-    S.spools = [0, 1, 2]; } $('widthMm').value = (S.width * .145).toFixed(1);
-  $('heightMm').value = (S.height * .145).toFixed(1);
+    S.spools = [0, 1, 2]; } $('widthMm').value = (physicalSize?.[0] ?? S.width*.145).toFixed(1);
+  $('heightMm').value = (physicalSize?.[1] ?? S.height*.145).toFixed(1);
   drawAreas(); drawSpools(); fitToScreen(); status('Загружен'); await renderNow(); }
 function drawSpools() {
   const list = $('spoolOrder'); list.replaceChildren(); S.spools.forEach(i => {

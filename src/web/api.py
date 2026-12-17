@@ -1,11 +1,8 @@
 """JSON and multipart API for the stdlib embroidery service."""
 from __future__ import annotations
-import base64
-import math
-import os
-from array import array
-import tempfile
-from dataclasses import replace
+import base64, math, os
+from array import array; import tempfile, re
+import xml.etree.ElementTree as ET; from dataclasses import replace
 from pathlib import Path
 from src.embroidery.dst_io import (_encode_body, export_dst, export_exp,
                                    export_pes, inspect_dst)
@@ -13,8 +10,7 @@ from src.embroidery.planner import (StitchConfig, StitchPlan, _compute_stats,
                                     _digitize_region, _sewing_order,
                                     plan_embroidery, plan_embroidery_png, tech_summary)
 from src.embroidery.png_io import resize_nn, write_png_rgba
-from src.embroidery.renderer import render_plan
-from src.embroidery.shader import RenderConfig
+from src.embroidery.renderer import render_plan; from src.embroidery.shader import RenderConfig
 from src.web.svg_replan import edited_region, prepare_vector_plan
 _edited_region = edited_region
 class ApiState:
@@ -35,6 +31,22 @@ def _region_json(regions) -> list[dict[str, object]]:
              "enabled": not r.is_background, "is_background": r.is_background,
              "thumbnail": [[list(p) for p in ring] for ring in r.outline]}
             for r in regions]
+def _svg_mm_size(text: str, width: int, height: int) -> tuple[float, float]:
+    """Use declared physical SVG dimensions, otherwise normalize long side to 90 mm."""
+    root = ET.fromstring(text); units = {"mm": 1., "cm": 10., "in": 25.4,
+                                       "pt": 25.4/72, "pc": 25.4/6}
+    vals = []
+    for key in ("width", "height"):
+        match = re.fullmatch(r"\s*([0-9.]+)\s*(mm|cm|in|pt|pc)?\s*",
+                             root.attrib.get(key, ""))
+        vals.append(float(match[1])*units[match[2]] if match and match[2] else None)
+    ratio = width/max(height, 1)
+    if vals[0] and vals[1]: return vals[0], vals[1]
+    long = vals[0] or vals[1]
+    if long and vals[0]: return long, long/ratio
+    if long: return long*ratio, long
+    long = 90.0
+    return (long, long/ratio) if ratio >= 1 else (long*ratio, long)
 def load_file(state: ApiState, payload: dict[str, object]) -> dict[str, object]:
     """Plan an uploaded SVG/PNG and return source preview and editable regions."""
     name = str(payload.get("filename", "design.svg"))[:128]
@@ -55,12 +67,17 @@ def load_file(state: ApiState, payload: dict[str, object]) -> dict[str, object]:
     else:
         text = data.decode("utf-8-sig")
         plan = plan_embroidery(text, cfg)
+        physical_size = _svg_mm_size(text, plan.width, plan.height)
         data = text.encode("utf-8")
         mime = "image/svg+xml"
+    if mime == "image/png":
+        long = 90.0; ratio = plan.width/max(plan.height, 1)
+        physical_size = (long, long/ratio) if ratio >= 1 else (long*ratio, long)
     state.plan, state.filename = plan, name
     state.source_url = _data_url(data, mime)
     state.last_plan, state.last_tech = plan, {}
     return {"filename": name, "width": plan.width, "height": plan.height,
+            "width_mm": physical_size[0], "height_mm": physical_size[1],
             "preview": state.source_url, "regions": _region_json(plan.regions),
             "palette": ["#%02x%02x%02x" % c for c in plan.palette]}
 
