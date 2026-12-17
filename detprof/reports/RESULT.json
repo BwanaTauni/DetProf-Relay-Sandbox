@@ -1,11 +1,17 @@
 {
-  "cmd": "relay",
-  "ts": "2026-12-17T14:07:10+00:00",
+  "cmd": "run",
+  "ts": "2026-12-17T14:10:48+00:00",
   "seal_id": "C282E1C8 - Sujarento - Kikimora",
-  "gates": {},
-  "color": "GREEN",
+  "gates": {
+    "G1": "ok",
+    "G2": "ok",
+    "G3b": "skip",
+    "G4": "skip",
+    "G5": "skip"
+  },
+  "color": "YELLOW",
   "status": "OK",
-  "next": "можно коммитить",
+  "next": "см. статусы рубежей в gates",
   "warnings": [],
-  "wall_ms": 7
+  "wall_ms": 353
 }

@@ -1,9 +1,9 @@
 {
- "wave": "CODE:src/embroidery/dst_io.py,src/embroidery/planner.py,MAP.md",
- "opened": "2026-12-17T14:04:01+00:00",
+ "wave": "CODE:src/embroidery/cli.py,src/embroidery/renderer.py,MAP.md",
+ "opened": "2026-12-17T14:07:10+00:00",
  "allow": [
-  "src/embroidery/dst_io.py",
-  "src/embroidery/planner.py",
+  "src/embroidery/cli.py",
+  "src/embroidery/renderer.py",
   "MAP.md"
  ],
  "snapshot": {
@@ -12,7 +12,7 @@
   ".gitignore": "b3775ae33698825cd16f935ded25613ab2526692be555383c78700a285a760ee",
   "AGENT.md": "1ca1e765605deb1738de5890a1e561eea6011b005c9fce72dc8afac25fadd753",
   "CONSTITUTION.md": "cbadfe6762a4ce853093226a6d5c9821bdf8804a328a45966bdd67823d612b23",
-  "MAP.md": "ae63cc676c69790955d9738c25d9b7b202929b5ad370e536079cdc12d4ce8861",
+  "MAP.md": "811b42b81a99b06fb9fb9c2cece9418dbe8fd2d3067fe17c31db9e2b72164294",
   "README.md": "5c52594ffcc8a8bc3228205ba2e5159fec856ab9cfddf7d7b75ff1e0c8c96f1f",
   "contracts/REGISTRY.json": "b3db3e60a72e3f5c6bbf5f7f7b3d5ff2a88f7753842a4bb37353046a5cf483c0",
   "demo/MAP.md": "fe291c088be149774ba9a98a2b976ba60de97011ef02628da143989bf8a9ee8b",
@@ -74,7 +74,8 @@
   "fixtures/_stand/05.json": "ef3b6fe422d81a6347550103bb670f9a363bda9ae41ba21ff16e12ed5f5a4377",
   "src/.gitkeep": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
   "src/embroidery/cli.py": "dc27b9122cab566bc8f5f025135b6c960c9647b8dbf11e1b45373f02443d7309",
-  "src/embroidery/planner.py": "b1bbfc3f909e6a755c2d8f8625c28228e0cd1b61f1906ed7f607d25dc80d99ab",
+  "src/embroidery/dst_io.py": "3ba0b63d5355da1803002a9c8e04f10d7dd719d4decd2c15e01a794e635c5947",
+  "src/embroidery/planner.py": "e63c4237932a1d269bc4dc0716778a82bbfe771febbb0e33526d3ca9005e19c9",
   "src/embroidery/png_io.py": "818160d441bfa6ea65ec515100dc0082c258c863f4eea25cb3f3a055aedb724b",
   "src/embroidery/regions.py": "280b6cd9fa791ac82e7b9f5377d8d50902491df692589daf24ad0adbd6ad6f32",
   "src/embroidery/renderer.py": "dc0f0b78c5eb6ef8d7e7458cb1195c8c7d6cc3b4ebe56e9c055842034a428c8f",
@@ -85,6 +86,7 @@
  },
  "backed": [
   "MAP.md",
-  "src/embroidery/planner.py"
+  "src/embroidery/cli.py",
+  "src/embroidery/renderer.py"
  ]
 }

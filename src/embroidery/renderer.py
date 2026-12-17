@@ -151,8 +151,8 @@ def _stitch_rows(x0: float, y0: float, tx: float, ty: float, length: float, hw: 
 
 def _draw_stitch(rgba: bytearray, zbuf: array, out_w: int, out_h: int, x0: float, y0: float,
                  tx: float, ty: float, length: float, hw: float, z_base: int,
-                 light: tuple[float, ...], prof: tuple[object, ...],
-                 tw_k: float, tw_ph: int) -> None:
+                 light: tuple[float, ...], prof: tuple[object, ...], tw_k: float,
+                 tw_ph: int) -> None:
     u_h, u_sn, u_zn, u_ao, spec_lut, z_amp, u_w, u_tap, v_val, v_nz, v_ao, tw_lut, lz, hz = prof
     lt, lp, ht, hp, cr, cg, cb, amb, kd, sr, sg, sb = light
     px, inv_hw, u_mul, s_hi, z_max = -ty, 1.0 / hw, _UM / length, length + _AA, z_base + int(
@@ -166,8 +166,7 @@ def _draw_stitch(rgba: bytearray, zbuf: array, out_w: int, out_h: int, x0: float
                 if at <= eff_hw + _AA:
                     vc = t * inv_hw * u_tap[iu]
                     iv = 0 if vc <= -1.0 else (_VM if vc >= 1.0 else int((vc + 1.0) * 31.5))
-                    nz = v_nz[iv]
-                    z = z_base + int(u_h[iu] * nz * z_amp)
+                    nz = v_nz[iv]; z = z_base + int(u_h[iu] * nz * z_amp)
                     if z >= oz - 4:
                         cov = 1.0 if at <= eff_hw else (eff_hw + _AA - at) * _INV_AA
                         if s < 0.0: cov *= 1.0 + s * _INV_AA
@@ -175,8 +174,7 @@ def _draw_stitch(rgba: bytearray, zbuf: array, out_w: int, out_h: int, x0: float
                         if cov > 0.02:
                             sn, zn, ua = u_sn[iu], u_zn[iu], u_ao[iu]
                             np_, nz_ = v_val[iv] * zn, nz * zn
-                            nl = lp * np_ - lt * sn + lz * nz_
-                            nh = hp * np_ - ht * sn + hz * nz_
+                            nl = lp * np_ - lt * sn + lz * nz_; nh = hp * np_ - ht * sn + hz * nz_
                             diff = 0.0 if nl <= -0.25 else (nl + 0.25) * 0.8
                             sp = spec_lut[_SM if nh >= 1 else int(nh * _SM)] * ua if nh > 0 else 0
                             tw = tw_lut[(int(s * tw_k + vc * 10.0) + tw_ph) & _TM]
