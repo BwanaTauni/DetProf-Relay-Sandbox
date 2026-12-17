@@ -10,18 +10,13 @@ from src.embroidery.regions import Region, chamfer_dist
 KIND_TATAMI = 0
 KIND_SATIN = 1
 KIND_UNDERLAY = 2
+_ORTHO_PAIRS = (((0, -1), (1, 0)), ((1, 0), (0, 1)), ((0, 1), (-1, 0)), ((-1, 0), (0, -1)))
 
 
 class Stitch(NamedTuple):
     """Single embroidery thread segment in SVG/working pixel coordinates."""
-    x0: float
-    y0: float
-    x1: float
-    y1: float
-    color_id: int
-    kind: int
-    width: float
-    region_id: int
+    x0: float; y0: float; x1: float; y1: float
+    color_id: int; kind: int; width: float; region_id: int
 
 
 def _inside(mask: bytearray, bw: int, bh: int, x: float, y: float) -> bool:
@@ -33,10 +28,7 @@ def _refine_edge(mask: bytearray, bw: int, bh: int, ox: float, oy: float,
                  dx: float, dy: float, lo: float, hi: float) -> float:
     for _ in range(4):
         mid = 0.5 * (lo + hi)
-        if _inside(mask, bw, bh, ox + mid * dx, oy + mid * dy):
-            lo = mid
-        else:
-            hi = mid
+        lo, hi = (mid, hi) if _inside(mask, bw, bh, ox + mid * dx, oy + mid * dy) else (lo, mid)
     return lo
 
 
@@ -50,29 +42,23 @@ def generate_straight_satin(reg: Region, pitch: float, pull_comp: float,
     corners = ((0.0, 0.0), (bw, 0.0), (0.0, bh), (bw, bh))
     us = [cx * ux + cy * uy for cx, cy in corners]
     vs = [cx * vx + cy * vy for cx, cy in corners]
-    u_min, u_max = min(us), max(us)
-    v_min, v_max = min(vs) - 1.0, max(vs) + 1.0
-    step_v = 0.5
+    u, u_max, v_min, v_max = min(us) + 0.5 * pitch, max(us), min(vs) - 1.0, max(vs) + 1.0
     stitches: list[Stitch] = []
-    u = u_min + 0.5 * pitch
     while u <= u_max:
-        ox, oy = u * ux, u * uy
-        in_seg, start_v, v = False, 0.0, v_min
+        ox, oy, in_seg, start_v, v = u * ux, u * uy, False, 0.0, v_min
         while v <= v_max:
             hit = _inside(mask, bw, bh, ox + v * vx, oy + v * vy)
             if hit and not in_seg:
-                start_v = _refine_edge(mask, bw, bh, ox, oy, vx, vy, v, v - step_v)
-                in_seg = True
+                start_v, in_seg = _refine_edge(mask, bw, bh, ox, oy, vx, vy, v, v - 0.5), True
             elif not hit and in_seg:
-                end_v = _refine_edge(mask, bw, bh, ox, oy, vx, vy, v - step_v, v)
-                in_seg = False
+                end_v, in_seg = _refine_edge(mask, bw, bh, ox, oy, vx, vy, v - 0.5, v), False
                 if end_v - start_v >= 1.1:
                     sa, sb = start_v - pull_comp, end_v + pull_comp
                     sw = min(width, max(0.65, (sb - sa) * 0.72))
                     stitches.append(Stitch(x0 + ox + sa * vx, y0 + oy + sa * vy,
                                            x0 + ox + sb * vx, y0 + oy + sb * vy,
                                            reg.color_id, KIND_SATIN, sw, reg.rid))
-            v += step_v
+            v += 0.5
         u += pitch
     return stitches
 
@@ -88,52 +74,68 @@ def _thin_step(grid: bytearray, pw: int, ph: int, phase: int) -> bool:
             p2, p3, p4 = grid[idx - pw], grid[idx - pw + 1], grid[idx + 1]
             p5, p6, p7 = grid[idx + pw + 1], grid[idx + pw], grid[idx + pw - 1]
             p8, p9 = grid[idx - 1], grid[idx - pw - 1]
-            cnt = p2 + p3 + p4 + p5 + p6 + p7 + p8 + p9
-            if cnt < 2 or cnt > 6:
+            if not (2 <= p2 + p3 + p4 + p5 + p6 + p7 + p8 + p9 <= 6):
                 continue
-            trans = ((p2 == 0 and p3) + (p3 == 0 and p4) + (p4 == 0 and p5)
-                     + (p5 == 0 and p6) + (p6 == 0 and p7) + (p7 == 0 and p8)
-                     + (p8 == 0 and p9) + (p9 == 0 and p2))
-            if trans != 1:
+            if ((p2 == 0 and p3) + (p3 == 0 and p4) + (p4 == 0 and p5) + (p5 == 0 and p6)
+                    + (p6 == 0 and p7) + (p7 == 0 and p8) + (p8 == 0 and p9)
+                    + (p9 == 0 and p2)) != 1:
                 continue
-            if phase == 0 and (p2 * p4 * p6 == 0) and (p4 * p6 * p8 == 0):
-                drop.append(idx)
-            elif phase == 1 and (p2 * p4 * p8 == 0) and (p2 * p6 * p8 == 0):
+            ok = (p2 * p4 * p6 == 0 and p4 * p6 * p8 == 0) if phase == 0 else (
+                p2 * p4 * p8 == 0 and p2 * p6 * p8 == 0)
+            if ok:
                 drop.append(idx)
     for idx in drop:
         grid[idx] = 0
     return bool(drop)
 
 
+def _prune_corners(pts: set[tuple[int, int]]) -> set[tuple[int, int]]:
+    """Remove redundant 4-connected L-staircase pixels while preserving 8-connectivity."""
+    for p in sorted(pts):
+        x, y = p
+        if not any((x + a[0], y + a[1]) in pts and (x + b[0], y + b[1]) in pts
+                   for a, b in _ORTHO_PAIRS):
+            continue
+        ns = {(x + dx, y + dy) for dx in (-1, 0, 1) for dy in (-1, 0, 1)
+              if (dx or dy) and (x + dx, y + dy) in pts}
+        if len(ns) < 2:
+            continue
+        stack = [next(iter(ns))]
+        seen = set(stack)
+        while stack:
+            cx, cy = stack.pop()
+            near = {q for q in ns - seen if abs(q[0] - cx) <= 1 and abs(q[1] - cy) <= 1}
+            seen |= near
+            stack.extend(near)
+        if len(seen) == len(ns):
+            pts.remove(p)
+    return pts
+
+
 def _skeletonize(mask: bytearray, bw: int, bh: int) -> set[tuple[int, int]]:
-    pw, ph = bw + 2, bh + 2
-    grid = bytearray(pw * ph)
+    pw, ph, grid = bw + 2, bh + 2, bytearray((bw + 2) * (bh + 2))
     for y in range(bh):
         grid[(y + 1) * pw + 1:(y + 1) * pw + 1 + bw] = mask[y * bw:(y + 1) * bw]
     for _ in range(40):
-        a = _thin_step(grid, pw, ph, 0)
-        b = _thin_step(grid, pw, ph, 1)
-        if not a and not b:
+        if not (_thin_step(grid, pw, ph, 0) | _thin_step(grid, pw, ph, 1)):
             break
-    return {(x - 1, y - 1) for y in range(1, ph - 1)
-            for x in range(1, pw - 1) if grid[y * pw + x]}
+    return _prune_corners({(x - 1, y - 1) for y in range(1, ph - 1)
+                           for x in range(1, pw - 1) if grid[y * pw + x]})
 
 
 def _trace_branches(pts: set[tuple[int, int]], min_spur: int
                     ) -> list[list[tuple[float, float]]]:
     nbrs = {p: [(p[0] + dx, p[1] + dy) for dx in (-1, 0, 1) for dy in (-1, 0, 1)
                 if (dx or dy) and (p[0] + dx, p[1] + dy) in pts] for p in pts}
-    nodes = [p for p, ns in nbrs.items() if len(ns) != 2]
+    order = [p for p, ns in nbrs.items() if len(ns) != 2] + [p for p in pts if len(nbrs[p]) == 2]
     used: set[frozenset[tuple[int, int]]] = set()
-    chains: list[list[tuple[float, float]]] = []
-    for start in nodes + [p for p in pts if len(nbrs[p]) == 2]:
+    chains: list[tuple[list[tuple[int, int]], bool]] = []
+    for start in order:
         for nxt in nbrs[start]:
-            edge = frozenset((start, nxt))
-            if edge in used:
+            if frozenset((start, nxt)) in used:
                 continue
-            path = [start, nxt]
-            used.add(edge)
-            cur = nxt
+            path, cur = [start, nxt], nxt
+            used.add(frozenset((start, nxt)))
             while len(nbrs[cur]) == 2:
                 cand = [q for q in nbrs[cur] if frozenset((cur, q)) not in used]
                 if not cand:
@@ -143,13 +145,12 @@ def _trace_branches(pts: set[tuple[int, int]], min_spur: int
                 path.append(cur)
                 if cur == start:
                     break
-            chains.append([(p[0] + 0.5, p[1] + 0.5) for p in path])
-    kept = [c for c in chains if len(c) >= min_spur]
-    return kept if kept else chains
+            chains.append((path, len(nbrs[path[0]]) == 1 or len(nbrs[path[-1]]) == 1))
+    kept = [c for c, sp in chains if not sp or len(c) >= min_spur] or [c for c, _ in chains]
+    return [[(p[0] + 0.5, p[1] + 0.5) for p in ch] for ch in kept]
 
 
-def _resample_smooth(chain: list[tuple[float, float]], pitch: float
-                     ) -> list[tuple[float, float]]:
+def _resample_smooth(chain: list[tuple[float, float]], pitch: float) -> list[tuple[float, float]]:
     if len(chain) < 2:
         return chain
     pts = list(chain)
@@ -173,16 +174,6 @@ def _resample_smooth(chain: list[tuple[float, float]], pitch: float
     return out
 
 
-def _cast_ray(mask: bytearray, bw: int, bh: int, ox: float, oy: float,
-              nx: float, ny: float, limit: float) -> float:
-    s, step = 0.0, 0.5
-    while s <= limit:
-        if not _inside(mask, bw, bh, ox + s * nx, oy + s * ny):
-            return _refine_edge(mask, bw, bh, ox, oy, nx, ny, max(0.0, s - step), s)
-        s += step
-    return limit
-
-
 def _extend_tips(pts: list[tuple[float, float]], mask: bytearray, bw: int, bh: int,
                  pitch: float) -> list[tuple[float, float]]:
     if len(pts) < 2:
@@ -193,40 +184,45 @@ def _extend_tips(pts: list[tuple[float, float]], mask: bytearray, bw: int, bh: i
         ln = math.hypot(dx, dy)
         if ln < 1e-4:
             continue
-        dx, dy = dx / ln, dy / ln
-        extra, s = [], pitch
+        dx, dy, extra, s = dx / ln, dy / ln, [], pitch
         while s <= 6.0 and _inside(mask, bw, bh, out[ei][0] + s * dx, out[ei][1] + s * dy):
             extra.append((out[ei][0] + s * dx, out[ei][1] + s * dy))
             s += pitch
-        if extra:
-            out = list(reversed(extra)) + out if pre else out + extra
+        out = (list(reversed(extra)) + out if pre else out + extra) if extra else out
     return out
+
+
+def _cast_ray(mask: bytearray, bw: int, bh: int, ox: float, oy: float,
+              nx: float, ny: float, limit: float) -> float:
+    s = 0.0
+    while s <= limit:
+        if not _inside(mask, bw, bh, ox + s * nx, oy + s * ny):
+            return _refine_edge(mask, bw, bh, ox, oy, nx, ny, max(0.0, s - 0.5), s)
+        s += 0.5
+    return limit
 
 
 def _emit_curved(chain: list[tuple[float, float]], reg: Region, dist: array,
                  pitch: float, pull_comp: float, width: float) -> list[Stitch]:
-    bw, bh, mask = reg.bw, reg.bh, reg.mask
-    x0, y0 = float(reg.bbox[0]), float(reg.bbox[1])
+    bw, bh, mask, x0, y0 = reg.bw, reg.bh, reg.mask, float(reg.bbox[0]), float(reg.bbox[1])
     pts = _extend_tips(_resample_smooth(chain, pitch), mask, bw, bh, pitch)
     n, out = len(pts), []
     for i, (cx, cy) in enumerate(pts):
-        a, b = pts[max(0, i - 2)], pts[min(n - 1, i + 2)]
-        tx, ty = b[0] - a[0], b[1] - a[1]
+        tx = pts[min(n - 1, i + 2)][0] - pts[max(0, i - 2)][0]
+        ty = pts[min(n - 1, i + 2)][1] - pts[max(0, i - 2)][1]
         ln = math.hypot(tx, ty)
         if ln < 1e-4:
             continue
         nx, ny = -ty / ln, tx / ln
-        ix, iy = max(0, min(bw - 1, int(cx))), max(0, min(bh - 1, int(cy)))
-        lim = max(2.0, (dist[iy * bw + ix] / 3.0) * 1.65 + 1.8)
+        lim = max(2.2, (dist[max(0, min(bh - 1, int(cy))) * bw
+                             + max(0, min(bw - 1, int(cx)))] / 3.0) * 1.7 + 2.0)
         da = _cast_ray(mask, bw, bh, cx, cy, nx, ny, lim)
         db = _cast_ray(mask, bw, bh, cx, cy, -nx, -ny, lim)
-        if da + db < 1.1:
-            continue
-        sa, sb = da + pull_comp, db + pull_comp
-        sw = min(width, max(0.65, (sa + sb) * 0.72))
-        out.append(Stitch(x0 + cx - sb * nx, y0 + cy - sb * ny,
-                          x0 + cx + sa * nx, y0 + cy + sa * ny,
-                          reg.color_id, KIND_SATIN, sw, reg.rid))
+        if da + db >= 1.1:
+            sa, sb = da + pull_comp, db + pull_comp
+            sw = min(width, max(0.65, (sa + sb) * 0.72))
+            out.append(Stitch(x0 + cx - sb * nx, y0 + cy - sb * ny, x0 + cx + sa * nx,
+                              y0 + cy + sa * ny, reg.color_id, KIND_SATIN, sw, reg.rid))
     return out
 
 
