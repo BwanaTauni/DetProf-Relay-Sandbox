@@ -1,15 +1,17 @@
-"""Pure-stdlib SVG path parser, Bezier flattener, and thread-color clustering."""
+"""Pure-stdlib SVG parser (transforms, arcs, Beziers), flattener, and color clustering."""
 from __future__ import annotations
 
-import math
-import re
-import xml.etree.ElementTree as ET
+import math, re, xml.etree.ElementTree as ET
 from dataclasses import dataclass
 
 Point = tuple[float, float]
 RGB = tuple[int, int, int]
-_TOK_RE = re.compile(r"[MmLlHhVvCcSsQqTtZz]|[-+]?(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?")
-_NUM_RE = re.compile(r"[-+]?(?:\d+\.?\d*|\.\d+)")
+Matrix = tuple[float, float, float, float, float, float]
+_ID: Matrix = (1.0, 0.0, 0.0, 1.0, 0.0, 0.0)
+_TOK_RE = re.compile(r"[MmLlHhVvCcSsQqTtAaZz]|[-+]?(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?")
+_NUM_RE = re.compile(r"[-+]?(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?")
+_TF_RE = re.compile(r"(matrix|translate|scale|rotate|skewX|skewY)\s*\(([^)]*)\)")
+_SKIP = ("defs", "clipPath", "mask", "symbol", "style", "title", "desc")
 _NAMED = {"black": (0, 0, 0), "white": (255, 255, 255), "red": (200, 30, 30),
           "green": (40, 140, 60), "blue": (30, 70, 190), "none": None}
 
@@ -17,64 +19,71 @@ _NAMED = {"black": (0, 0, 0), "white": (255, 255, 255), "red": (200, 30, 30),
 @dataclass(frozen=True)
 class SvgShape:
     """Flattened vector shape extracted from an SVG path element."""
-    index: int
-    color_id: int
-    rgb: RGB
-    polygons: tuple[tuple[Point, ...], ...]
-    fill_rule: str
+    index: int; color_id: int; rgb: RGB; polygons: tuple[tuple[Point, ...], ...]; fill_rule: str
 
 
 @dataclass(frozen=True)
 class SvgDocument:
     """Parsed SVG canvas with quantized thread palette."""
-    width: float
-    height: float
-    palette: tuple[RGB, ...]
-    shapes: tuple[SvgShape, ...]
+    width: float; height: float; palette: tuple[RGB, ...]; shapes: tuple[SvgShape, ...]
 
 
 def _parse_style(text: str) -> dict[str, str]:
-    out: dict[str, str] = {}
-    for part in text.split(";"):
-        if ":" in part:
-            k, v = part.split(":", 1)
-            out[k.strip().lower()] = v.strip()
-    return out
+    return {k.strip().lower(): v.strip() for p in text.split(";") if ":" in p
+            for k, v in (p.split(":", 1),)}
 
 
 def parse_color(raw: str | None) -> RGB | None:
     """Parse hex, rgb(), or basic named SVG color into an RGB triple."""
-    if not raw:
-        return None
+    if not raw: return None
     val = raw.strip().lower()
-    if val in _NAMED:
-        return _NAMED[val]
+    if val in _NAMED: return _NAMED[val]
     if val.startswith("#"):
-        hx = val[1:]
-        if len(hx) == 3:
-            hx = "".join(c * 2 for c in hx)
-        if len(hx) == 6:
-            return (int(hx[0:2], 16), int(hx[2:4], 16), int(hx[4:6], 16))
+        hx = "".join(c * 2 for c in val[1:]) if len(val) == 4 else val[1:]
+        if len(hx) == 6: return (int(hx[0:2], 16), int(hx[2:4], 16), int(hx[4:6], 16))
     if val.startswith("rgb("):
-        nums = [int(float(m)) for m in _NUM_RE.findall(val)[:3]]
-        if len(nums) == 3:
-            return (max(0, min(255, nums[0])), max(0, min(255, nums[1])),
-                    max(0, min(255, nums[2])))
+        ns = [max(0, min(255, int(float(m)))) for m in _NUM_RE.findall(val)[:3]]
+        if len(ns) == 3: return (ns[0], ns[1], ns[2])
     return None
+
+
+def _mat_mul(m1: Matrix, m2: Matrix) -> Matrix:
+    a1, b1, c1, d1, e1, f1 = m1; a2, b2, c2, d2, e2, f2 = m2
+    return (a1 * a2 + c1 * b2, b1 * a2 + d1 * b2, a1 * c2 + c1 * d2,
+            b1 * c2 + d1 * d2, a1 * e2 + c1 * f2 + e1, b1 * e2 + d1 * f2 + f1)
+
+
+def parse_transform(raw: str | None) -> Matrix:
+    """Parse an SVG transform chain into a 2D affine matrix (a, b, c, d, e, f)."""
+    if not raw: return _ID
+    mat = _ID
+    for kind, body in _TF_RE.findall(raw):
+        v = [float(x) for x in _NUM_RE.findall(body)]
+        if kind == "matrix" and len(v) >= 6: step: Matrix = (v[0], v[1], v[2], v[3], v[4], v[5])
+        elif kind == "translate" and v: step = (1, 0, 0, 1, v[0], v[1] if len(v) > 1 else 0.0)
+        elif kind == "scale" and v: step = (v[0], 0, 0, v[1] if len(v) > 1 else v[0], 0.0, 0.0)
+        elif kind == "rotate" and v:
+            rad = math.radians(v[0]); ca, sa = math.cos(rad), math.sin(rad)
+            step = (ca, sa, -sa, ca, 0.0, 0.0)
+            if len(v) >= 3:
+                cx, cy = v[1], v[2]
+                step = _mat_mul(_mat_mul((1, 0, 0, 1, cx, cy), step), (1, 0, 0, 1, -cx, -cy))
+        elif kind == "skewX" and v: step = (1, 0, math.tan(math.radians(v[0])), 1, 0.0, 0.0)
+        elif kind == "skewY" and v: step = (1, math.tan(math.radians(v[0])), 0, 1, 0.0, 0.0)
+        else: continue
+        mat = _mat_mul(mat, step)
+    return mat
 
 
 def _flat_cubic(p0: Point, p1: Point, p2: Point, p3: Point, tol: float) -> list[Point]:
     chord = math.hypot(p3[0] - p0[0], p3[1] - p0[1])
-    ctrl = (math.hypot(p1[0] - p0[0], p1[1] - p0[1])
-            + math.hypot(p2[0] - p1[0], p2[1] - p1[1])
+    if chord < tol: return [p3]
+    ctrl = (math.hypot(p1[0] - p0[0], p1[1] - p0[1]) + math.hypot(p2[0] - p1[0], p2[1] - p1[1])
             + math.hypot(p3[0] - p2[0], p3[1] - p2[1]))
     steps = max(1, min(48, int(math.ceil(math.sqrt(max(0.0, ctrl - chord) / tol) * 1.4))))
-    if chord < tol:
-        return [p3]
     out: list[Point] = []
     for i in range(1, steps + 1):
-        t = i / steps
-        mt = 1.0 - t
+        t = i / steps; mt = 1.0 - t
         a, b, c, d = mt * mt * mt, 3.0 * mt * mt * t, 3.0 * mt * t * t, t * t * t
         out.append((a * p0[0] + b * p1[0] + c * p2[0] + d * p3[0],
                     a * p0[1] + b * p1[1] + c * p2[1] + d * p3[1]))
@@ -87,142 +96,151 @@ def _flat_quad(p0: Point, p1: Point, p2: Point, tol: float) -> list[Point]:
     return _flat_cubic(p0, c1, c2, p2, tol)
 
 
-def _step_curve(cmd: str, nums: list[float], cur: Point, prev_c: Point | None,
-                prev_q: Point | None, tol: float) -> tuple[list[Point], Point, Point | None,
-                                                           Point | None]:
-    rel = cmd.islower()
-    ox, oy = cur if rel else (0.0, 0.0)
-    up = cmd.upper()
+def _flat_arc(p0: Point, rx: float, ry: float, phi_deg: float, fa: int, fs: int,
+              p1: Point, tol: float) -> list[Point]:
+    if p0 == p1: return []
+    rx, ry = abs(rx), abs(ry)
+    if rx < 1e-9 or ry < 1e-9: return [p1]
+    phi = math.radians(phi_deg % 360.0); cp, sp = math.cos(phi), math.sin(phi)
+    dx2, dy2 = (p0[0] - p1[0]) * 0.5, (p0[1] - p1[1]) * 0.5
+    x1p, y1p = cp * dx2 + sp * dy2, -sp * dx2 + cp * dy2
+    lam = (x1p * x1p) / (rx * rx) + (y1p * y1p) / (ry * ry)
+    if lam > 1.0:
+        s = math.sqrt(lam); rx *= s; ry *= s
+    rx2, ry2 = rx * rx, ry * ry
+    num = max(0.0, rx2 * ry2 - rx2 * y1p * y1p - ry2 * x1p * x1p)
+    den = max(1e-18, rx2 * y1p * y1p + ry2 * x1p * x1p)
+    coef = (-1.0 if bool(fa) == bool(fs) else 1.0) * math.sqrt(num / den)
+    cxp, cyp = coef * rx * y1p / ry, -coef * ry * x1p / rx
+    mx, my = (p0[0] + p1[0]) * 0.5, (p0[1] + p1[1]) * 0.5
+    cx, cy = cp * cxp - sp * cyp + mx, sp * cxp + cp * cyp + my
+    ux, uy, vx, vy = (x1p - cxp) / rx, (y1p - cyp) / ry, (-x1p - cxp) / rx, (-y1p - cyp) / ry
+    th1, dth = math.atan2(uy, ux), math.atan2(ux * vy - uy * vx, ux * vx + uy * vy)
+    if not fs and dth > 0.0: dth -= 2.0 * math.pi
+    elif fs and dth < 0.0: dth += 2.0 * math.pi
+    ang_s = max(0.02, 2.0 * math.acos(max(-1.0, 1.0 - tol / max(rx, ry, tol))))
+    steps = max(2, min(128, int(math.ceil(abs(dth) / ang_s))))
+    return [(cx + cp * rx * math.cos(th) - sp * ry * math.sin(th),
+             cy + sp * rx * math.cos(th) + cp * ry * math.sin(th))
+            for k in range(1, steps) for th in (th1 + dth * k / steps,)] + [p1]
+
+
+def _pop_flag(tokens: list[str], idx: int) -> tuple[int, int]:
+    tok = tokens[idx]; flag = 1 if tok[0] != "0" else 0
+    if len(tok) > 1:
+        tokens[idx] = tok[1:]; return flag, idx
+    return flag, idx + 1
+
+
+def _step_curve(cmd: str, toks: list[str], idx: int, cur: Point, pc: Point | None,
+                pq: Point | None, tol: float) -> tuple[list[Point], Point, Point | None,
+                                                       Point | None, int]:
+    up, (ox, oy) = cmd.upper(), cur if cmd.islower() else (0.0, 0.0)
+    if up == "A":
+        rx, ry, rot = float(toks[idx]), float(toks[idx + 1]), float(toks[idx + 2])
+        fa, i = _pop_flag(toks, idx + 3); fs, i = _pop_flag(toks, i)
+        end = (ox + float(toks[i]), oy + float(toks[i + 1]))
+        return _flat_arc(cur, rx, ry, rot, fa, fs, end, tol), end, None, None, i + 2
+    ar = {"C": 6, "S": 4, "Q": 4, "T": 2}[up]
+    ns = [float(toks[idx + k]) for k in range(ar)]
     if up == "C":
-        p1, p2, p3 = (ox + nums[0], oy + nums[1]), (ox + nums[2], oy + nums[3]), (
-            ox + nums[4], oy + nums[5])
-        return _flat_cubic(cur, p1, p2, p3, tol), p3, p2, None
+        p1, p2, p3 = (ox + ns[0], oy + ns[1]), (ox + ns[2], oy + ns[3]), (ox + ns[4], oy + ns[5])
+        return _flat_cubic(cur, p1, p2, p3, tol), p3, p2, None, idx + ar
     if up == "S":
-        p1 = (2 * cur[0] - prev_c[0], 2 * cur[1] - prev_c[1]) if prev_c else cur
-        p2, p3 = (ox + nums[0], oy + nums[1]), (ox + nums[2], oy + nums[3])
-        return _flat_cubic(cur, p1, p2, p3, tol), p3, p2, None
+        p1 = (2 * cur[0] - pc[0], 2 * cur[1] - pc[1]) if pc else cur
+        p2, p3 = (ox + ns[0], oy + ns[1]), (ox + ns[2], oy + ns[3])
+        return _flat_cubic(cur, p1, p2, p3, tol), p3, p2, None, idx + ar
     if up == "Q":
-        p1, p2 = (ox + nums[0], oy + nums[1]), (ox + nums[2], oy + nums[3])
-        return _flat_quad(cur, p1, p2, tol), p2, None, p1
-    p1 = (2 * cur[0] - prev_q[0], 2 * cur[1] - prev_q[1]) if prev_q else cur
-    p2 = (ox + nums[0], oy + nums[1])
-    return _flat_quad(cur, p1, p2, tol), p2, None, p1
-
-
-def _read_args(tokens: list[str], idx: int, count: int) -> tuple[list[float], int]:
-    return [float(tokens[idx + k]) for k in range(count)], idx + count
+        p1, p2 = (ox + ns[0], oy + ns[1]), (ox + ns[2], oy + ns[3])
+        return _flat_quad(cur, p1, p2, tol), p2, None, p1, idx + ar
+    p1 = (2 * cur[0] - pq[0], 2 * cur[1] - pq[1]) if pq else cur
+    p2 = (ox + ns[0], oy + ns[1])
+    return _flat_quad(cur, p1, p2, tol), p2, None, p1, idx + ar
 
 
 def parse_path_d(d: str, tol: float = 0.25) -> list[tuple[Point, ...]]:
     """Convert an SVG path 'd' attribute into a list of closed polylines."""
-    tokens = _TOK_RE.findall(d)
-    polys: list[tuple[Point, ...]] = []
-    ring: list[Point] = []
-    cur = start = (0.0, 0.0)
-    prev_c = prev_q = None
-    cmd, i, n = "", 0, len(tokens)
-    arity = {"M": 2, "L": 2, "H": 1, "V": 1, "C": 6, "S": 4, "Q": 4, "T": 2}
-    while i < n:
-        if tokens[i].isalpha():
-            cmd = tokens[i]
-            i += 1
+    toks, polys, ring = _TOK_RE.findall(d), [], []
+    cur = start = (0.0, 0.0); pc = pq = None; cmd, i = "", 0
+    while i < len(toks):
+        if toks[i].isalpha():
+            cmd = toks[i]; i += 1
             if cmd in "Zz":
-                if len(ring) >= 3:
-                    polys.append(tuple(ring))
-                ring, cur, prev_c, prev_q = [], start, None, None
+                if len(ring) >= 3: polys.append(tuple(ring))
+                ring, cur, pc, pq = [], start, None, None
             continue
-        up = cmd.upper()
-        nums, i = _read_args(tokens, i, arity[up])
-        rel = cmd.islower()
+        up, rel = cmd.upper(), cmd.islower()
         if up == "M":
-            if len(ring) >= 3:
-                polys.append(tuple(ring))
-            cur = (cur[0] + nums[0], cur[1] + nums[1]) if rel else (nums[0], nums[1])
-            start, ring, prev_c, prev_q = cur, [cur], None, None
-            cmd = "l" if rel else "L"
+            if len(ring) >= 3: polys.append(tuple(ring))
+            x, y = float(toks[i]), float(toks[i + 1]); i += 2
+            cur = (cur[0] + x, cur[1] + y) if rel else (x, y)
+            start, ring, pc, pq, cmd = cur, [cur], None, None, ("l" if rel else "L")
         elif up in ("L", "H", "V"):
-            nx = (cur[0] + nums[0] if rel else nums[0]) if up in ("L", "H") else cur[0]
-            ny = (cur[1] + nums[-1] if rel else nums[-1]) if up in ("L", "V") else cur[1]
-            cur, prev_c, prev_q = (nx, ny), None, None
-            ring.append(cur)
+            k = 2 if up == "L" else 1; ns = [float(toks[i + j]) for j in range(k)]; i += k
+            nx = (cur[0] + ns[0] if rel else ns[0]) if up in ("L", "H") else cur[0]
+            ny = (cur[1] + ns[-1] if rel else ns[-1]) if up in ("L", "V") else cur[1]
+            cur, pc, pq = (nx, ny), None, None; ring.append(cur)
         else:
-            pts, cur, prev_c, prev_q = _step_curve(cmd, nums, cur, prev_c, prev_q, tol)
-            ring.extend(pts)
-    if len(ring) >= 3:
-        polys.append(tuple(ring))
+            pts, cur, pc, pq, i = _step_curve(cmd, toks, i, cur, pc, pq, tol); ring.extend(pts)
+    if len(ring) >= 3: polys.append(tuple(ring))
     return polys
 
 
-def _dim(raw: str | None, fallback: float) -> float:
-    if not raw:
-        return fallback
-    m = _NUM_RE.search(raw)
-    return float(m.group(0)) if m else fallback
-
-
 def _canvas_box(root: ET.Element) -> tuple[float, float, float, float]:
-    vb = root.attrib.get("viewBox", "").strip()
-    if vb:
-        vals = [float(x) for x in _NUM_RE.findall(vb)]
-        if len(vals) == 4 and vals[2] > 0 and vals[3] > 0:
-            return vals[0], vals[1], vals[2], vals[3]
-    return 0.0, 0.0, _dim(root.attrib.get("width"), 512.0), _dim(root.attrib.get("height"), 512.0)
+    vals = [float(x) for x in _NUM_RE.findall(root.attrib.get("viewBox", ""))]
+    if len(vals) == 4 and vals[2] > 0 and vals[3] > 0:
+        return vals[0], vals[1], vals[2], vals[3]
+    def dim(k: str) -> float:
+        m = _NUM_RE.search(root.attrib.get(k, "")); return float(m.group(0)) if m else 512.0
+    return 0.0, 0.0, dim("width"), dim("height")
 
 
-def _cluster_colors(raw_colors: list[RGB], dist_thresh: float) -> tuple[tuple[RGB, ...], list[int]]:
-    buckets: list[list[RGB]] = []
-    mapping: list[int] = []
-    t2 = dist_thresh * dist_thresh
-    for rgb in raw_colors:
-        best_i, best_d = -1, t2 + 1.0
-        for bi, members in enumerate(buckets):
-            mr = sum(c[0] for c in members) / len(members)
-            mg = sum(c[1] for c in members) / len(members)
-            mb = sum(c[2] for c in members) / len(members)
-            d2 = (rgb[0] - mr) ** 2 + (rgb[1] - mg) ** 2 + (rgb[2] - mb) ** 2
-            if d2 <= t2 and d2 < best_d:
-                best_i, best_d = bi, d2
-        if best_i < 0:
-            best_i = len(buckets)
-            buckets.append([])
-        buckets[best_i].append(rgb)
-        mapping.append(best_i)
-    palette = tuple((round(sum(c[0] for c in m) / len(m)),
-                     round(sum(c[1] for c in m) / len(m)),
-                     round(sum(c[2] for c in m) / len(m))) for m in buckets)
-    return palette, mapping
+def _cluster_colors(raw: list[RGB], dist_thresh: float) -> tuple[tuple[RGB, ...], list[int]]:
+    buckets: list[list[RGB]] = []; mapping, t2 = [], dist_thresh * dist_thresh
+    for rgb in raw:
+        bi, bd = -1, t2 + 1.0
+        for i, ms in enumerate(buckets):
+            n = len(ms)
+            d2 = sum((rgb[c] - sum(m[c] for m in ms) / n) ** 2 for c in (0, 1, 2))
+            if d2 <= t2 and d2 < bd: bi, bd = i, d2
+        if bi < 0: bi = len(buckets); buckets.append([])
+        buckets[bi].append(rgb); mapping.append(bi)
+    pal = tuple(tuple(round(sum(m[c] for m in ms) / len(ms)) for c in (0, 1, 2)) for ms in buckets)
+    return pal, mapping  # type: ignore[return-value]
 
 
-def _shift_polys(polys: list[tuple[Point, ...]], ox: float, oy: float) -> tuple[tuple[Point, ...],
-                                                                                ...]:
-    if ox == 0.0 and oy == 0.0:
-        return tuple(polys)
-    return tuple(tuple((x - ox, y - oy) for x, y in ring) for ring in polys)
+def _walk(elem: ET.Element, pmat: Matrix, fill: str | None, rule: str, op: float,
+          flat_tol: float, out: list[tuple[RGB, tuple[tuple[Point, ...], ...], str]]) -> None:
+    tag = elem.tag.rsplit("}", 1)[-1]
+    if tag in _SKIP: return
+    st = _parse_style(elem.attrib.get("style", ""))
+    if st.get("display", elem.attrib.get("display")) == "none": return
+    op *= float(st.get("opacity", elem.attrib.get("opacity", "1")) or "1")
+    if op < 0.08: return
+    mat = _mat_mul(pmat, parse_transform(elem.attrib.get("transform")))
+    fill = st.get("fill", elem.attrib.get("fill", fill))
+    rule = st.get("fill-rule", elem.attrib.get("fill-rule", rule))
+    if tag == "path":
+        rgb, d = parse_color(fill), elem.attrib.get("d", "")
+        if rgb is not None and d:
+            polys = parse_path_d(d, tol=flat_tol)
+            if polys:
+                a, b, c, dm, e, f = mat
+                tf = tuple(polys) if mat == _ID else tuple(
+                    tuple((a * x + c * y + e, b * x + dm * y + f) for x, y in r) for r in polys)
+                out.append((rgb, tf, rule))
+        return
+    for child in elem:
+        _walk(child, mat, fill, rule, op, flat_tol, out)
 
 
 def load_svg(svg_text: str, color_tol: float = 28.0, flat_tol: float = 0.25) -> SvgDocument:
-    """Parse SVG text into flattened shapes with quantized thread colors."""
+    """Parse SVG text (with nested transforms and arcs) into flattened shapes."""
     root = ET.fromstring(svg_text)
     ox, oy, width, height = _canvas_box(root)
-    root_rule = _parse_style(root.attrib.get("style", "")).get("fill-rule", "evenodd")
-    raw_items: list[tuple[RGB, tuple[tuple[Point, ...], ...], str]] = []
-    for elem in root.iter():
-        if not elem.tag.endswith("path"):
-            continue
-        style = _parse_style(elem.attrib.get("style", ""))
-        opacity = float(style.get("opacity", elem.attrib.get("opacity", "1")) or "1")
-        if opacity < 0.08:
-            continue
-        rgb = parse_color(style.get("fill", elem.attrib.get("fill")))
-        d = elem.attrib.get("d", "")
-        if rgb is None or not d:
-            continue
-        polys = parse_path_d(d, tol=flat_tol)
-        if not polys:
-            continue
-        rule = style.get("fill-rule", elem.attrib.get("fill-rule", root_rule))
-        raw_items.append((rgb, _shift_polys(polys, ox, oy), rule))
-    palette, ids = _cluster_colors([it[0] for it in raw_items], color_tol)
-    shapes = tuple(SvgShape(i, ids[i], palette[ids[i]], it[1], it[2])
-                   for i, it in enumerate(raw_items))
+    rule = _parse_style(root.attrib.get("style", "")).get("fill-rule", "evenodd")
+    raw: list[tuple[RGB, tuple[tuple[Point, ...], ...], str]] = []
+    _walk(root, (1.0, 0.0, 0.0, 1.0, -ox, -oy), None, rule, 1.0, flat_tol, raw)
+    palette, ids = _cluster_colors([it[0] for it in raw], color_tol)
+    shapes = tuple(SvgShape(i, ids[i], palette[ids[i]], it[1], it[2]) for i, it in enumerate(raw))
     return SvgDocument(width=width, height=height, palette=palette, shapes=shapes)
