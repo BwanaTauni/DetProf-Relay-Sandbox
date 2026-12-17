@@ -54,21 +54,22 @@ class SvgStressTest(unittest.TestCase):
         cls.http.server_close()
         cls.thread.join(timeout=3)
 
-    def upload(self, name, svg):
-        """Send a real multipart upload to /api/load."""
+    def upload(self, name, svg, route='/api/load'):
+        """Send multipart SVG through either supported planning endpoint."""
         boundary = 'stress-boundary'
         body = (f'--{boundary}\r\nContent-Disposition: form-data; '
                 f'name="file"; filename="{name}"\r\n'
                 'Content-Type: image/svg+xml\r\n\r\n').encode()
         body += svg.encode()+f'\r\n--{boundary}--\r\n'.encode()
-        return post(self.url, '/api/load', body,
+        return post(self.url, route, body,
                     f'multipart/form-data; boundary={boundary}')
 
     def test_five_svg_cycles(self):
         """Render, edit, inspect DST paths, and export five SVG design classes."""
         for index, (name, svg) in enumerate(designs()):
             with self.subTest(svg=name):
-                loaded = self.upload(name, svg)
+                route = '/api/plan' if index == 0 else '/api/load'
+                loaded = self.upload(name, svg, route)
                 self.assertTrue(loaded['regions'], name)
                 regions = {str(r['id']): dict(r) for r in loaded['regions']}
                 target = next((r for r in regions.values()
