@@ -2,10 +2,17 @@
 from __future__ import annotations
 
 import tkinter as tk
+from dataclasses import replace
 from tkinter import ttk
 
+from src.embroidery.planner import StitchConfig, _compute_stats, _digitize_region, _sewing_order
 
-_TYPES = ("Татами", "Гладь", "Криволинейная гладь")
+_TYPES = ("Татами", "Гладь", "Криволинейная гладь", "Ромбы", "Плетёнка",
+          "Волна", "Кружочки", "Крестик", "Тройная контурная строчка", "Сатиновая точка")
+_ART_TYPES = {"Ромбы": "diamonds", "Плетёнка": "basketweave", "Волна": "wave",
+              "Кружочки": "circles", "Крестик": "cross",
+              "Тройная контурная строчка": "bean_outline", "Сатиновая точка": "satin_dot"}
+_LABELS = {v: k for k, v in _ART_TYPES.items()}
 
 
 class LayerPanel(ttk.Frame):
@@ -13,6 +20,7 @@ class LayerPanel(ttk.Frame):
     def __init__(self, master, on_change=None):
         super().__init__(master)
         self.on_change = on_change
+        self._regions = ()
         self.tree = ttk.Treeview(self, columns=("color", "type", "angle", "density"),
                                  show="headings", height=12)
         for key, label, width in (("color", "Цвет", 90), ("type", "Стежок", 150),
@@ -31,14 +39,22 @@ class LayerPanel(ttk.Frame):
 
     def load_regions(self, regions, palette) -> None:
         """Fill the list with current connected regions and default stitch settings."""
+        self._regions = tuple(regions)
         self.tree.delete(*self.tree.get_children())
         for r in regions:
             rgb = palette[r.color_id]
             color = "#%02x%02x%02x" % rgb
-            label = "Татами" if r.mode == "tatami" else (
-                "Криволинейная гладь" if r.mode == "satin_curved" else "Гладь")
+            label = _LABELS.get(r.mode, "Татами" if r.mode == "tatami" else (
+                "Криволинейная гладь" if r.mode == "satin_curved" else "Гладь"))
             self.tree.insert("", "end", iid=str(r.rid), values=(color, label,
                               round(r.stitch_angle * 180 / 3.14159265), "0.84"))
+
+    def select_region(self, rid: int) -> None:
+        """Select a layer from a canvas hit and show its edit values."""
+        iid = str(rid)
+        if iid in self.tree.get_children():
+            self.tree.selection_set(iid); self.tree.focus(iid); self.tree.see(iid)
+            self._selected()
 
     def _selected(self, _event=None) -> None:
         sel = self.tree.selection()
@@ -46,12 +62,31 @@ class LayerPanel(ttk.Frame):
         _, kind, angle, density = self.tree.item(sel[0], "values")
         self.kind.set(kind); self.angle.set(str(angle)); self.density.set(str(density))
 
+    def _apply_art(self, selected: tuple[str, ...]) -> bool:
+        owner = getattr(self.master, "master", None)
+        plan = getattr(owner, "plan", None)
+        mode = _ART_TYPES.get(self.kind.get())
+        if plan is None or mode is None: return False
+        settings = self.layer_settings(); changed = []
+        for r in self._regions:
+            changed.append(replace(r, mode=mode) if str(r.rid) in selected else r)
+        ordered = _sewing_order(changed)
+        cfg = StitchConfig(material=owner.material.get(), texture=owner.texture.get(),
+                           motif_pitch=settings.get(int(selected[0]), ("", 0, 8.0))[2])
+        stitches = [s for r in ordered for s in _digitize_region(r, cfg)]
+        owner.plan = replace(plan, regions=tuple(ordered), stitches=tuple(stitches),
+                             stats=_compute_stats(ordered, stitches, plan.palette, cfg))
+        self._regions = tuple(ordered); owner._preview()
+        return True
+
     def apply(self) -> None:
         """Apply editor values to selected region and notify the main window."""
-        for iid in self.tree.selection():
+        selected = self.tree.selection()
+        for iid in selected:
             vals = list(self.tree.item(iid, "values"))
             vals[1:] = [self.kind.get(), self.angle.get(), self.density.get()]
             self.tree.item(iid, values=vals)
+        if selected and self._apply_art(selected): return
         if self.on_change: self.on_change()
 
     def layer_settings(self) -> dict[int, tuple[str, float, float]]:
