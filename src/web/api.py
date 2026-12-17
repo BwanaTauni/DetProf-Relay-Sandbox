@@ -155,9 +155,10 @@ def _render_plan(plan: StitchPlan, payload: dict[str, object]) -> StitchPlan:
                    regions=tuple(ordered), stitches=tuple(stitches), stats=stats)
 
 def _png_bytes(plan: StitchPlan, material: str, texture: str,
-               width_mm: float, height_mm: float) -> bytes:
+               width_mm: float, height_mm: float, final: bool) -> bytes:
     out_w, out_h = max(1, round(width_mm*10)), max(1, round(height_mm*10))
-    factor = max(1.0, 1000/max(out_w, out_h))
+    limit = 1000 if final else 680
+    factor = max(1.0, limit/max(out_w,out_h)) if final else min(1.0,limit/max(out_w,out_h))
     out_w, out_h = round(out_w*factor), round(out_h*factor)
     scale = max(out_w/plan.width, out_h/plan.height)
     w, h, rgba = render_plan(plan, RenderConfig(scale=scale, padding=8,
@@ -178,14 +179,16 @@ def render(state: ApiState, payload: dict[str, object]) -> dict[str, object]:
     png = _png_bytes(plan, str(payload.get("material", "rayon")),
                      str(payload.get("texture", "silky")),
                      float(payload.get("width_mm", plan.width*.145)),
-                     float(payload.get("height_mm", plan.height*.145)))
+                     float(payload.get("height_mm", plan.height*.145)),
+                     bool(payload.get("final_quality", False)))
     _, counts, _, _, thread_mm = _encode_body(plan, 0.145, True)
     nst, _, stops, trims = counts
     tech = tech_summary(plan, 0.145, nst, trims, stops, thread_mm / 1000.0)
     state.rendered, state.last_plan, state.last_tech = png, plan, tech
     return {"preview": _data_url(png, "image/png"), "width": plan.width,
-            "height": plan.height, "regions": _region_json(plan.regions), "tech": tech}
-
+            "height": plan.height,
+            "quality": "final" if payload.get("final_quality") else "preview",
+            "regions": _region_json(plan.regions), "tech": tech}
 def _dst_events(records: list[dict[str, object]]) -> list[dict[str, object]]:
     events, x, y, i = [], 0, 0, 0
     while i < len(records):
@@ -224,8 +227,7 @@ def dst_preview(state: ApiState, payload: dict[str, object]) -> dict[str, object
 
 def export(state: ApiState, payload: dict[str, object]) -> dict[str, object]:
     """Generate an embroidery file or operator text sheet as base64."""
-    if state.last_plan is None or not state.rendered or not state.last_tech:
-        render(state, payload)
+    render(state, {**payload, "final_quality": True})
     plan, kind = state.last_plan, str(payload.get("format", "DST")).upper()
     with tempfile.TemporaryDirectory() as d:
         path = Path(d) / ("output." + kind.lower())

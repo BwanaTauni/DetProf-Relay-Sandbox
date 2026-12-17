@@ -114,15 +114,19 @@ function requestData() {
   if(mode==='dst' && S.server){ const data=await post('/api/dst_preview',requestData());
     S.dstPaths=data.stitches||[]; S.dstEvents=data.events||[];
     status(`DST · ${S.dstPaths.length} · J${data.jumps} · T${data.trims}`); }
-  drawOverlay(); } async function renderNow() {
+  drawOverlay(); } async function renderNow(finalQuality=false) {
   if (!S.regions.length) return; status('Идёт расчёт стежков...'); if (S.server) {
-    const result = await post('/api/render', requestData()); S.after = result.preview;
+    const result=await post('/api/render',{...requestData(),final_quality:finalQuality});
+    S.after = result.preview;
     $('techSummary').textContent = `${result.tech.width_mm} × ${result.tech.height_mm} мм · ` +
       `${result.tech.stitches} стежков · ${result.tech.thread_m} м`; } else {
     S.after = $url(demoPreview());
     $('techSummary').textContent = `${S.regions.filter(r => r.enabled).length}` +
       ' области · демо'; }
-  $('afterImage').src = S.after; status('Предпросмотр готов'); drawOverlay();
+  $('afterImage').src=S.after;
+  const message=finalQuality?'Финал готов':'Превью готов';
+  status(message);
+  drawOverlay();
   if(S.viewMode==='dst') await setViewMode('dst'); } function drawOverlay() {
   const c=$('overlay'),ctx=c.getContext('2d');
   ctx.clearRect(0,0,S.width,S.height); ctx.lineWidth=1.5/(S.dpr*S.zoom);
@@ -224,7 +228,8 @@ function fitToScreen() {
   $('allAreas').onclick=()=>{S.editContour=!S.editContour;drawOverlay();
     $('allAreas').classList.toggle('active',S.editContour);};
   $('spoolUp').onclick = () => moveSpool(-1); $('spoolDown').onclick = () => moveSpool(1);
-  $('renderNow').onclick = () => renderNow().catch(e => alert(e.message));
+  $('renderNow').firstChild.textContent='Финальное качество ';
+  $('renderNow').onclick = () => renderNow(true).catch(e => alert(e.message));
   $('widthMm').oninput=$('heightMm').oninput=()=>{S.box=null;drawOverlay();};
   ['widthMm','heightMm','material','texture','density','pullComp'].forEach(id =>
     $(id).onchange = () => renderNow().catch(e => status(e.message)));
