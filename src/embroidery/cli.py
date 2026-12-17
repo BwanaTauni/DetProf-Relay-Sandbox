@@ -6,7 +6,7 @@ import sys
 import time
 from pathlib import Path
 
-from src.embroidery.dst_io import export_dst
+from src.embroidery.dst_io import export_dst, export_exp, export_pes
 from src.embroidery.planner import (
     StitchConfig,
     StitchPlan,
@@ -45,6 +45,10 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--plan", default=None, help="Optional path to export JSON stitch plan.")
     p.add_argument("--dst", default=None, help="Optional path to export Tajima .dst binary.")
     p.add_argument("--dst-label", default=None, help="Optional 16-char ASCII label in DST header.")
+    p.add_argument("--pes", nargs="?", const="", default=None,
+                   help="Optional Brother PES export path (default: output basename).")
+    p.add_argument("--exp", nargs="?", const="", default=None,
+                   help="Optional Melco EXP export path (default: output basename).")
     p.add_argument("--tech-sheet", action="store_true",
                    help="Save operator tech sheet next to --dst as a .txt file.")
     p.add_argument("--no-min-stops", action="store_true", help="Keep raw DST color-change order.")
@@ -127,6 +131,20 @@ def _write_tech_sheet(path: Path, info: dict[str, object]) -> None:
         fh.write("\n".join(lines) + "\n")
 
 
+def _export_alt(plan: StitchPlan, ns: argparse.Namespace, src: Path,
+                mm_per_px: float) -> None:
+    """Write optional Brother PES and Melco EXP alongside other outputs."""
+    stem = Path(ns.output_png).with_suffix("")
+    if ns.pes is not None:
+        path = Path(ns.pes) if ns.pes else stem.with_suffix(".pes")
+        info = export_pes(plan, path, mm_per_px, src.stem.upper())
+        print(f"PES:      {path} ({info['bytes']} B)")
+    if ns.exp is not None:
+        path = Path(ns.exp) if ns.exp else stem.with_suffix(".exp")
+        info = export_exp(plan, path, mm_per_px)
+        print(f"EXP:      {path} ({info['bytes']} B)")
+
+
 def main(argv: list[str] | None = None) -> int:
     """Run digitization, optional DST/JSON export, and PNG rendering."""
     parser = build_parser()
@@ -154,6 +172,10 @@ def main(argv: list[str] | None = None) -> int:
         if ns.tech_sheet:
             _write_tech_sheet(Path(ns.dst).with_suffix(".txt"), dst_info)
         t_dst = time.perf_counter() - td
+    if ns.pes is not None or ns.exp is not None:
+        td = time.perf_counter()
+        _export_alt(plan, ns, src, scfg.mm_per_px)
+        t_dst += time.perf_counter() - td
     t1 = time.perf_counter()
     out_size = render_to_png(plan, ns.output_png, rcfg)
     t_rend = time.perf_counter() - t1
