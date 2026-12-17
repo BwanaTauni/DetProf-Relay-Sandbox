@@ -35,5 +35,5 @@ U emb_cli src/embroidery/cli.py - 189 -> raid:off bud:- entry:yes nb:emb_planner
 U web_api src/web/api.py - 235 -> raid:off bud:- entry:no nb:emb_dst_io,emb_planner,emb_png_io,emb_renderer,emb_shader,web_svg_replan
 U web_svg_replan src/web/svg_replan.py - 62 -> raid:off bud:- entry:no nb:web_api,web_vector_plan,emb_planner,emb_regions
 U web_vector_plan src/web/vector_plan.py - 82 -> raid:off bud:- entry:no nb:emb_planner,web_svg_replan
-U web_server src/web/server.py - 116 -> raid:off bud:- entry:yes nb:web_api
+U web_server src/web/server.py - 117 -> raid:off bud:- entry:yes nb:web_api
 U web_app docs/app.js - 244 -> raid:off bud:- entry:yes nb:-

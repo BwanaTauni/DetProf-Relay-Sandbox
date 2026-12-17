@@ -83,6 +83,7 @@ class Handler(BaseHTTPRequestHandler):
             payload = _payload(self)
             route = urlsplit(self.path).path
             result = {"/api/load": lambda: load_file(_STATE, payload),
+                      "/api/plan": lambda: load_file(_STATE, payload),
                       "/api/render": lambda: render(_STATE, payload),
                       "/api/dst_preview": lambda: dst_preview(_STATE, payload),
                       "/api/export": lambda: export(_STATE, payload)}.get(route)
