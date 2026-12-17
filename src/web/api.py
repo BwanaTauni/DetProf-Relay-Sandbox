@@ -82,7 +82,7 @@ def _edited_region(region, item: dict[str, object], width: int, height: int):
         if len(points) >= 3 and all(math.isfinite(x+y) for x, y in points):
             rings.append(points)
     if not rings:
-        raise ValueError("edited region needs at least one valid polygon")
+        return region
     x0 = max(0, math.floor(min(x for ring in rings for x, _ in ring)))
     y0 = max(0, math.floor(min(y for ring in rings for _, y in ring)))
     x1 = min(width, math.ceil(max(x for ring in rings for x, _ in ring)))
