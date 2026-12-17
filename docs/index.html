@@ -6,7 +6,16 @@
   <meta name="theme-color" content="#10141c">
   <title>DetProf · Студия вышивки</title>
   <link rel="stylesheet" href="style.css">
-</head>
+  <style>
+    .object-dispatcher { display:grid; gap:8px; }
+    .object-card { display:grid; grid-template-columns:120px 10px 1fr auto; gap:8px;
+      align-items:center; padding:7px; border:1px solid #303a49; border-radius:8px; }
+    .object-card canvas { width:120px; height:64px; background:#202630; border-radius:5px; }
+    .object-card label { display:flex; align-items:center; gap:4px; font-size:10px; }
+    .view-modes { display:flex; gap:4px; }
+    .view-modes .mode { border:1px solid #303a49; border-radius:6px; padding:7px; }
+    .view-modes .active { color:#7de0b2; border-color:#7de0b2; }
+  </style></head>
 <body>
   <header class="topbar">
     <a class="brand" href="#">
@@ -24,10 +33,14 @@
   </header>
   <main class="workspace">
     <section class="workarea" aria-label="Предпросмотр вышивки">
-      <div class="canvas-toolbar">
+        <div class="canvas-toolbar">
         <div>
   <span class="eyebrow">ХОЛСТ · 01</span>
   <strong id="canvasTitle">До / После</strong>
+  </div>
+        <div class="view-modes" role="group" aria-label="Режим просмотра">
+  <button id="realismMode" class="mode active" type="button">Фотореализм</button>
+  <button id="dstMode" class="mode" type="button">DST View</button>
   </div>
         <div class="view-tools">
   <button id="fitView" class="icon-button" title="Вписать">⌗</button>
@@ -67,7 +80,7 @@
   </label>
   <div class="selection-tools">
   <button id="selectBox" class="tool active">▧ Рамка области</button>
-  <span>↔ Перетяните шторку · кликните область, чтобы включить или выключить</span>
+  <span>↔ Перетяните шторку · кликните область</span>
   </div>
   </div>
       <footer class="statusbar">
@@ -96,14 +109,13 @@
   </div>
   <button id="allAreas" class="text-button">Все включить</button>
   </div>
-        <p class="muted">Управляйте участками макета. Отключённые области не попадут в файл
-      машины.</p>
-        <div id="areaList" class="area-list">
-  <div class="placeholder">Загрузите изображение, чтобы увидеть области.</div>
+        <p class="muted">Пропущенные объекты не попадут в файл.</p>
+        <div id="areaList" class="area-list object-dispatcher">
+  <div class="placeholder">Загрузите изображение.</div>
   </div>
         <div class="panel-note">
   <span>ⓘ</span>
-  <span>Клик по области на холсте переключает её состояние.</span>
+  <span>Клик по области на холсте меняет её статус.</span>
   </div>
       </section>
       <section id="tab-stitches" class="tab-panel">
@@ -134,9 +146,9 @@
   <canvas id="angleDial" width="150" height="150"
       aria-label="Потяните стрелку, чтобы изменить угол">
   </canvas>
-  <span class="muted">Перетащите наконечник стрелки на холсте или круге</span>
+  <span class="muted">Тяните маркер на холсте или диске</span>
   </div>
-        <label class="field range-field">Плотность <output id="densityValue">1.22 px</output>
+        <label class="field range-field">Шаг <output id="densityValue">1.22px</output>
   <input id="density" type="range" min="0.4" max="3" step="0.02" value="1.22">
   </label>
         <label class="field range-field">Pull Comp <output id="pullValue">0.45 мм</output>
@@ -159,6 +171,9 @@
       value="94">
   </label>
   </div>
+        <label class="field range-field">Нить (мм) <output id="threadWidthValue">0.35</output>
+  <input id="threadWidth" type="range" min="0.10" max="1.00" step="0.01" value="0.35">
+  </label>
         <label class="field">Материал<select id="material">
   <option value="rayon">Rayon · вискоза</option>
   <option value="polyester">Polyester · полиэстер</option>
@@ -200,13 +215,35 @@
   <span class="eyebrow">РАСЧЁТ</span>
   <strong id="techSummary">Откройте макет для расчёта</strong>
   </div>
-  <button id="renderNow" class="button primary wide">Пересчитать стежки <span>↗</span>
+  <button id="renderNow" class="button primary wide">Пересчитать <span>↗</span>
   </button>
-  <span class="tiny">Локальная обработка · файлы не отправляются в облако</span>
+  <span class="tiny">Локально · без облака</span>
   </div>
     </aside>
-  </main>
-  <script src="app.js" defer>
-  </script>
-</body>
-</html>
+  </main><script>
+function applyView() {
+  $('imageStage').style.transform = `translate(${S.panX}px,${S.panY}px) scale(${S.zoom})`; }
+function drawObjectThumb(canvas, selected) {
+  const ctx=canvas.getContext('2d'), sx=canvas.width/S.width, sy=canvas.height/S.height;
+  ctx.clearRect(0,0,canvas.width,canvas.height); ctx.lineJoin='round';
+  S.regions.forEach(r=>(r.thumbnail||[]).forEach(ring=>{
+    if(ring.length<3)return; ctx.beginPath();
+    ring.forEach((p,i)=>i?ctx.lineTo(p[0]*sx,p[1]*sy):ctx.moveTo(p[0]*sx,p[1]*sy));
+    ctx.closePath(); ctx.fillStyle=r.id===selected?'#ffd166':'#526174';
+    ctx.globalAlpha=r.id===selected?1:.48; ctx.fill(); })); ctx.globalAlpha=1;
+  if(!S.regions.some(r=>r.thumbnail?.length)) { const r=S.regions.find(x=>x.id===selected);
+    if(r){ctx.strokeStyle='#ffd166';ctx.lineWidth=3;ctx.strokeRect(r.bbox[0]*sx,r.bbox[1]*sy,
+      (r.bbox[2]-r.bbox[0])*sx,(r.bbox[3]-r.bbox[1])*sy);} }
+}
+function drawDstPaths(ctx) {
+  ctx.lineWidth=1.2; ctx.lineCap='round';
+  const wm=Number($('widthMm').value)||92, hm=Number($('heightMm').value)||61;
+  S.dstPaths.forEach(p=>{
+    const x0=(p.x0/10/wm+.5)*S.width, y0=(.5-p.y0/10/hm)*S.height;
+    const x1=(p.x1/10/wm+.5)*S.width, y1=(.5-p.y1/10/hm)*S.height;
+    ctx.strokeStyle=String(p.kind).includes('jump')?'#ffbf69':'#61e7c0';
+    ctx.setLineDash(ctx.strokeStyle==='#ffbf69'?[3,3]:[]);
+    ctx.beginPath(); ctx.moveTo(x0,y0); ctx.lineTo(x1,y1); ctx.stroke(); }); ctx.setLineDash([]);
+}
+  </script><script src="app.js" defer></script>
+</body></html>
