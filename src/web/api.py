@@ -9,7 +9,8 @@ import tempfile
 from dataclasses import replace
 from pathlib import Path
 
-from src.embroidery.dst_io import _encode_body, export_dst, export_exp, export_pes
+from src.embroidery.dst_io import (_encode_body, export_dst, export_exp,
+                                   export_pes, inspect_dst)
 from src.embroidery.planner import (StitchConfig, StitchPlan, _compute_stats,
                                     _digitize_region, _sewing_order,
                                     plan_embroidery, plan_embroidery_png, tech_summary)
@@ -140,6 +141,21 @@ def render(state: ApiState, payload: dict[str, object]) -> dict[str, object]:
             "height": plan.height, "regions": _region_json(plan.regions), "tech": tech}
 
 
+def _dst_events(records: list[dict[str, object]]) -> list[dict[str, object]]:
+    events, x, y, i = [], 0, 0, 0
+    while i < len(records):
+        rec = records[i]; nx, ny = int(rec["x"]), int(rec["y"])
+        kind = str(rec["kind"]); trim = False
+        if kind == "jump" and i + 2 < len(records):
+            group = records[i:i+3]
+            trim = all(r["kind"] == "jump" and r["x"] == nx and r["y"] == ny
+                       for r in group)
+        events.append({"x0": x, "y0": y, "x1": nx, "y1": ny,
+                       "kind": "trim" if trim else kind})
+        x, y = nx, ny; i += 3 if trim else 1
+    return events
+
+
 def dst_preview(state: ApiState, payload: dict[str, object]) -> dict[str, object]:
     """Return machine-coordinate stitch paths and DST event counts."""
     if state.plan is None:
@@ -154,8 +170,13 @@ def dst_preview(state: ApiState, payload: dict[str, object]) -> dict[str, object
                       "y1": round(-(stitch.y1-plan.height/2)*scale),
                       "color": stitch.color_id, "kind": stitch.kind})
     _, counts, bounds, _, _ = _encode_body(plan, scale / 10, True)
-    return {"stitches": paths, "jumps": counts[1], "trims": counts[3],
-            "color_changes": counts[2], "bounds_01mm": bounds}
+    with tempfile.TemporaryDirectory() as d:
+        dst = Path(d) / "preview.dst"
+        export_dst(plan, dst, scale / 10, minimize_stops=True)
+        records = inspect_dst(dst, include_records=True).get("records", [])
+    events = _dst_events(records)
+    return {"stitches": paths, "events": events, "jumps": counts[1],
+            "trims": counts[3], "color_changes": counts[2], "bounds_01mm": bounds}
 
 
 def export(state: ApiState, payload: dict[str, object]) -> dict[str, object]:
