@@ -83,11 +83,11 @@ def generate_motif_stitches(reg: Region, motif: str, pitch: float = 8.0,
     from src.embroidery.tatami import generate_tatami
     bed = generate_tatami(reg, 1.22, 9.2, (0.0, 0.25, 0.5, 0.75), 0.45, width)
     relief: list[Stitch] = []
-    cell = max(4.0, pitch)
+    cell, relief_width = max(10.0, pitch * 1.5), width * 4.0
     if motif == "wave":
-        _wave_fill(reg, cell, width, relief)
+        _wave_fill(reg, cell, relief_width, relief)
     else:
-        _grid_fill(reg, motif, cell, width, relief)
+        _grid_fill(reg, motif, cell, relief_width, relief)
     return bed + relief
 
 
