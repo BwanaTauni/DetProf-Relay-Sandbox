@@ -1,4 +1,4 @@
-"""High-level embroidery digitization pipeline (SVG & quantized PNG), stats, and JSON export."""
+"""Core digitizer; behavior is guarded by tests/test_core_regression.py."""
 from __future__ import annotations
 import json, math
 from array import array
