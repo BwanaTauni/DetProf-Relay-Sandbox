@@ -88,8 +88,7 @@ def _flat_quad(p0: Point, p1: Point, p2: Point, tol: float) -> list[Point]:
     c1 = (p0[0] + 2.0 * (p1[0] - p0[0]) / 3.0, p0[1] + 2.0 * (p1[1] - p0[1]) / 3.0)
     c2 = (p2[0] + 2.0 * (p1[0] - p2[0]) / 3.0, p2[1] + 2.0 * (p1[1] - p2[1]) / 3.0)
     return _flat_cubic(p0, c1, c2, p2, tol)
-def _flat_arc(p0: Point, rx: float, ry: float, phi_deg: float, fa: int, fs: int,
-              p1: Point, tol: float) -> list[Point]:
+def _flat_arc(p0, rx, ry, phi_deg, fa, fs, p1, tol):
     if p0 == p1: return []
     rx, ry = abs(rx), abs(ry)
     if rx < 1e-9 or ry < 1e-9: return [p1]
@@ -120,9 +119,7 @@ def _pop_flag(tokens: list[str], idx: int) -> tuple[int, int]:
     if len(tok) > 1:
         tokens[idx] = tok[1:]; return flag, idx
     return flag, idx + 1
-def _step_curve(cmd: str, toks: list[str], idx: int, cur: Point, pc: Point | None,
-                pq: Point | None, tol: float) -> tuple[list[Point], Point, Point | None,
-                                                       Point | None, int]:
+def _step_curve(cmd, toks, idx, cur, pc, pq, tol):
     up, (ox, oy) = cmd.upper(), cur if cmd.islower() else (0.0, 0.0)
     if up == "A":
         rx, ry, rot = float(toks[idx]), float(toks[idx + 1]), float(toks[idx + 2])
@@ -197,10 +194,7 @@ def _stroke_polys(rings, width, elem):
             nx,ny=-dy*half/length,dx*half/length
             out.append(((a[0]+nx,a[1]+ny),(b[0]+nx,b[1]+ny),(b[0]-nx,b[1]-ny),(a[0]-nx,a[1]-ny)))
     return tuple(out)
-def _walk(elem: ET.Element, pmat: Matrix, fill: str | None, stroke: str | None,
-         rule: str, op: float,
-          flat_tol: float, gradients: dict[str, RGB], canvas: tuple[float, float],
-          out: list[tuple[RGB, tuple[tuple[Point, ...], ...], str, bool]]) -> None:
+def _walk(elem, pmat, fill, stroke, rule, op, flat_tol, gradients, canvas, out):
     tag = elem.tag.rsplit("}", 1)[-1]
     if tag in _SKIP: return
     st = _parse_style(elem.attrib.get("style", ""))
@@ -210,13 +204,18 @@ def _walk(elem: ET.Element, pmat: Matrix, fill: str | None, stroke: str | None,
     mat = _mat_mul(pmat, parse_transform(elem.attrib.get("transform")))
     fill=st.get("fill",elem.get("fill",fill)); stroke=st.get("stroke",elem.get("stroke",stroke))
     rule = st.get("fill-rule", elem.attrib.get("fill-rule", rule))
-    if tag in ("path", "rect"):
+    if tag in ("path", "rect", "circle", "ellipse"):
         rgb = _resolve_fill(fill, gradients)
         if tag == "path": polys=parse_path_d(elem.attrib.get("d", ""),tol=flat_tol)
+        elif tag == "rect":
+            x,y,w,h=(float(elem.get(k,0)) for k in ("x","y","width","height"))
+            polys=[((x,y),(x+w,y),(x+w,y+h),(x,y+h))] if w>0 and h>0 else []
         else:
-            x, y = float(elem.attrib.get("x", 0)), float(elem.attrib.get("y", 0))
-            w, h = float(elem.attrib.get("width", 0)), float(elem.attrib.get("height", 0))
-            polys = [((x,y),(x+w,y),(x+w,y+h),(x,y+h))] if w>0 and h>0 else []
+            cx,cy=float(elem.get("cx",0)),float(elem.get("cy",0));r=float(elem.get("r",0))
+            rx,ry=(r,r) if tag=="circle" else (float(elem.get("rx",0)),float(elem.get("ry",0)))
+            n=max(12,min(128,int(math.ceil(math.pi*math.sqrt(max(rx,ry,1)/max(flat_tol,.01))))))
+            polys=[tuple((cx+rx*math.cos(i*math.tau/n),cy+ry*math.sin(i*math.tau/n))
+                         for i in range(n))] if rx>0 and ry>0 else []
         if polys:
             a,b,c,dm,e,f=mat; tf=tuple(tuple((a*x+c*y+e,b*x+dm*y+f) for x,y in r) for r in polys)
             if rgb is None and stroke:
