@@ -8,7 +8,7 @@
 - date_utc: `2026-12-17`
 - python: `3.11.2` (stdlib only, I-1 compliant)
 - seal_id: `C282E1C8 - Sujarento - Kikimora` (untouched; `SEALS.json` unchanged)
-- waves_completed: `13 waves across waves 1..13`; continuation batches waves 8–11 and 12–13 completed
+- waves_completed: `16 waves across waves 1..16`; continuation batches waves 8–11, 12–13, and 14–16 completed
 - push_authorized: `true` (`Одобряю push`)
 - seals_approved: `false` (no `seal --approve` invoked)
 - input_svg: `/tmp/arena-coding-uploads/Illuminati-Logo.txt` (`762x647`, 69 `<path>`, `M=69 C=1050 Z=69`, 37 raw hex fills -> 2 clustered thread colors)
@@ -23,18 +23,19 @@
 | `emb_png_io` | `src/embroidery/png_io.py` | 179 | <=40 | <=100 | Pure-stdlib 8-bit PNG RGBA reader/writer, composite/crop/hstack/resize |
 | `emb_regions` | `src/embroidery/regions.py` | 245 | <=40 | <=100 | Scanline rasterizer, 4-CC, 3-4 Chamfer DT, C-shape `tatami 0°`, `-26°` highlight, `extract_regions_from_maps` |
 | `emb_satin` | `src/embroidery/satin.py` | 250 | <=40 | <=100 | Straight/curved satin with short stitches on inner bends |
-| `emb_tatami` | `src/embroidery/tatami.py` | 140 | <=40 | <=100 | Rotated-frame staggered boustrophedon tatami + sparse underlay |
-| `emb_planner` | `src/embroidery/planner.py` | 250 | <=40 | <=100 | SVG/PNG planner, quantization, machine micro-filter, satin Auto-Split, tech summary |
+| `emb_tatami` | `src/embroidery/tatami.py` | 160 | <=40 | <=100 | Rotated-frame tatami, motif wrappers and sparse underlay |
+| `emb_motifs` | `src/embroidery/motifs.py` | 160 | <=40 | <=100 | Five motif fills, triple-bean outline, satin dots |
+| `emb_planner` | `src/embroidery/planner.py` | 250 | <=40 | <=100 | SVG/PNG planner, motif routing, quantization, machine micro-filter and satin Auto-Split |
 | `emb_dst_io` | `src/embroidery/dst_io.py` | 233 | <=40 | <=100 | Tajima `.DST`, three-jump trims, tie-in/out, near running stitches, tech summary |
-| `emb_shader` | `src/embroidery/shader.py` | 172 | <=40 | <=100 | `RenderConfig`, 4 thread materials x 4 textures, LUT lighting and twist phase |
+| `emb_shader` | `src/embroidery/shader.py` | 178 | <=40 | <=100 | `RenderConfig`, motif modes, thread materials, textures, LUT lighting and twist phase |
 | `emb_renderer` | `src/embroidery/renderer.py` | 242 | <=40 | <=100 | Fast row-replicated RGBA + `array("H")` height-buffer rasterizer (`z_max` early cull, `bytearray` scalar writes) |
 | `emb_cli` | `src/embroidery/cli.py` | 167 | <=40 | <=100 | SVG/PNG CLI, Tajima `.DST`, printed operator metrics and `--tech-sheet` TXT |
-| `studio_canvas` | `src/studio/canvas_view.py` | 122 | <=40 | <=100 | Before/After curtain, crop box, 1:1 zoom and 10 mm ruler |
+| `studio_canvas` | `src/studio/canvas_view.py` | 172 | <=40 | <=100 | Before/After curtain, region click selection, contour/angle overlay, crop box and ruler |
 | `studio_app` | `src/studio/app.py` | 174 | <=40 | <=100 | Tk studio with per-region editing, PNG/DST export and operator metrics in status |
-| `studio_layer` | `src/studio/layer_panel.py` | 64 | <=40 | <=100 | Per-region stitch type, angle and spacing editor |
+| `studio_layer` | `src/studio/layer_panel.py` | 99 | <=40 | <=100 | Motif modes and per-region stitch type, angle and spacing editor |
 | `MAP` | `MAP.md` | 37/80 | - | - | Updated with all production nodes, exact `loc`, and import links |
 
-Total production code: `2,485` lines across 14 files (0 external deps, 0 `detprof` imports in `src/`, every file `<=250` LOC, every function `<=40` LOC, every line `<=100` cols).
+Total production code: `2,756` lines across 15 files (0 external deps, 0 `detprof` imports in `src/`, every file `<=250` LOC, every function `<=40` LOC, every line `<=100` cols).
 
 ## DIFFS
 
@@ -62,6 +63,9 @@ Wave commits (each opened with `python -m detprof brief`, verified with `run` + 
 
 13. `11a8c38` — `v3.3 : волна 12 DST route safety and trims` — three 0.5 mm tie stitches per region start/end, three-jump TRIM, near same-color running links, `<0.4 mm` filtering, `>10 mm` satin split, operator metrics.
 14. `5f70af7` — `v3.3 : волна 13 operator tech sheet output` — studio status panel metrics and CLI `--tech-sheet` UTF-8 `.txt` beside `.dst`.
+15. `531cbf0` — `v3.3 : волна 14 embroidery motif generators` — five tatami fills, bean outline and satin dot.
+16. `9fa5ab1` — `v3.3 : волна 15 motif planning and shader support` — motif routing through preview/render and DST.
+17. `62d517e` — `v3.3 : волна 16 click-to-select motif layers` — canvas selection/overlay and layer motif controls.
 
 Sibling relay folders untouched: `docs/relay/Amamake-Legion/` unchanged.
 
@@ -124,8 +128,11 @@ Stitches: 2752 (tatami=2388, satin=0, underlay=364) | 3.49 m | 0.61s total
 - DST `minimize_stops=False` (`18` stops) vs `True` (`2` stops): `PASS`
 - Empty transparent PNG & empty DST (`515 B`, `eof=True`): `PASS`
 - CLI `--help` + 6 negative flag tests (`--colors 0/65`, `--max-dim 0`, `--mm-per-px -1`, `--scale -1`, `--bg bogus`): `PASS`
-- `detprof run`: `G1 ok: нарушений 0`, `G2 ok: нарушений 0`, exit `10` (YELLOW baseline, re-verified after final edit).
-- `detprof relay check`: `GREEN` (`0`), no foreign relay files touched.
+- `detprof run` after wave 16: G1 has 0 violations (14 existing advisories), G2 has 0 violations (1 advisory); baseline status YELLOW.
+- `detprof relay check` after waves 14–16: GREEN; no foreign relay files touched.
+- Seven motif modes: render buffer, machine-safe stitches and DST export/inspect through EOF `PASS`.
+- Tk-stub studio interaction: click hit selects matching layer; contour and stitch-angle vector draw; motif apply rebuilds preview `PASS`.
+- Canvas GUI itself not launched: environment lacks `tkinter`; interaction was validated with stubs.
 
 ## NEXT_PROMPT
 
@@ -158,6 +165,7 @@ Stitches: 2752 (tatami=2388, satin=0, underlay=364) | 3.49 m | 0.61s total
 - [ATTACH: artifacts/11_png_input_roundtrip.png]
 - [ATTACH: artifacts/12_png_badge_dropbg.png]
 - [ATTACH: artifacts/13_materials_matrix.png]
+- [ATTACH: artifacts/14_art_motifs.png]
 - [ATTACH: artifacts/illuminati.dst]
 - [ATTACH: artifacts/illuminati.txt]
 - [ATTACH: artifacts/stitch_plan.json]
