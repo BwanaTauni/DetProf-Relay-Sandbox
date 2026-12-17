@@ -5,7 +5,6 @@ import math
 from array import array
 from collections import deque
 from dataclasses import dataclass
-
 from src.embroidery.svg_io import Point, RGB, SvgDocument
 
 _PRIMARY_ANG = math.radians(-52.0)
@@ -21,7 +20,6 @@ class Region:
     mode: str; stitch_angle: float
     outline: tuple[tuple[Point, ...], ...] = ()
     is_background: bool = False
-
     @property
     def bw(self) -> int: return self.bbox[2] - self.bbox[0]
     @property
@@ -83,7 +81,6 @@ def _downsample_maps(src_s: array, src_c: array, sw: int, sh: int,
             if counts:
                 sid,cid=max(counts,key=counts.get); i=y*gw+x; smap[i],cmap[i]=sid,cid
     return smap,cmap
-
 def rasterize_document(doc: SvgDocument, work_scale: float = 1.0
                        ) -> tuple[int, int, array, array]:
     """Supersample SVG fills at 1200px minimum, then retain dominant subpixel paint."""
@@ -93,7 +90,6 @@ def rasterize_document(doc: SvgDocument, work_scale: float = 1.0
     sw=max(16,int(math.ceil(doc.width*scale))); sh=max(16,int(math.ceil(doc.height*scale)))
     smap,cmap=array("h",[-1]*(sw*sh)),array("b",[-1]*(sw*sh))
     for shape in doc.shapes:
-        if shape.is_background: continue
         polys=tuple(tuple((x*scale,y*scale) for x,y in r) for r in shape.polygons)
         buckets,active=_scanline_edges(polys,sw,sh),[]
         for y in range(sh):
@@ -208,7 +204,8 @@ def _match_outline(rings: tuple[tuple[Point, ...], ...],
     return tuple(selected)
 def extract_regions_from_maps(gw: int, gh: int, smap: array, cmap: array,
                               palette: tuple[RGB, ...], satin_max_hw: float = 13.5,
-                              min_area: int = 8, shape_outlines: Outlines = ()
+                              min_area: int = 8, shape_outlines: Outlines = (),
+                              background_ids: tuple[int, ...] = ()
                               ) -> list[Region]:
     """Extract and classify 4-connected regions from pre-built shape and color maps."""
     seen, raw, max_area = bytearray(gw * gh), [], {}
@@ -232,7 +229,8 @@ def extract_regions_from_maps(gw: int, gh: int, smap: array, cmap: array,
     primary = max(max_area, key=lambda c: (sum(palette[c]) > 90, max_area[c]))
     return [Region(rid, sid, cid, palette[cid], bb, area, mask, md, maj, ms, mode,
                    maj + math.pi * 0.5 if mode[0] == "s"
-                   else _pick_tatami_angle(cid, area, maj, primary, max_area), outline)
+                   else _pick_tatami_angle(cid, area, maj, primary, max_area),
+                   outline, sid in background_ids)
             for rid, (sid, cid, bb, mask, area, md, maj, ms, outline) in enumerate(raw)
             for mode in (_classify(mask, area, bb[2] - bb[0], bb[3] - bb[1],
                                    md, ms, satin_max_hw),)]
@@ -246,5 +244,7 @@ def extract_regions(doc: SvgDocument, work_scale: float = 1.0,
     """Split flattened SVG into classified connected regions ready for stitching."""
     gw, gh, smap, cmap = rasterize_document(doc, work_scale)
     outlines = tuple(s.polygons for s in doc.shapes)
-    return gw, gh, cmap, extract_regions_from_maps(gw, gh, smap, cmap, doc.palette,
-                                                   satin_max_hw, min_area, outlines)
+    backgrounds = tuple(s.index for s in doc.shapes if s.is_background)
+    regions = extract_regions_from_maps(gw, gh, smap, cmap, doc.palette,
+                                        satin_max_hw, min_area, outlines, backgrounds)
+    return gw, gh, cmap, regions
