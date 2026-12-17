@@ -30,6 +30,7 @@ class RenderConfig:
     background: RGB | None = None
     material: str = "rayon"
     texture: str = "silky"
+    motif: str = "none"
 
 
 @dataclass(frozen=True)
@@ -58,6 +59,7 @@ class ThreadTables:
     twist: tuple[float, ...]
     material: str = "rayon"
     texture: str = "silky"
+    motif: str = "none"
 
 
 def _norm3(x: float, y: float, z: float) -> tuple[float, float, float]:
@@ -118,7 +120,7 @@ def build_tables(cfg: RenderConfig) -> ThreadTables:
                for i in range(LUT_TWIST))
     return ThreadTables(lx, ly, lz, hx, hy, hz, uh_t, usn_t, uzn_t, uao_t,
                         uh_s, usn_s, uzn_s, uao_s, tuple(taper), vv, vnz, vao,
-                        spec_t, spec_s, tw, cfg.material, cfg.texture)
+                        spec_t, spec_s, tw, cfg.material, cfg.texture, cfg.motif)
 
 
 def lift_thread_color(rgb: RGB) -> tuple[float, float, float, float, float, float, float]:
@@ -165,7 +167,11 @@ def stitch_lighting(tbl: ThreadTables, tx: float, ty: float,
                "heavy": (1.16, 0.72), "macro_relief": (1.24, 0.82)}
     md, ms = material.get(tbl.material, material["rayon"])
     td, ts = texture.get(tbl.texture, texture["silky"])
-    kd, ks_tat, ks_sat = kd * md * td, ks_tat * ms * ts, ks_sat * ms * ts
+    pd, ps = {"diamonds": (1.05, 0.95), "basketweave": (0.96, 1.08),
+              "wave": (1.0, 1.12), "circles": (1.08, 0.9), "cross": (0.9, 1.14),
+              "bean_outline": (1.02, 1.18), "satin_dot": (1.1, 1.12)}.get(
+                  tbl.motif, (1.0, 1.0))
+    kd, ks_tat, ks_sat = kd * md * td * pd, ks_tat * ms * ts * ps, ks_sat * ms * ts * ps
     sc = 0.38 if is_underlay else jitter
     ks = 0.0 if is_underlay else (ks_sat if is_satin else ks_tat) * aniso_s
     sr, sg, sb = (0.28 * r + 183.6) * ks, (0.28 * g + 183.6) * ks, (0.28 * b + 183.6) * ks
