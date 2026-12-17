@@ -98,17 +98,13 @@ def _prune_corners(pts: set[tuple[int, int]]) -> set[tuple[int, int]]:
             continue
         ns = {(x + dx, y + dy) for dx in (-1, 0, 1) for dy in (-1, 0, 1)
               if (dx or dy) and (x + dx, y + dy) in pts}
-        if len(ns) < 2:
-            continue
-        stack = [next(iter(ns))]
-        seen = set(stack)
+        if len(ns) < 2: continue
+        stack = [next(iter(ns))]; seen = set(stack)
         while stack:
             cx, cy = stack.pop()
             near = {q for q in ns - seen if abs(q[0] - cx) <= 1 and abs(q[1] - cy) <= 1}
-            seen |= near
-            stack.extend(near)
-        if len(seen) == len(ns):
-            pts.remove(p)
+            seen |= near; stack.extend(near)
+        if len(seen) == len(ns): pts.remove(p)
     return pts
 
 
@@ -138,13 +134,9 @@ def _trace_branches(pts: set[tuple[int, int]], min_spur: int
             used.add(frozenset((start, nxt)))
             while len(nbrs[cur]) == 2:
                 cand = [q for q in nbrs[cur] if frozenset((cur, q)) not in used]
-                if not cand:
-                    break
-                used.add(frozenset((cur, cand[0])))
-                cur = cand[0]
-                path.append(cur)
-                if cur == start:
-                    break
+                if not cand: break
+                used.add(frozenset((cur, cand[0]))); cur = cand[0]; path.append(cur)
+                if cur == start: break
             chains.append((path, len(nbrs[path[0]]) == 1 or len(nbrs[path[-1]]) == 1))
     kept = [c for c, sp in chains if not sp or len(c) >= min_spur] or [c for c, _ in chains]
     return [[(p[0] + 0.5, p[1] + 0.5) for p in ch] for ch in kept]
@@ -202,11 +194,30 @@ def _cast_ray(mask: bytearray, bw: int, bh: int, ox: float, oy: float,
     return limit
 
 
+def _shorten_inner(ax: float, ay: float, bx: float, by: float, span: float, pitch: float,
+                   la: tuple[float, float] | None, lb: tuple[float, float] | None,
+                   prev: bool) -> tuple[float, float, float, float,
+                                        tuple[float, float], tuple[float, float], bool]:
+    if prev or span < 3.2 or la is None or lb is None:
+        return ax, ay, bx, by, (ax, ay), (bx, by), False
+    ga, gb = math.hypot(ax - la[0], ay - la[1]), math.hypot(bx - lb[0], by - lb[1])
+    lim = pitch * 0.62
+    if ga < lim and gb >= lim:
+        k = 0.54 if ga < lim * 0.5 else 0.66
+        return bx + (ax - bx) * k, by + (ay - by) * k, bx, by, la, (bx, by), True
+    if gb < lim and ga >= lim:
+        k = 0.54 if gb < lim * 0.5 else 0.66
+        return ax, ay, ax + (bx - ax) * k, ay + (by - ay) * k, (ax, ay), lb, True
+    return ax, ay, bx, by, (ax, ay), (bx, by), False
+
+
 def _emit_curved(chain: list[tuple[float, float]], reg: Region, dist: array,
                  pitch: float, pull_comp: float, width: float) -> list[Stitch]:
     bw, bh, mask, x0, y0 = reg.bw, reg.bh, reg.mask, float(reg.bbox[0]), float(reg.bbox[1])
     pts = _extend_tips(_resample_smooth(chain, pitch), mask, bw, bh, pitch)
-    n, out = len(pts), []
+    n, out, prev_short = len(pts), [], False
+    la: tuple[float, float] | None = None
+    lb: tuple[float, float] | None = None
     for i, (cx, cy) in enumerate(pts):
         tx = pts[min(n - 1, i + 2)][0] - pts[max(0, i - 2)][0]
         ty = pts[min(n - 1, i + 2)][1] - pts[max(0, i - 2)][1]
@@ -214,17 +225,18 @@ def _emit_curved(chain: list[tuple[float, float]], reg: Region, dist: array,
         if ln < 1e-4:
             continue
         nx, ny = -ty / ln, tx / ln
-        lim = max(2.2, (dist[max(0, min(bh - 1, int(cy))) * bw
-                             + max(0, min(bw - 1, int(cx)))] / 3.0) * 1.7 + 2.0)
+        ix, iy = max(0, min(bw - 1, int(cx))), max(0, min(bh - 1, int(cy)))
+        lim = max(2.2, (dist[iy * bw + ix] / 3.0) * 1.7 + 2.0)
         da = _cast_ray(mask, bw, bh, cx, cy, nx, ny, lim)
         db = _cast_ray(mask, bw, bh, cx, cy, -nx, -ny, lim)
         if da + db >= 1.1:
             sa, sb = da + pull_comp, db + pull_comp
-            sw = min(width, max(0.65, (sa + sb) * 0.72))
-            out.append(Stitch(x0 + cx - sb * nx, y0 + cy - sb * ny, x0 + cx + sa * nx,
-                              y0 + cy + sa * ny, reg.color_id, KIND_SATIN, sw, reg.rid))
+            ax, ay, bx, by, la, lb, prev_short = _shorten_inner(
+                x0 + cx - sb * nx, y0 + cy - sb * ny, x0 + cx + sa * nx, y0 + cy + sa * ny,
+                sa + sb, pitch, la, lb, prev_short)
+            sw = min(width, max(0.65, math.hypot(bx - ax, by - ay) * 0.72))
+            out.append(Stitch(ax, ay, bx, by, reg.color_id, KIND_SATIN, sw, reg.rid))
     return out
-
 
 def generate_curved_satin(reg: Region, pitch: float, pull_comp: float,
                           width: float) -> list[Stitch]:
