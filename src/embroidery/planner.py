@@ -45,8 +45,6 @@ def _lum(rgb: RGB) -> float:
 def _sewing_order(regions: list[Region]) -> list[Region]:
     return sorted(regions, key=lambda r: (
         (0, 1 if _lum(r.rgb) > 55.0 else 0, -r.area) if r.mode == "tatami" else (1, 0, r.shape_id)))
-
-
 def _digitize_region(reg: Region, cfg: StitchConfig) -> list[Stitch]:
     out = generate_underlay(reg, cfg.underlay_pitch, cfg.tatami_len,
                             cfg.tatami_width) if cfg.underlay else []
@@ -58,8 +56,6 @@ def _digitize_region(reg: Region, cfg: StitchConfig) -> list[Stitch]:
     else:
         out.extend(generate_straight_satin(reg, cfg.satin_pitch, cfg.pull_comp, cfg.satin_width))
     return out
-
-
 def _compute_stats(regions: list[Region], stitches: list[Stitch],
                    palette: tuple[RGB, ...], cfg: StitchConfig) -> dict[str, object]:
     by_kind = {KIND_TATAMI: 0, KIND_SATIN: 0, KIND_UNDERLAY: 0}
@@ -83,16 +79,35 @@ def _compute_stats(regions: list[Region], stitches: list[Stitch],
             "stitches_by_color": by_color, "jumps": jumps,
             "thread_meters": round(total_px * cfg.mm_per_px / 1000.0, 2),
             "avg_stitch_mm": round(total_px * cfg.mm_per_px / cnt, 2)}
-
-
 def _build_plan(gw: int, gh: int, palette: tuple[RGB, ...], cmap: array,
                 regions: list[Region], conf: StitchConfig) -> StitchPlan:
     ordered = _sewing_order(regions)
     stitches = [s for reg in ordered for s in _digitize_region(reg, conf)]
     return StitchPlan(gw, gh, palette, cmap, tuple(ordered), tuple(stitches),
                       _compute_stats(ordered, stitches, palette, conf))
-
-
+def machine_stitches(plan: StitchPlan, mm_per_px: float = 0.145) -> tuple[Stitch, ...]:
+    """Filter unsafe micro-moves and split satin strokes longer than ten millimeters."""
+    out = []
+    for st in plan.stitches:
+        dx, dy = st.x1 - st.x0, st.y1 - st.y0
+        length = math.hypot(dx, dy) * mm_per_px
+        if length < 0.4:
+            continue
+        pieces = max(1, int(math.ceil(length / 10.0))) if st.kind == KIND_SATIN else 1
+        for i in range(pieces):
+            a, b = i / pieces, (i + 1) / pieces
+            out.append(Stitch(st.x0 + dx * a, st.y0 + dy * a,
+                              st.x0 + dx * b, st.y0 + dy * b,
+                              st.color_id, st.kind, st.width, st.region_id))
+    return tuple(out)
+def tech_summary(plan: StitchPlan, mm_per_px: float, stitches: int, trims: int,
+                 color_changes: int, thread_m: float) -> dict[str, object]:
+    """Return operator dimensions, counts, thread use and estimated machine time."""
+    minutes = stitches / 850.0
+    return {"width_mm": round(plan.width * mm_per_px, 1),
+            "height_mm": round(plan.height * mm_per_px, 1), "stitches": stitches,
+            "trims": trims, "color_changes": color_changes,
+            "thread_m": round(thread_m, 2), "minutes_at_850_spm": round(minutes, 1)}
 def plan_embroidery(svg_text: str, cfg: StitchConfig | None = None) -> StitchPlan:
     """Convert raw SVG text into an ordered embroidery StitchPlan."""
     conf = StitchConfig() if cfg is None else cfg
@@ -101,13 +116,9 @@ def plan_embroidery(svg_text: str, cfg: StitchConfig | None = None) -> StitchPla
                                             satin_max_hw=conf.satin_max_hw,
                                             min_area=conf.min_area)
     return _build_plan(gw, gh, doc.palette, cmap, regions, conf)
-
-
 def _nearest(r: float, g: float, b: float, cents: list[tuple[float, float, float]]) -> int:
     return min(range(len(cents)), key=lambda i: (r - cents[i][0]) ** 2
                + (g - cents[i][1]) ** 2 + (b - cents[i][2]) ** 2)
-
-
 def _median_cut_kmeans(bins: list[tuple[int, float, float, float]], k: int,
                        color_tol: float) -> list[tuple[float, float, float]]:
     if not bins:
@@ -135,8 +146,6 @@ def _median_cut_kmeans(bins: list[tuple[int, float, float, float]], k: int,
     cents = [(sum(b[0] * b[1] for b in bx) / w, sum(b[0] * b[2] for b in bx) / w,
               sum(b[0] * b[3] for b in bx) / w) for bx in boxes for w in (sum(b[0] for b in bx),)]
     return _refine_palette(bins, cents, color_tol)
-
-
 def _refine_palette(bins: list[tuple[int, float, float, float]],
                     cents: list[tuple[float, float, float]],
                     color_tol: float) -> list[tuple[float, float, float]]:
@@ -158,8 +167,6 @@ def _refine_palette(bins: list[tuple[int, float, float, float]],
                    for q in kept):
             kept.append(c)
     return kept if kept else cents[:1]
-
-
 def _despeckle(cmap: array, gw: int, gh: int) -> None:
     snap = array("b", cmap)
     for y in range(1, gh - 1):
@@ -177,8 +184,6 @@ def _despeckle(cmap: array, gw: int, gh: int) -> None:
                 top_v, top_n = max(counts.items(), key=lambda kv: kv[1])
                 if top_v != c and top_n >= 6:
                     cmap[row + x] = top_v
-
-
 def quantize_rgba(gw: int, gh: int, rgba: bytearray, max_colors: int = 8,
                   color_tol: float = 28.0, alpha_thresh: int = 128,
                   drop_bg: bool = False) -> tuple[tuple[RGB, ...], array]:
@@ -216,8 +221,6 @@ def quantize_rgba(gw: int, gh: int, rgba: bytearray, max_colors: int = 8,
             cmap[px] = lut[((r >> 3) << 10) | ((g >> 3) << 5) | (b >> 3)]
     _despeckle(cmap, gw, gh)
     return palette, cmap
-
-
 def plan_embroidery_png(path: str | Path, cfg: StitchConfig | None = None, max_colors: int = 8,
                         max_dim: int = 800, drop_bg: bool = False) -> StitchPlan:
     """Load an 8-bit PNG, quantize its thread palette, and build a StitchPlan."""
@@ -233,8 +236,6 @@ def plan_embroidery_png(path: str | Path, cfg: StitchConfig | None = None, max_c
     regions = extract_regions_from_maps(gw, gh, array("h", cmap), cmap, palette,
                                         satin_max_hw=conf.satin_max_hw, min_area=conf.min_area)
     return _build_plan(gw, gh, palette, cmap, regions, conf)
-
-
 def export_plan_json(plan: StitchPlan, path: str | Path, cfg: StitchConfig | None = None) -> None:
     """Write a compact machine-readable stitch plan JSON (UTF-8, LF)."""
     payload = {"width": plan.width, "height": plan.height,

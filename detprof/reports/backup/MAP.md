@@ -33,3 +33,5 @@ U emb_renderer src/embroidery/renderer.py - 242 -> raid:off bud:- entry:no nb:em
 U emb_cli src/embroidery/cli.py - 141 -> raid:off bud:- entry:yes nb:emb_planner,emb_renderer,emb_shader,emb_svg_io,emb_dst_io
 U studio_init src/studio/__init__.py - 1 -> raid:off bud:- entry:no nb:-
 U studio_canvas src/studio/canvas_view.py - 122 -> raid:off bud:- entry:no nb:-
+U studio_app src/studio/app.py - 164 -> raid:off bud:- entry:yes nb:emb_dst_io,emb_planner,emb_png_io,emb_renderer,emb_satin,emb_tatami,emb_shader,studio_canvas,studio_layer
+U studio_layer src/studio/layer_panel.py - 64 -> raid:off bud:- entry:no nb:-

@@ -4,7 +4,7 @@ from __future__ import annotations
 import math
 from pathlib import Path
 
-from src.embroidery.planner import StitchPlan
+from src.embroidery.planner import StitchPlan, machine_stitches, tech_summary
 from src.embroidery.satin import KIND_SATIN, Stitch
 
 _HEADER_SIZE = 512
@@ -100,63 +100,110 @@ def _emit_move(body: bytearray, dx: int, dy: int, jump: bool) -> int:
     return steps
 
 
-def _order_for_dst(plan: StitchPlan, minimize_stops: bool) -> list[Stitch]:
+def _order_for_dst(plan: StitchPlan, minimize_stops: bool,
+                   stitches: tuple[Stitch, ...]) -> list[Stitch]:
     if not minimize_stops:
-        return list(plan.stitches)
+        return list(stitches)
     rs = {r.rid: r.mode.startswith("satin") for r in plan.regions}
-    base = [s for s in plan.stitches if not rs.get(s.region_id, False) and s.kind != KIND_SATIN]
-    satin = [s for s in plan.stitches if rs.get(s.region_id, False) or s.kind == KIND_SATIN]
+    base = [s for s in stitches if not rs.get(s.region_id, False) and s.kind != KIND_SATIN]
+    satin = [s for s in stitches if rs.get(s.region_id, False) or s.kind == KIND_SATIN]
     satin.sort(key=lambda s: (s.color_id, s.region_id))
     return base + satin
 
 
-def _encode_body(plan: StitchPlan, scale: float, minimize_stops: bool
-                 ) -> tuple[bytearray, tuple[int, int, int], tuple[int, int, int, int],
-                            tuple[int, int]]:
+def _tie(body: bytearray) -> int:
+    """Write three 0.5 mm triangular tie stitches, returning needle records."""
+    for dx, dy in ((5, 0), (-3, 4), (-2, -4)):
+        body.extend(encode_record(dx, dy, _FLAG_STITCH))
+    return 3
+
+
+def _trim(body: bytearray) -> int:
+    """Write the Tajima/Ricoma three-consecutive-jump trim convention."""
+    body.extend(encode_record(0, 0, _FLAG_JUMP) * 3)
+    return 3
+
+
+def _encode_body(plan: StitchPlan, mm_per_px: float, minimize_stops: bool
+                 ) -> tuple[bytearray, tuple[int, int, int, int],
+                            tuple[int, int, int, int], tuple[int, int], float]:
+    scale = mm_per_px * 10.0
+    stitches = machine_stitches(plan, mm_per_px)
+    items = _order_for_dst(plan, minimize_stops, stitches)
     ox, oy, body = plan.width * 0.5, plan.height * 0.5, bytearray()
-    cx = cy = min_x = max_x = min_y = max_y = n_st = n_jp = n_co = 0
+    cx = cy = min_x = max_x = min_y = max_y = n_st = n_jp = n_co = trims = 0
     cur_cid: int | None = None
     cur_rid: int | None = None
-    for st in _order_for_dst(plan, minimize_stops):
-        if cur_cid is not None and st.color_id != cur_cid:
-            body.extend(encode_record(0, 0, _FLAG_COLOR)); n_co += 1
+    thread_units = 0.0
+    for i, st in enumerate(items):
         sx0, sy0 = round((st.x0 - ox) * scale), -round((st.y0 - oy) * scale)
         sx1, sy1 = round((st.x1 - ox) * scale), -round((st.y1 - oy) * scale)
-        dx0, dy0 = sx0 - cx, sy0 - cy
-        dist = math.hypot(dx0, dy0)
-        if cur_cid is None or st.region_id != cur_rid or dist > 22.0:
-            n_jp += _emit_move(body, dx0, dy0, jump=True); cx, cy = sx0, sy0
-            body.extend(encode_record(0, 0, _FLAG_STITCH)); n_st += 1
-        elif dist > 1.5:
-            k = _emit_move(body, dx0, dy0, jump=False)
-            n_jp += k if max(abs(dx0), abs(dy0)) > _MAX_STEP else 0
-            n_st += 0 if max(abs(dx0), abs(dy0)) > _MAX_STEP else k; cx, cy = sx0, sy0
-        min_x = cx if cx < min_x else min_x; max_x = cx if cx > max_x else max_x
-        min_y = cy if cy < min_y else min_y; max_y = cy if cy > max_y else max_y
-        dx1, dy1 = sx1 - cx, sy1 - cy
-        if dx1 or dy1:
-            k = _emit_move(body, dx1, dy1, jump=False)
-            n_jp += k if max(abs(dx1), abs(dy1)) > _MAX_STEP else 0
-            n_st += 0 if max(abs(dx1), abs(dy1)) > _MAX_STEP else k; cx, cy = sx1, sy1
+        cx, cy, n_st, n_jp, n_co, trims, thread_units = _route_start(
+            body, st, sx0, sy0, cx, cy, cur_cid, cur_rid, n_st, n_jp, n_co,
+            trims, thread_units)
+        dx, dy = sx1 - cx, sy1 - cy
+        if dx or dy:
+            body.extend(encode_record(dx, dy, _FLAG_STITCH))
+            n_st += 1; thread_units += math.hypot(dx, dy); cx, cy = sx1, sy1
+        last = i + 1 == len(items) or items[i + 1].region_id != st.region_id
+        if last:
+            n_st += _tie(body)
+            thread_units += 15.0
+            cx, cy = _tie_end(cx, cy)
         cur_cid, cur_rid = st.color_id, st.region_id
-        min_x = cx if cx < min_x else min_x; max_x = cx if cx > max_x else max_x
-        min_y = cy if cy < min_y else min_y; max_y = cy if cy > max_y else max_y
-    return body, (n_st, n_jp, n_co), (min_x, max_x, min_y, max_y), (cx, cy)
+        min_x, max_x = min(min_x, cx), max(max_x, cx)
+        min_y, max_y = min(min_y, cy), max(max_y, cy)
+    counts = (n_st, n_jp, n_co, trims)
+    return body, counts, (min_x, max_x, min_y, max_y), (cx, cy), thread_units * 0.1
+
+
+def _tie_end(cx: int, cy: int) -> tuple[int, int]:
+    """The three tie records close their equilateral micro-stitch triangle."""
+    return cx, cy
+
+
+def _route_start(body: bytearray, st: Stitch, sx: int, sy: int, cx: int, cy: int,
+                 cid: int | None, rid: int | None, nst: int, njp: int, nco: int,
+                 trims: int, thread: float) -> tuple[int, int, int, int, int, int, float]:
+    dist = math.hypot(sx - cx, sy - cy)
+    boundary = rid is not None and rid != st.region_id
+    if boundary and cid == st.color_id and dist <= 30.0:
+        body.extend(encode_record(sx - cx, sy - cy, _FLAG_STITCH))
+        nst += 1; thread += dist; cx, cy = sx, sy
+    elif cid is None or boundary or dist > 22.0:
+        if boundary:
+            body.extend(encode_record(0, 0, _FLAG_COLOR)) if cid != st.color_id else None
+            nco += int(cid != st.color_id)
+            njp += _trim(body); trims += 1
+        elif cid is not None and cid != st.color_id:
+            body.extend(encode_record(0, 0, _FLAG_COLOR)); nco += 1
+        njp += _emit_move(body, sx - cx, sy - cy, jump=True); cx, cy = sx, sy
+    elif dist > 1.5:
+        body.extend(encode_record(sx - cx, sy - cy, _FLAG_STITCH))
+        nst += 1; thread += dist; cx, cy = sx, sy
+    if boundary or rid is None:
+        nst += _tie(body); thread += 15.0
+    return cx, cy, nst, njp, nco, trims, thread
 
 
 def export_dst(plan: StitchPlan, path: str | Path, mm_per_px: float = 0.145,
                label: str = "EMBROIDERY", minimize_stops: bool = True) -> dict[str, object]:
     """Export a StitchPlan to a binary Tajima .dst file and return export stats."""
-    body, (n_st, n_jp, n_co), bounds, end_xy = _encode_body(plan, mm_per_px * 10.0, minimize_stops)
+    body, counts, bounds, end_xy, thread_mm = _encode_body(plan, mm_per_px, minimize_stops)
+    n_st, n_jp, n_co, trims = counts
     total = n_st + n_jp + n_co
     body.extend(encode_record(0, 0, _FLAG_END))
     header = _build_header(label, total, n_co, bounds, end_xy)
     out = Path(path)
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_bytes(header + body)
-    return {"bytes": len(header) + len(body), "records": total, "stitches": n_st, "jumps": n_jp,
-            "color_changes": n_co, "width_mm": round((bounds[1] - bounds[0]) / 10.0, 1),
-            "height_mm": round((bounds[3] - bounds[2]) / 10.0, 1)}
+    thread_m = thread_mm / 1000.0
+    tech = tech_summary(plan, mm_per_px, n_st, trims, n_co, thread_m)
+    return {"bytes": len(header) + len(body), "records": total, "stitches": n_st,
+            "jumps": n_jp, "trims": trims, "color_changes": n_co,
+            "width_mm": tech["width_mm"], "height_mm": tech["height_mm"],
+            "thread_m": tech["thread_m"], "minutes_at_850_spm": tech["minutes_at_850_spm"],
+            "tech_summary": tech}
 
 
 def inspect_dst(path: str | Path) -> dict[str, object]:
