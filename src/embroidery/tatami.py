@@ -4,6 +4,8 @@ from __future__ import annotations
 import math
 
 from src.embroidery.regions import Region
+from src.embroidery.motifs import (generate_bean_outline as _bean,
+                                   generate_motif_stitches, generate_satin_dot as _dot)
 from src.embroidery.satin import KIND_TATAMI, KIND_UNDERLAY, Stitch
 
 
@@ -138,3 +140,21 @@ def generate_underlay(reg: Region, pitch: float, stitch_len: float,
                            pull_comp=-1.2, width=width * 0.85,
                            angle=reg.stitch_angle + math.pi * 0.5,
                            kind=KIND_UNDERLAY)
+
+
+def generate_motif_tatami(reg: Region, motif: str, pitch: float = 8.0,
+                          width: float = 1.0) -> list[Stitch]:
+    """Create an embossed pattern fill using clipped motif penetration paths."""
+    return generate_motif_stitches(reg, motif, pitch, width)
+
+
+def generate_bean_outline(reg: Region, pitch: float = 3.0,
+                          width: float = 0.8) -> list[Stitch]:
+    """Trace region edges with three-pass bean stitch segments."""
+    return _bean(reg, pitch, width)
+
+
+def generate_satin_dot(reg: Region, width: float = 1.2,
+                       rays: int = 12) -> list[Stitch]:
+    """Fill compact accents with a radial satin eyelet or knot."""
+    return _dot(reg, width, rays)
