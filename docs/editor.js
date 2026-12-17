@@ -49,8 +49,9 @@ function bindCanvasPointer() {
 function applyView() {
   $('imageStage').style.transform = `translate(${S.panX}px,${S.panY}px) scale(${S.zoom})`; }
 function drawNodes(ctx,r) {
-  ctx.fillStyle='#ffd166';
-  r.thumbnail?.forEach(g=>g.forEach(p=>ctx.fillRect(p[0]-2,p[1]-2,4,4)));
+  const size=3/(S.dpr*S.zoom); ctx.fillStyle='#ffd166';
+  r.thumbnail?.forEach(g=>g.forEach(p=>
+    ctx.fillRect(p[0]-size/2,p[1]-size/2,size,size)));
 }
 function drawObjectThumb(canvas, selected) {
   const ctx=canvas.getContext('2d'), sx=canvas.width/S.width, sy=canvas.height/S.height;
@@ -64,14 +65,23 @@ function drawObjectThumb(canvas, selected) {
     if(r){ctx.strokeStyle='#ffd166';ctx.lineWidth=3;ctx.strokeRect(r.bbox[0]*sx,r.bbox[1]*sy,
       (r.bbox[2]-r.bbox[0])*sx,(r.bbox[3]-r.bbox[1])*sy);} }
 }
+function dstPoint(x,y,wm,hm) {
+  return [(x/10/wm+.5)*S.width,(.5-y/10/hm)*S.height];
+}
 function drawDstPaths(ctx) {
-  ctx.lineWidth=1.2; ctx.lineCap='round';
-  const wm=Number($('widthMm').value)||92, hm=Number($('heightMm').value)||61;
+  const wm=Number($('widthMm').value)||92,hm=Number($('heightMm').value)||61;
+  ctx.lineWidth=1.5/(S.dpr*S.zoom);ctx.lineCap='round';
   S.dstPaths.forEach(p=>{
-    const x0=(p.x0/10/wm+.5)*S.width, y0=(.5-p.y0/10/hm)*S.height;
-    const x1=(p.x1/10/wm+.5)*S.width, y1=(.5-p.y1/10/hm)*S.height;
-    if(p.kind==='trim')return ctx.fillRect(x1,y1,4,4);
-    ctx.strokeStyle=String(p.kind).includes('jump')?'#ffbf69':'#61e7c0';
-    ctx.setLineDash(ctx.strokeStyle==='#ffbf69'?[3,3]:[]);
-    ctx.beginPath(); ctx.moveTo(x0,y0); ctx.lineTo(x1,y1); ctx.stroke(); }); ctx.setLineDash([]);
+    const [x0,y0]=dstPoint(p.x0,p.y0,wm,hm),[x1,y1]=dstPoint(p.x1,p.y1,wm,hm);
+    ctx.strokeStyle=S.palette[p.color]||'#61e7c0';ctx.setLineDash([]);
+    ctx.beginPath();ctx.moveTo(x0,y0);ctx.lineTo(x1,y1);ctx.stroke();
+    ctx.fillStyle=ctx.strokeStyle;ctx.beginPath();
+    ctx.arc(x1,y1,1/(S.dpr*S.zoom),0,7);ctx.fill(); });
+  ctx.strokeStyle='#ffbf69';
+  ctx.setLineDash([4/(S.dpr*S.zoom),3/(S.dpr*S.zoom)]);
+  S.dstEvents.filter(p=>['jump','trim'].includes(p.kind)).forEach(p=>{
+    const [x0,y0]=dstPoint(p.x0,p.y0,wm,hm),[x1,y1]=dstPoint(p.x1,p.y1,wm,hm);
+    ctx.beginPath();ctx.moveTo(x0,y0);ctx.lineTo(x1,y1);ctx.stroke();
+    if(p.kind==='trim')ctx.fillRect(x1-2/S.dpr,y1-2/S.dpr,4/S.dpr,4/S.dpr);});
+  ctx.setLineDash([]);
 }
