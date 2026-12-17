@@ -8,32 +8,23 @@ from dataclasses import dataclass
 
 from src.embroidery.svg_io import Point, RGB, SvgDocument
 
+_PRIMARY_ANG = math.radians(-52.0)
 _TATAMI_ANGLES = tuple(math.radians(d) for d in (-52.0, -26.0, 0.0, 28.0, 56.0))
+_ALT_ANGLES = tuple(a for a in _TATAMI_ANGLES if abs(a - _PRIMARY_ANG) > 0.2)
 
 
 @dataclass(frozen=True)
 class Region:
     """Single connected visible flat-color region with tight binary mask."""
-    rid: int
-    shape_id: int
-    color_id: int
-    rgb: RGB
-    bbox: tuple[int, int, int, int]
-    area: int
-    mask: bytearray
-    max_dist: float
-    major_angle: float
-    minor_std: float
-    mode: str
-    stitch_angle: float
+    rid: int; shape_id: int; color_id: int; rgb: RGB
+    bbox: tuple[int, int, int, int]; area: int; mask: bytearray
+    max_dist: float; major_angle: float; minor_std: float
+    mode: str; stitch_angle: float
 
     @property
-    def bw(self) -> int:
-        return self.bbox[2] - self.bbox[0]
-
+    def bw(self) -> int: return self.bbox[2] - self.bbox[0]
     @property
-    def bh(self) -> int:
-        return self.bbox[3] - self.bbox[1]
+    def bh(self) -> int: return self.bbox[3] - self.bbox[1]
 
 
 def _scanline_edges(polys: tuple[tuple[Point, ...], ...], gw: int,
@@ -54,8 +45,7 @@ def _scanline_edges(polys: tuple[tuple[Point, ...], ...], gw: int,
             if ys > ye:
                 continue
             slope = (x1 - x0) / (y1 - y0)
-            xs = x0 + (ys + 0.5 - y0) * slope
-            buckets[ys].append((xs, slope, float(ye), winding))
+            buckets[ys].append((x0 + (ys + 0.5 - y0) * slope, slope, float(ye), winding))
     return buckets
 
 
@@ -70,20 +60,17 @@ def _fill_row(smap: array, cmap: array, row_off: int, gw: int,
             xa = max(0, int(math.ceil(active[i][0] - 0.5)))
             xb = min(gw, int(math.ceil(active[i + 1][0] - 0.5)))
             for x in range(xa, xb):
-                smap[row_off + x] = sid
-                cmap[row_off + x] = cid
+                smap[row_off + x], cmap[row_off + x] = sid, cid
         return
-    acc, start_x = 0, 0
+    acc = start_x = 0
     for xval, _, _, w in active:
         prev = acc
         acc += w
         if prev == 0 and acc != 0:
             start_x = max(0, int(math.ceil(xval - 0.5)))
         elif prev != 0 and acc == 0:
-            end_x = min(gw, int(math.ceil(xval - 0.5)))
-            for x in range(start_x, end_x):
-                smap[row_off + x] = sid
-                cmap[row_off + x] = cid
+            for x in range(start_x, min(gw, int(math.ceil(xval - 0.5)))):
+                smap[row_off + x], cmap[row_off + x] = sid, cid
 
 
 def rasterize_document(doc: SvgDocument, work_scale: float = 1.0
@@ -91,14 +78,12 @@ def rasterize_document(doc: SvgDocument, work_scale: float = 1.0
     """Rasterize SVG shapes in painter's order onto (shape_map, color_map)."""
     gw = max(16, int(math.ceil(doc.width * work_scale)))
     gh = max(16, int(math.ceil(doc.height * work_scale)))
-    smap = array("h", [-1] * (gw * gh))
-    cmap = array("b", [-1] * (gw * gh))
+    smap, cmap = array("h", [-1] * (gw * gh)), array("b", [-1] * (gw * gh))
     for shape in doc.shapes:
         polys = shape.polygons
         if work_scale != 1.0:
             polys = tuple(tuple((x * work_scale, y * work_scale) for x, y in r) for r in polys)
-        buckets = _scanline_edges(polys, gw, gh)
-        active: list[tuple[float, float, float, int]] = []
+        buckets, active = _scanline_edges(polys, gw, gh), []
         nonzero = shape.fill_rule == "nonzero"
         for y in range(gh):
             if buckets[y]:
@@ -110,8 +95,7 @@ def rasterize_document(doc: SvgDocument, work_scale: float = 1.0
 
 
 def _chamfer_pass(dist: array, bw: int, bh: int, rev: bool) -> int:
-    ys = range(bh - 1, -1, -1) if rev else range(bh)
-    xs = range(bw - 1, -1, -1) if rev else range(bw)
+    ys, xs = (range(bh - 1, -1, -1), range(bw - 1, -1, -1)) if rev else (range(bh), range(bw))
     dx, dy, peak = (1, bw, 0) if rev else (-1, -bw, 0)
     for y in ys:
         row, has_y = y * bw, (y + 1 < bh if rev else y > 0)
@@ -121,17 +105,14 @@ def _chamfer_pass(dist: array, bw: int, bh: int, rev: bool) -> int:
                 continue
             if not rev and (x == 0 or y == 0 or x == bw - 1 or y == bh - 1):
                 cur = 3
-            has_l, has_r = (x + 1 < bw if rev else x > 0), (x > 0 if rev else x + 1 < bw)
-            if has_l and dist[row + x + dx] + 3 < cur:
+            hl, hr = (x + 1 < bw if rev else x > 0), (x > 0 if rev else x + 1 < bw)
+            if hl and dist[row + x + dx] + 3 < cur:
                 cur = dist[row + x + dx] + 3
             if has_y:
                 nb = row + dy + x
-                if dist[nb] + 3 < cur:
-                    cur = dist[nb] + 3
-                if has_l and dist[nb + dx] + 4 < cur:
-                    cur = dist[nb + dx] + 4
-                if has_r and dist[nb - dx] + 4 < cur:
-                    cur = dist[nb - dx] + 4
+                if dist[nb] + 3 < cur: cur = dist[nb] + 3
+                if hl and dist[nb + dx] + 4 < cur: cur = dist[nb + dx] + 4
+                if hr and dist[nb - dx] + 4 < cur: cur = dist[nb - dx] + 4
             dist[row + x] = cur
             if cur > peak:
                 peak = cur
@@ -171,24 +152,47 @@ def _flood_component(smap: array, seen: bytearray, gw: int, gh: int,
     return sid, pts
 
 
+def _multi_span(mask: bytearray, outer: int, inner: int, s_out: int, s_in: int) -> int:
+    count = 0
+    for i in range(outer):
+        base, spans, prev = i * s_out, 0, 0
+        for j in range(inner):
+            v = mask[base + j * s_in]
+            if v and not prev:
+                spans += 1
+            prev = v
+        count += spans >= 2
+    return count
+
+
+def _is_concave_c(mask: bytearray, bw: int, bh: int) -> bool:
+    """Detect concave C/U-shaped blobs with multi-span cuts along both axes."""
+    return (_multi_span(mask, bh, bw, bw, 1) >= bh * 0.20
+            and _multi_span(mask, bw, bh, 1, bw) >= bw * 0.15)
+
+
 def _pick_tatami_angle(cid: int, area: int, major: float,
                        primary_cid: int, max_area: dict[int, int]) -> float:
     if cid == primary_cid and area >= max_area[cid] * 0.25:
-        return math.radians(-52.0)
+        return _PRIMARY_ANG
     if cid != primary_cid and area == max_area[cid]:
         return 0.0
-    return min(_TATAMI_ANGLES, key=lambda a: abs(math.sin(a - major)))
+    cands = _ALT_ANGLES if cid == primary_cid else _TATAMI_ANGLES
+    return min(cands, key=lambda a: abs(math.sin(a - major)))
 
 
-def _classify(area: int, bw: int, bh: int, max_d: float,
+def _classify(mask: bytearray, area: int, bw: int, bh: int, max_d: float,
               minor_std: float, satin_max_hw: float) -> str:
     if max_d > satin_max_hw or area > 4200:
+        return "tatami"
+    fill = area / max(1, bw * bh)
+    if area > 600 and max_d > 9.5 and fill < 0.72 and _is_concave_c(mask, bw, bh):
         return "tatami"
     if max(bw, bh) <= 24 or area <= 180:
         return "satin_straight"
     if minor_std > max_d * 0.68 and max(bw, bh) > 32:
         return "satin_curved"
-    if area / max(1, bw * bh) < 0.48 and max(bw, bh) > 40 and max_d <= satin_max_hw * 0.85:
+    if fill < 0.48 and max(bw, bh) > 40 and max_d <= satin_max_hw * 0.85:
         return "satin_curved"
     return "satin_straight"
 
@@ -203,16 +207,15 @@ def _build_mask(pts: list[tuple[int, int]]) -> tuple[tuple[int, int, int, int], 
     return (x0, y0, x1, y1), mask
 
 
-def extract_regions(doc: SvgDocument, work_scale: float = 1.0,
-                    satin_max_hw: float = 13.5, min_area: int = 8
-                    ) -> tuple[int, int, array, list[Region]]:
-    """Split flattened SVG into classified connected regions ready for stitching."""
-    gw, gh, smap, cmap = rasterize_document(doc, work_scale)
+def extract_regions_from_maps(gw: int, gh: int, smap: array, cmap: array,
+                              palette: tuple[RGB, ...], satin_max_hw: float = 13.5,
+                              min_area: int = 8) -> list[Region]:
+    """Extract and classify 4-connected regions from pre-built shape and color maps."""
     seen, raw, max_area = bytearray(gw * gh), [], {}
     for y in range(gh):
         row = y * gw
         for x in range(gw):
-            if seen[row + x] or smap[row + x] < 0:
+            if seen[row + x] or smap[row + x] < 0 or cmap[row + x] < 0:
                 continue
             sid, pts = _flood_component(smap, seen, gw, gh, x, y)
             if len(pts) < min_area:
@@ -223,14 +226,20 @@ def extract_regions(doc: SvgDocument, work_scale: float = 1.0,
             raw.append((sid, cid, bbox, mask, len(pts), max_d, major, mstd))
             max_area[cid] = max(max_area.get(cid, 0), len(pts))
     if not raw:
-        return gw, gh, cmap, []
-    primary = max(max_area, key=lambda c: (sum(doc.palette[c]) > 90, max_area[c]))
-    regions: list[Region] = []
-    for rid, (sid, cid, bbox, mask, area, max_d, major, mstd) in enumerate(raw):
-        mode = _classify(area, bbox[2] - bbox[0], bbox[3] - bbox[1],
-                         max_d, mstd, satin_max_hw)
-        ang = (major + math.pi * 0.5) if mode.startswith("satin") else _pick_tatami_angle(
-            cid, area, major, primary, max_area)
-        regions.append(Region(rid, sid, cid, doc.palette[cid], bbox, area, mask,
-                              max_d, major, mstd, mode, ang))
-    return gw, gh, cmap, regions
+        return []
+    primary = max(max_area, key=lambda c: (sum(palette[c]) > 90, max_area[c]))
+    return [Region(rid, sid, cid, palette[cid], bb, area, mask, md, maj, ms, mode,
+                   maj + math.pi * 0.5 if mode[0] == "s"
+                   else _pick_tatami_angle(cid, area, maj, primary, max_area))
+            for rid, (sid, cid, bb, mask, area, md, maj, ms) in enumerate(raw)
+            for mode in (_classify(mask, area, bb[2] - bb[0], bb[3] - bb[1],
+                                   md, ms, satin_max_hw),)]
+
+
+def extract_regions(doc: SvgDocument, work_scale: float = 1.0,
+                    satin_max_hw: float = 13.5, min_area: int = 8
+                    ) -> tuple[int, int, array, list[Region]]:
+    """Split flattened SVG into classified connected regions ready for stitching."""
+    gw, gh, smap, cmap = rasterize_document(doc, work_scale)
+    return gw, gh, cmap, extract_regions_from_maps(gw, gh, smap, cmap, doc.palette,
+                                                   satin_max_hw, min_area)
