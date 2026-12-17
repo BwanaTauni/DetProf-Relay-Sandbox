@@ -8,7 +8,7 @@
 - date_utc: `2026-12-17`
 - python: `3.11.2` (stdlib only, I-1 compliant)
 - seal_id: `C282E1C8 - Sujarento - Kikimora` (untouched; `SEALS.json` unchanged)
-- waves_completed: `8 commits across waves 1..7.2` (current continuation batch: `3 / 5` waves — W6, W7.1, W7.2)
+- waves_completed: `11 waves across waves 1..11`; continuation batch waves 8–11 completed (`4 / 4`)
 - push_authorized: `true` (`Одобряю push`)
 - seals_approved: `false` (no `seal --approve` invoked)
 - input_svg: `/tmp/arena-coding-uploads/Illuminati-Logo.txt` (`762x647`, 69 `<path>`, `M=69 C=1050 Z=69`, 37 raw hex fills -> 2 clustered thread colors)
@@ -19,19 +19,22 @@
 
 | Node ID | Path | LOC | Max Func | Max Col | Role |
 | :--- | :--- | ---: | ---: | ---: | :--- |
-| `emb_svg_io` | `src/embroidery/svg_io.py` | 228 | <=40 | <=100 | SVG path parser (`M/L/H/V/C/S/Q/T/Z`), Bezier flattener, RGB clustering |
+| `emb_svg_io` | `src/embroidery/svg_io.py` | 246 | <=40 | <=100 | SVG paths, nested transforms, elliptical arcs, Bezier flattener, RGB clustering |
 | `emb_png_io` | `src/embroidery/png_io.py` | 179 | <=40 | <=100 | Pure-stdlib 8-bit PNG RGBA reader/writer, composite/crop/hstack/resize |
 | `emb_regions` | `src/embroidery/regions.py` | 245 | <=40 | <=100 | Scanline rasterizer, 4-CC, 3-4 Chamfer DT, C-shape `tatami 0°`, `-26°` highlight, `extract_regions_from_maps` |
-| `emb_satin` | `src/embroidery/satin.py` | 238 | <=40 | <=100 | Straight & Zhang-Suen curved satin generator (L-corner pruned, 0 bend gaps) |
+| `emb_satin` | `src/embroidery/satin.py` | 250 | <=40 | <=100 | Straight/curved satin with short stitches on inner bends |
 | `emb_tatami` | `src/embroidery/tatami.py` | 140 | <=40 | <=100 | Rotated-frame staggered boustrophedon tatami + sparse underlay |
-| `emb_planner` | `src/embroidery/planner.py` | 249 | <=40 | <=100 | SVG & quantized PNG (`median-cut` + `k-means`, 3x3 despeckle, `--drop-bg`) planner + JSON export |
+| `emb_planner` | `src/embroidery/planner.py` | 249 | <=40 | <=100 | SVG/PNG plan, quantization and `StitchConfig` material/texture |
 | `emb_dst_io` | `src/embroidery/dst_io.py` | 186 | <=40 | <=100 | Tajima `.DST` binary exporter (512B header, balanced-ternary 3B, jump split, stop minimization) + `inspect_dst` |
-| `emb_shader` | `src/embroidery/shader.py` | 161 | <=40 | <=100 | `RenderConfig`, LUTs, Kajiya-Kay + dielectric Blinn-Phong + twist phase |
+| `emb_shader` | `src/embroidery/shader.py` | 172 | <=40 | <=100 | `RenderConfig`, 4 thread materials x 4 textures, LUT lighting and twist phase |
 | `emb_renderer` | `src/embroidery/renderer.py` | 242 | <=40 | <=100 | Fast row-replicated RGBA + `array("H")` height-buffer rasterizer (`z_max` early cull, `bytearray` scalar writes) |
 | `emb_cli` | `src/embroidery/cli.py` | 141 | <=40 | <=100 | Headless CLI (SVG/PNG auto-detect, `--dst`, `--colors`, `--max-dim`, `--drop-bg`, `--plan`) |
-| `MAP` | `MAP.md` | 33/80 | - | - | Updated with all 10 `U` nodes, exact `loc`, and reciprocal `nb:` links |
+| `studio_canvas` | `src/studio/canvas_view.py` | 122 | <=40 | <=100 | Before/After curtain, crop box, 1:1 zoom and 10 mm ruler |
+| `studio_app` | `src/studio/app.py` | 164 | <=40 | <=100 | Tkinter studio, per-region editing, transparent/fabric PNG and Tajima DST export |
+| `studio_layer` | `src/studio/layer_panel.py` | 64 | <=40 | <=100 | Per-region stitch type, angle and spacing editor |
+| `MAP` | `MAP.md` | 37/80 | - | - | Updated with all production nodes, exact `loc`, and import links |
 
-Total production code: `2,009` lines across 10 files (0 external deps, 0 `detprof` imports in `src/`, every file `<=250` LOC, every function `<=40` LOC, every line `<=100` cols).
+Total production code: `2,401` lines across 14 files (0 external deps, 0 `detprof` imports in `src/`, every file `<=250` LOC, every function `<=40` LOC, every line `<=100` cols).
 
 ## DIFFS
 
@@ -52,9 +55,21 @@ Wave commits (each opened with `python -m detprof brief`, verified with `run` + 
    - `cli.py`: `.png` suffix & magic-byte auto-detect, `--dst`, `--dst-label`, `--no-min-stops`, `--colors`, `--max-dim`, `--drop-bg`, `--color-tol`, `--mm-per-px`, input validation, DST summary line.
    - `renderer.py`: compacted `_draw_stitch` from `42` to `<=40` lines (zero functions `>40` lines repo-wide in `src/embroidery/`).
 
+9. `59a5259` — `v3.3 : волна 8 SVG transforms and curved satin` — nested transforms and `A/a` arcs; short stitches on tight satin bends; Illuminati regression retained 69 regions.
+10. `327bfc9` — `v3.3 : волна 9 thread materials and textures` — added four thread materials and four textures to `RenderConfig`/`StitchConfig`; all 16 combinations checked. Visual sheet: `artifacts/13_materials_matrix.png`.
+11. `3a72997` — `v3.3 : волна 10 tkinter comparison canvas` — pure-stdlib canvas with draggable Before/After curtain, Region/Crop Box, 1:1 scale and millimeter ruler.
+12. `d439706` — `v3.3 : волна 11 embroidery studio and exports` — Simple/Pro toggle, materials/textures, per-region stitch type/angle/spacing, transparent/fabric PNG and Tajima DST actions.
+
 Sibling relay folders untouched: `docs/relay/Amamake-Legion/` unchanged.
 
 ## BENCH
+
+### Waves 8–11 checks
+- SVG transforms (`translate`, `scale`, `rotate` about origin/center, `matrix`, nested groups) and `A/a` elliptical arcs: `PASS`; hidden definitions and display-none groups skipped.
+- Tight U-bend satin: `147` curved-satin stitches, with short inner-radius spans starting at `8.0 px`; Illuminati remains `69` regions and `29,993` stitches.
+- Material/texture matrix: all `4 x 4 = 16` shader configuration pairs rendered; `13_materials_matrix.png` is the visual comparison sheet.
+- Disk output: transparent PNG, fabric-background PNG, and Tajima DST exported; PNG rereads and `inspect_dst` EOF/record-size checks: `PASS`.
+- Desktop launch attempt `python -m src.studio.app`: blocked by environment (`ModuleNotFoundError: tkinter`, Python 3.11.2); no Xvfb/X server available. Tkinter window cannot be visually launched or captured in this sandbox. Studio modules compile and satisfy line/function/column limits.
 
 ### End-to-end CLI — SVG -> PNG + DST + JSON (`--quality fine --padding 2`)
 ```
@@ -106,6 +121,11 @@ Stitches: 2752 (tatami=2388, satin=0, underlay=364) | 3.49 m | 0.61s total
 ## NEXT_PROMPT
 
 ```text
+Волны 8–11 завершены и закоммичены. Графический запуск студии не проверен из-за отсутствия tkinter в окружении; перед выпуском проверьте на системе с Tk.
+```
+
+
+```text
 Продолжить работу в ветке arena/960d24b8-detprof-relay-sandbox (сессия docs/relay/Moclinamaud-Hurricane/, DetProf v3.3, stdlib only, <=2 файлов/волна, brief -> run -> relay check -> commit).
 Все цели волн 1–7.2 выполнены (SVG + PNG с квантованием, 3D-рендер 2397x2036 за 8.66с, Tajima DST с проверкой обратного чтения).
 Опциональные улучшения для волны 8:
@@ -128,5 +148,6 @@ Stitches: 2752 (tatami=2388, satin=0, underlay=364) | 3.49 m | 0.61s total
 - [ATTACH: artifacts/10_dst_verify.png]
 - [ATTACH: artifacts/11_png_input_roundtrip.png]
 - [ATTACH: artifacts/12_png_badge_dropbg.png]
+- [ATTACH: artifacts/13_materials_matrix.png]
 - [ATTACH: artifacts/illuminati.dst]
 - [ATTACH: artifacts/stitch_plan.json]
