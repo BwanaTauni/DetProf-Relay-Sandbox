@@ -7,6 +7,7 @@ from pathlib import Path
 
 from src.embroidery.dst_io import export_dst, inspect_dst
 from src.embroidery.png_io import read_png_rgba
+from src.web.api import _edited_region
 from src.embroidery.planner import plan_embroidery_png
 from src.embroidery.regions import rasterize_document
 from src.embroidery.svg_io import load_svg
@@ -48,9 +49,14 @@ class CoreRegression(unittest.TestCase):
             self.assertTrue(report["eof"])
             self.assertGreater(report["counts"]["stitch"], 0)
 
+    def test_empty_browser_contour_keeps_original_region(self):
+        region = self.plan.regions[0]
+        result = _edited_region(region, {"thumbnail": []}, self.width, self.height)
+        self.assertIs(result, region)
+
     def test_evenodd_holes_and_dark_layer_order(self):
         svg = '''<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100">
-        <rect width="100" height="100" fill="#fff"/>
+        <path fill="#fff" d="M0 0H100V100H0Z"/>
         <path fill="#35a050" d="M10 10H90V90H10Z M30 30H70V70H30Z"/>
         <path d="M15 50H85" fill="none" stroke="#000000" stroke-width="2"/>
         </svg>'''
