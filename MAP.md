@@ -1,4 +1,4 @@
-# MAP v3 | project=DetProf-stand | entry=- | loc=23/80
+# MAP v3 | project=DetProf-stand | entry=- | loc=25/80
 # legend: U=node E=edge A=asset | col2: *=под пломбой -=живой | col5: -> = без договорных стыков (техзона) | bud:- = бюджета нет
 U config detprof/config.py - 101 -> raid:off bud:- entry:no nb:seals,cli
 U relay detprof/relay.py - 185 -> raid:off bud:- entry:no nb:config,seals
@@ -21,3 +21,5 @@ U build detprof/build.py - 248 -> raid:off bud:- entry:no nb:bench,config,fixtur
 U brief detprof/brief.py - 99 -> raid:off bud:- entry:no nb:config,seals,wavelock
 U wavelock detprof/wavelock.py - 220 -> raid:off bud:- entry:no nb:config,seals
 U gate_util detprof/gate_util.py - 153 -> raid:off bud:- entry:no nb:config,probe,heatmap,fixtures
+U emb_svg_io src/embroidery/svg_io.py - 228 -> raid:off bud:- entry:no nb:-
+U emb_png_io src/embroidery/png_io.py - 179 -> raid:off bud:- entry:no nb:-
