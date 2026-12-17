@@ -1,7 +1,6 @@
 """High-level embroidery digitization pipeline (SVG & quantized PNG), stats, and JSON export."""
 from __future__ import annotations
-import json
-import math
+import json, math
 from array import array
 from dataclasses import asdict, dataclass, replace
 from pathlib import Path
@@ -9,10 +8,9 @@ from src.embroidery.png_io import read_png_rgba, resize_nn
 from src.embroidery.regions import Region, extract_regions, extract_regions_from_maps
 from src.embroidery.satin import (KIND_SATIN, KIND_TATAMI, KIND_UNDERLAY, Stitch,
                                   generate_curved_satin, generate_straight_satin)
-from src.embroidery.svg_io import RGB, load_svg
+from src.embroidery.svg_io import RGB, load_svg; from src.embroidery.motifs import MOTIFS
 from src.embroidery.tatami import (generate_bean_outline, generate_motif_tatami,
                                     generate_satin_dot, generate_tatami, generate_underlay)
-from src.embroidery.motifs import MOTIFS
 @dataclass(frozen=True)
 class StitchConfig:
     """Digitization parameters in SVG/working pixel units (1 px ~= 0.145 mm)."""
@@ -28,8 +26,7 @@ class StitchPlan:
     """Complete resolution-independent embroidery stitch plan."""
     width: int; height: int; palette: tuple[RGB, ...]; color_map: array
     regions: tuple[Region, ...]; stitches: tuple[Stitch, ...]; stats: dict[str, object]
-def _lum(rgb: RGB) -> float:
-    return 0.299 * rgb[0] + 0.587 * rgb[1] + 0.114 * rgb[2]
+def _lum(rgb: RGB) -> float: return 0.299 * rgb[0] + 0.587 * rgb[1] + 0.114 * rgb[2]
 def _sewing_order(regions: list[Region]) -> list[Region]:
     fill = ("tatami",) + MOTIFS
     return sorted(regions, key=lambda r: (
@@ -95,7 +92,10 @@ def _build_plan(gw: int, gh: int, palette: tuple[RGB, ...], cmap: array,
     if conf.motif != "none" and conf.motif not in valid: raise ValueError(conf.motif)
     if conf.motif != "none": regions = [replace(r, mode=conf.motif) for r in regions]
     ordered = _sewing_order(regions)
-    stitches = [s for reg in ordered for s in _digitize_region(reg, conf)]
+    factor = {"silky": 0.78, "plush": 1.65, "heavy": 2.35,
+              "macro_relief": 1.45}.get(conf.texture, 1.0)
+    stitches = [Stitch(*s[:6], s.width*factor, s.region_id) for reg in ordered
+                for s in _digitize_region(reg, conf)]
     return StitchPlan(gw, gh, palette, cmap, tuple(ordered), tuple(stitches),
                       _compute_stats(ordered, stitches, palette, conf))
 def machine_stitches(plan: StitchPlan, mm_per_px: float = 0.145) -> tuple[Stitch, ...]:
