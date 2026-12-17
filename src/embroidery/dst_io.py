@@ -171,7 +171,7 @@ def export_dst(plan: StitchPlan, path: str | Path, mm_per_px: float = 0.145,
             "width_mm": tech["width_mm"], "height_mm": tech["height_mm"],
             "thread_m": tech["thread_m"], "minutes_at_850_spm": tech["minutes_at_850_spm"],
             "tech_summary": tech}
-def inspect_dst(path: str | Path) -> dict[str, object]:
+def inspect_dst(path: str | Path, include_records: bool = False) -> dict[str, object]:
     blob = Path(path).read_bytes()
     if len(blob) < _HEADER_SIZE + 3:
         raise ValueError("DST file too short")
@@ -180,21 +180,24 @@ def inspect_dst(path: str | Path) -> dict[str, object]:
     x = y = min_x = max_x = min_y = max_y = 0
     counts = {"stitch": 0, "jump": 0, "color": 0}
     has_eof = False
+    records: list[dict[str, int | str]] = []
     mv = memoryview(blob)[_HEADER_SIZE:]
     for off in range(0, len(mv) - 2, 3):
         dx, dy, kind = decode_record(mv[off:off + 3])
         if kind == "end":
             has_eof = True
             break
-        counts[kind] += 1
-        x += dx; y += dy
+        counts[kind] += 1; x += dx; y += dy
+        if include_records:
+            records.append({"x": x, "y": y, "kind": kind})
         if kind == "stitch":
-            if x < min_x: min_x = x
-            if x > max_x: max_x = x
-            if y < min_y: min_y = y
-            if y > max_y: max_y = y
-    return {"header": {k: v.strip() for k, v in hdr.items()}, "counts": counts,
-            "bounds_01mm": (min_x, max_x, min_y, max_y), "end_01mm": (x, y), "eof": has_eof}
+            min_x, max_x = min(min_x, x), max(max_x, x)
+            min_y, max_y = min(min_y, y), max(max_y, y)
+    result = {"header": {k: v.strip() for k, v in hdr.items()}, "counts": counts,
+              "bounds_01mm": (min_x, max_x, min_y, max_y), "end_01mm": (x, y), "eof": has_eof}
+    if include_records:
+        result["records"] = records
+    return result
 def _format_points(plan: StitchPlan, mm_per_px: float) -> list[tuple[int, int, int]]:
     pts=[]
     for st in machine_stitches(plan,mm_per_px):
@@ -202,7 +205,6 @@ def _format_points(plan: StitchPlan, mm_per_px: float) -> list[tuple[int, int, i
         x1=round((st.x1-plan.width/2)*mm_per_px*10);y1=round(-(st.y1-plan.height/2)*mm_per_px*10)
         pts.extend(((x0,y0,st.color_id),(x1,y1,st.color_id)))
     return pts
-
 def export_exp(plan: StitchPlan, path: str | Path, mm_per_px: float = 0.145) -> dict[str, object]:
     data=bytearray();x=y=cid=None;records=0
     for px,py,color in _format_points(plan,mm_per_px):
@@ -216,7 +218,6 @@ def export_exp(plan: StitchPlan, path: str | Path, mm_per_px: float = 0.145) -> 
         x,y,cid=px,py,color
     out=Path(path);out.parent.mkdir(parents=True,exist_ok=True);out.write_bytes(data)
     return {"bytes":len(data),"records":records}
-
 def inspect_exp(path: str | Path) -> dict[str, object]:
     b=Path(path).read_bytes()
     if len(b)%2:raise ValueError("EXP truncated coordinate pair")
@@ -229,7 +230,6 @@ def inspect_exp(path: str | Path) -> dict[str, object]:
         dx,dy=(v-256 if v>127 else v for v in b[i:i+2]);x+=dx;y+=dy
         jumps+=int(jump);stitches+=int(not jump);i+=2
     return {"stitches":stitches,"jumps":jumps,"color_changes":colors,"end_xy":(x,y)}
-
 def export_pes(plan: StitchPlan, path: str | Path, mm_per_px: float = 0.145,
                label: str = "EMBROIDERY") -> dict[str, object]:
     """Write PES v1 header, PEC block signature, palette, and stitch stream."""
