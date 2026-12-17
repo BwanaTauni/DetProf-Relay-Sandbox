@@ -1,5 +1,6 @@
 const $ = id => document.getElementById(id);
 const S = {regions: [], spools: [], width: 640, height: 420, selected: null,
+  vertex: null, editContour: false,
   server: false, before: '', after: '', box: null, dragging: false,
   rotating: false, panning: false, zoom: 1, panX: 0, panY: 0, panStart: null,
   viewMode: 'realism', dstPaths: []}; const demoSvg = [
@@ -46,10 +47,10 @@ $('techSummary').textContent='Демо · 3 области';}async function dete
   'Демо · нет сервера'; if(!S.server)await loadDemo(); } function resetCanvas() {
   Object.assign(S, {regions: [], spools: [], selected: null, box: null,
     before: '', after: '', zoom: 1, panX: 0, panY: 0, dragging: false,
-    rotating: false, panning: false, panStart: null, viewMode: 'realism', dstPaths: []});
+    rotating:false,panning:false,panStart:null,viewMode:'realism',dstPaths:[]});
   $('beforeImage').style.visibility=$('afterImage').style.visibility='visible';
   $('curtainLine').style.display='block'; $('realismMode')?.classList.add('active');
-  $('dstMode')?.classList.remove('active');
+  $('dstMode')?.classList.remove('active'); S.editContour=false; S.vertex=null;
   ['beforeImage','afterImage'].forEach(id => { $(id).removeAttribute('src'); });
   $('zoom').value = '1'; $('imageStage').style.transform = 'translate(0px,0px) scale(1)';
   $('beforeImage').style.clipPath='inset(0 50% 0 0)';
@@ -72,23 +73,7 @@ async function loadFile(file) {
     S.spools = [0, 1, 2]; } $('widthMm').value = (S.width * .145).toFixed(1);
   $('heightMm').value = (S.height * .145).toFixed(1);
   drawAreas(); drawSpools(); fitToScreen(); status('Загружен'); await renderNow(); }
-function drawAreas() {
-  const list=$('areaList'); list.replaceChildren(); S.regions.forEach(r=>{
-    const card=document.createElement('article'); card.className='object-card';
-    const thumb=document.createElement('canvas'); thumb.width=120; thumb.height=64;
-    drawObjectThumb(thumb,r.id);
-    const sw=document.createElement('i'); sw.className='swatch'; sw.style.background=r.color;
-    const name=document.createElement('span'); name.textContent=`Объект ${r.id} · ${r.type}`;
-    const label=document.createElement('label');
-    label.textContent=r.enabled?'Вышивать':'Пропустить';
-    const check=document.createElement('input'); check.type='checkbox'; check.checked=r.enabled;
-    check.onchange=()=>toggleArea(r.id); label.prepend(check);
-    card.onclick=e=>{if(e.target!==check){S.selected=r.id;drawAreas();}};
-    card.append(thumb,sw,name,label); list.append(card); }); drawOverlay(); }
-function toggleArea(id) {
-  const r = S.regions.find(x => x.id === id); if (!r) return;
-  r.enabled = !r.enabled; S.selected = id; $('stitchType').value = r.type;
-  $('angleValue').textContent = `${r.angle}°`; drawAreas(); renderNow(); } function drawSpools() {
+function drawSpools() {
   const list = $('spoolOrder'); list.replaceChildren(); S.spools.forEach(i => {
     const r = S.regions.find(x => x.color_id === i) || S.regions[i];
     const li = document.createElement('li'); li.className = 'spool-row';
@@ -136,7 +121,9 @@ function requestData() {
     ctx.strokeStyle = '#7de0b2'; ctx.setLineDash([6, 4]);
     ctx.strokeRect(S.box[0], S.box[1], S.box[2]-S.box[0], S.box[3]-S.box[1]); }
   const r = S.regions.find(x => x.id === S.selected); if (!r) return;
-  const [x0, y0, x1, y1] = r.bbox; ctx.strokeStyle = r.enabled ? '#ffe37d' : '#ff6f78';
+  const [x0, y0, x1, y1] = r.bbox;
+  if (S.editContour) drawNodes(ctx,r);
+  ctx.strokeStyle = r.enabled ? '#ffe37d' : '#ff6f78';
   ctx.setLineDash([7, 4]); ctx.strokeRect(x0, y0, x1-x0, y1-y0); ctx.setLineDash([]);
   const x = (x0+x1)/2, y = (y0+y1)/2, a = r.angle*Math.PI/180;
   ctx.strokeStyle = '#47e4ff'; ctx.lineWidth = 3; ctx.beginPath();
@@ -190,24 +177,7 @@ function downloadBlob(blob, name) {
 function fitToScreen() {
   const f=$('canvasFrame'), ratio=Math.max(.1,Math.min(1,(f.clientWidth-36)/S.width,
     (f.clientHeight-36)/S.height)); S.zoom=ratio; S.panX=S.panY=0; applyView();
-  $('zoom').value=ratio.toFixed(1); } function bindCanvasPointer() {
-  const c=$('overlay'), d=$('angleDial');
-  c.onpointerdown=e=>{const p=canvasPoint(e,c),r=S.regions.find(x=>x.id===S.selected);
-    if(r&&handleHit(p,r)){S.rotating=true;c.setPointerCapture(e.pointerId);return;}
-    if(e.altKey||e.button===1||!$('selectBox').classList.contains('active')){
-      S.panning=true;S.panStart=[e.clientX-S.panX,e.clientY-S.panY];
-      c.setPointerCapture(e.pointerId);return;}
-    const hit=areaAt(p.x,p.y);if(hit){toggleArea(hit.id);return;}
-    S.dragging=true;S.box=[p.x,p.y,p.x,p.y];c.setPointerCapture(e.pointerId);};
-  c.onpointermove=e=>{if(S.panning){S.panX=e.clientX-S.panStart[0];
-    S.panY=e.clientY-S.panStart[1];applyView();return;}
-    const p=canvasPoint(e,c);if(S.dragging){S.box[2]=p.x;S.box[3]=p.y;drawOverlay();}
-    else if(S.rotating){angleFromPoint(p.x,p.y);drawDial();}};
-  c.onpointerup=()=>{const changed=S.dragging||S.rotating;S.dragging=false;S.rotating=false;
-    S.panning=false;if(changed)renderNow();}; d.onpointerdown=e=>{if(!dialHit(e))return;
-    S.rotating=true;d.setPointerCapture(e.pointerId);angleFromEvent(e,d);};
-  d.onpointermove=e=>{if(S.rotating)angleFromEvent(e,d);};
-  d.onpointerup=()=>{if(S.rotating){S.rotating=false;renderNow();}}; } function bind() {
+  $('zoom').value=ratio.toFixed(1); } function bind() {
   $('realismMode').onclick=()=>setViewMode('realism');
   $('dstMode').onclick=()=>setViewMode('dst').catch(e=>status(e.message));
   $('threadWidth').oninput=e=>$('threadWidthValue').textContent=`${e.target.value} мм`;
@@ -235,8 +205,8 @@ function fitToScreen() {
     S.zoom=Math.max(.1,Math.min(8,old*(e.deltaY<0?1.1:.9)));
     S.panX=cx-(cx-S.panX)*S.zoom/old; S.panY=cy-(cy-S.panY)*S.zoom/old;
     $('zoom').value=(Math.round(S.zoom*10)/10).toFixed(1); applyView(); };
-  $('allAreas').onclick = () => {
-    S.regions.forEach(r => r.enabled = true); drawAreas(); renderNow(); };
+  $('allAreas').onclick=()=>{S.editContour=!S.editContour;drawOverlay();
+    $('allAreas').classList.toggle('active',S.editContour);};
   $('spoolUp').onclick = () => moveSpool(-1); $('spoolDown').onclick = () => moveSpool(1);
   $('renderNow').onclick = () => renderNow().catch(e => alert(e.message));
   $('widthMm').oninput=$('heightMm').oninput=()=>{S.box=null;drawOverlay();};
@@ -248,3 +218,4 @@ function fitToScreen() {
   $('pullComp').oninput = e => $('pullValue').textContent = `${e.target.value} мм`;
   bindCanvasPointer(); document.querySelectorAll('[data-export]').forEach(b => b.onclick = () =>
     exportFile(b.dataset.export).catch(e => alert(e.message))); } bind(); detectServer();
+
