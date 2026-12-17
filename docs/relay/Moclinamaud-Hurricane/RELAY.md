@@ -8,7 +8,7 @@
 - date_utc: `2026-12-17`
 - python: `3.11.2` (stdlib only, I-1 compliant)
 - seal_id: `C282E1C8 - Sujarento - Kikimora` (untouched; `SEALS.json` unchanged)
-- waves_completed: `16 waves across waves 1..16`; continuation batches waves 8–11, 12–13, and 14–16 completed
+- waves_completed: `18 waves across waves 1..18`; continuation batches waves 8–11, 12–13, 14–16, 17 and 18 completed
 - push_authorized: `true` (`Одобряю push`)
 - seals_approved: `false` (no `seal --approve` invoked)
 - input_svg: `/tmp/arena-coding-uploads/Illuminati-Logo.txt` (`762x647`, 69 `<path>`, `M=69 C=1050 Z=69`, 37 raw hex fills -> 2 clustered thread colors)
@@ -24,18 +24,18 @@
 | `emb_regions` | `src/embroidery/regions.py` | 245 | <=40 | <=100 | Scanline rasterizer, 4-CC, 3-4 Chamfer DT, C-shape `tatami 0°`, `-26°` highlight, `extract_regions_from_maps` |
 | `emb_satin` | `src/embroidery/satin.py` | 250 | <=40 | <=100 | Straight/curved satin with short stitches on inner bends |
 | `emb_tatami` | `src/embroidery/tatami.py` | 160 | <=40 | <=100 | Rotated-frame tatami, motif wrappers and sparse underlay |
-| `emb_motifs` | `src/embroidery/motifs.py` | 160 | <=40 | <=100 | Five motif fills, triple-bean outline, satin dots |
+| `emb_motifs` | `src/embroidery/motifs.py` | 164 | <=40 | <=100 | Dense tatami bed with raised motif penetrations, bean outline and satin dots |
 | `emb_planner` | `src/embroidery/planner.py` | 250 | <=40 | <=100 | SVG/PNG planner, motif routing, quantization, machine micro-filter and satin Auto-Split |
-| `emb_dst_io` | `src/embroidery/dst_io.py` | 233 | <=40 | <=100 | Tajima `.DST`, three-jump trims, tie-in/out, near running stitches, tech summary |
+| `emb_dst_io` | `src/embroidery/dst_io.py` | 250 | <=40 | <=100 | Tajima DST, Brother PES/PEC structure, Melco EXP and reverse reader |
 | `emb_shader` | `src/embroidery/shader.py` | 178 | <=40 | <=100 | `RenderConfig`, motif modes, thread materials, textures, LUT lighting and twist phase |
 | `emb_renderer` | `src/embroidery/renderer.py` | 242 | <=40 | <=100 | Fast row-replicated RGBA + `array("H")` height-buffer rasterizer (`z_max` early cull, `bytearray` scalar writes) |
-| `emb_cli` | `src/embroidery/cli.py` | 167 | <=40 | <=100 | SVG/PNG CLI, Tajima `.DST`, printed operator metrics and `--tech-sheet` TXT |
+| `emb_cli` | `src/embroidery/cli.py` | 189 | <=40 | <=100 | SVG/PNG CLI, DST/PES/EXP export, metrics and `--tech-sheet` TXT |
 | `studio_canvas` | `src/studio/canvas_view.py` | 172 | <=40 | <=100 | Before/After curtain, region click selection, contour/angle overlay, crop box and ruler |
-| `studio_app` | `src/studio/app.py` | 174 | <=40 | <=100 | Tk studio with per-region editing, PNG/DST export and operator metrics in status |
+| `studio_app` | `src/studio/app.py` | 228 | <=40 | <=100 | Tk studio with thread-order controls, PNG/DST/PES/EXP exports and operator metrics |
 | `studio_layer` | `src/studio/layer_panel.py` | 99 | <=40 | <=100 | Motif modes and per-region stitch type, angle and spacing editor |
 | `MAP` | `MAP.md` | 37/80 | - | - | Updated with all production nodes, exact `loc`, and import links |
 
-Total production code: `2,756` lines across 15 files (0 external deps, 0 `detprof` imports in `src/`, every file `<=250` LOC, every function `<=40` LOC, every line `<=100` cols).
+Total production code: `2,853` lines across 15 files (0 external deps, 0 `detprof` imports in `src/`, every file `<=250` LOC, every function `<=40` LOC, every line `<=100` cols). `launch_studio.bat` is 11 lines.
 
 ## DIFFS
 
@@ -66,6 +66,10 @@ Wave commits (each opened with `python -m detprof brief`, verified with `run` + 
 15. `531cbf0` — `v3.3 : волна 14 embroidery motif generators` — five tatami fills, bean outline and satin dot.
 16. `9fa5ab1` — `v3.3 : волна 15 motif planning and shader support` — motif routing through preview/render and DST.
 17. `62d517e` — `v3.3 : волна 16 click-to-select motif layers` — canvas selection/overlay and layer motif controls.
+18. `423a191` — `v3.3: wave 17 dense motif bed and PES EXP writers` — tatami bed, motif relief and binary exporters.
+19. `0216ecd` — `v3.3: wave 17 CLI PES and EXP options` — optional CLI paths for PES/EXP.
+20. `2a5c60a` — `v3.3: wave 18 studio thread order and Windows launcher` — spool ordering, machine export buttons and BAT launcher.
+21. `1d35985` — `v3.3: wave 17 deepen raised motif relief` — broadened motif penetration relief for the comparison render.
 
 Sibling relay folders untouched: `docs/relay/Amamake-Legion/` unchanged.
 
@@ -128,11 +132,12 @@ Stitches: 2752 (tatami=2388, satin=0, underlay=364) | 3.49 m | 0.61s total
 - DST `minimize_stops=False` (`18` stops) vs `True` (`2` stops): `PASS`
 - Empty transparent PNG & empty DST (`515 B`, `eof=True`): `PASS`
 - CLI `--help` + 6 negative flag tests (`--colors 0/65`, `--max-dim 0`, `--mm-per-px -1`, `--scale -1`, `--bg bogus`): `PASS`
-- `detprof run` after wave 16: G1 has 0 violations (14 existing advisories), G2 has 0 violations (1 advisory); baseline status YELLOW.
-- `detprof relay check` after waves 14–16: GREEN; no foreign relay files touched.
-- Seven motif modes: render buffer, machine-safe stitches and DST export/inspect through EOF `PASS`.
-- Tk-stub studio interaction: click hit selects matching layer; contour and stitch-angle vector draw; motif apply rebuilds preview `PASS`.
-- Canvas GUI itself not launched: environment lacks `tkinter`; interaction was validated with stubs.
+- `detprof run` after wave 18: G1 0 violations (14 existing advisories), G2 0 violations (1 advisory); baseline YELLOW.
+- `detprof relay check` after waves 17–18: GREEN.
+- Four dense motifs and CLI PES/EXP options exercised; EXP reader decodes signed deltas, jumps and stops.
+- PES validation was structural only (`#PES0001` and embedded PEC signature); no Brother machine/software interoperability test was available.
+- Python compilation and repository LOC/function/column constraints `PASS`.
+- GUI itself not launched: environment lacks `tkinter`; Windows BAT and spool-order interaction remain untested on target OS.
 
 ## NEXT_PROMPT
 
