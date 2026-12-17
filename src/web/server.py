@@ -54,7 +54,11 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header("Access-Control-Allow-Origin", "*")
         self.send_header("Access-Control-Allow-Headers", "Content-Type")
         self.send_header("Access-Control-Allow-Methods", "GET,POST,OPTIONS")
-        self.end_headers(); self.wfile.write(data)
+        self.end_headers()
+        try: self.wfile.write(data)
+        except (ConnectionAbortedError, BrokenPipeError): pass
+        except OSError as exc:
+            if getattr(exc, "winerror", None) != 10053: raise
 
     def _json(self, status: int, value: object) -> None:
         data = json.dumps(value, ensure_ascii=False).encode("utf-8")
@@ -84,6 +88,7 @@ class Handler(BaseHTTPRequestHandler):
                       "/api/export": lambda: export(_STATE, payload)}.get(route)
             if result is None: self._json(404, {"error": "unknown API route"})
             else: self._json(200, result())
+        except (ConnectionAbortedError, BrokenPipeError): return
         except (ValueError, UnicodeError, json.JSONDecodeError) as exc:
             self._json(400, {"error": str(exc)})
         except Exception as exc:

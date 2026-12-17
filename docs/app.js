@@ -9,12 +9,9 @@ const S = {regions: [], spools: [], width: 640, height: 420, selected: null,
   '<path fill="#f0bd58" d="M230 244a38 38 0 1 0 76 0 38 38 0 1 0-76 0"/>',
   '<path fill="#e7edf5" d="M360 250h90v28h-90z"/></svg>'
 ].join(''); const demoRegions = [
-  {id: 1, color: '#38b58b', type: 'tatami', angle: -45,
-    bbox: [90, 80, 550, 350], area: 3, enabled: true},
-  {id: 2, color: '#f0bd58', type: 'satin_straight', angle: 0,
-    bbox: [230, 206, 306, 282], area: 1, enabled: true},
-  {id: 3, color: '#e7edf5', type: 'satin_straight', angle: 0,
-    bbox: [360, 250, 450, 278], area: 2, enabled: true}
+  {id:1,color:'#38b58b',type:'tatami',angle:-45,bbox:[90,80,550,350],area:3,enabled:true},
+  {id:2,color:'#f0bd58',type:'satin_straight',angle:0,bbox:[230,206,306,282],area:1,enabled:true},
+  {id:3,color:'#e7edf5',type:'satin_straight',angle:0,bbox:[360,250,450,278],area:2,enabled:true}
 ]; const $url = text => 'data:image/svg+xml;base64,' +
   btoa(unescape(encodeURIComponent(text))); const status = t => $('statusText').textContent=t;
 async function post(path, body) {
@@ -38,11 +35,11 @@ function setImages(before, after, width, height) {
   $('dimensionText').textContent = `${width} × ${height} px`; drawOverlay(); }
 async function loadDemo() {
   S.regions = demoRegions.map(r => ({...r})); S.spools = [0, 1, 2];
-  setImages($url(demoSvg),$url(demoSvg),640,420);$('projectName').textContent='Dragon · демо';
+  setImages($url(demoSvg),$url(demoSvg),640,420);fitToScreen();
+  $('projectName').textContent='Dragon · демо';
   $('widthMm').value = '92.8'; $('heightMm').value = '60.9'; drawAreas(); drawSpools();
 $('techSummary').textContent='Демо · 3 области';}async function detectServer(){
-  try { S.server = (await (await fetch('/api/health')).json()).ok; }
-  catch (_) { S.server = false; }
+  try { S.server = (await (await fetch('/api/health')).json()).ok; } catch (_) { S.server = false; }
   $('connection').textContent = S.server ? 'Локальный сервер · подключён' :
   'Автономное демо · данные локально'; if(!S.server)await loadDemo(); }
 function resetCanvas() {
@@ -70,10 +67,9 @@ async function loadFile(file) {
     const url = file.type === 'image/png' ? URL.createObjectURL(file) : $url(await file.text());
     const [w, h] = await imageSize(url); setImages(url, url, w, h);
     S.regions = demoRegions.map((r, i) => ({...r, id: i+1, bbox: [0, 0, w, h]}));
-    S.spools = [0, 1, 2]; }
-  $('widthMm').value = (S.width * .145).toFixed(1);
+    S.spools = [0, 1, 2]; } $('widthMm').value = (S.width * .145).toFixed(1);
   $('heightMm').value = (S.height * .145).toFixed(1);
-  drawAreas(); drawSpools(); status('Макет загружен'); await renderNow(); }
+  drawAreas(); drawSpools(); fitToScreen(); status('Загружен'); await renderNow(); }
 function drawAreas() {
   const list=$('areaList'); list.replaceChildren(); S.regions.forEach(r=>{
     const card=document.createElement('article'); card.className='object-card';
@@ -106,22 +102,16 @@ function moveSpool(step) {
   [S.spools[at], S.spools[to]] = [S.spools[to], S.spools[at]]; drawSpools();
   document.querySelector(`.spool-row[data-index="${i}"]`)?.classList.add('selected'); }
 function requestData() {
-  return {regions: Object.fromEntries(S.regions.map(r => [String(r.id),
-    {enabled: r.enabled, type: r.type, angle: r.angle}])),
-    width_mm: Number($('widthMm').value), height_mm: Number($('heightMm').value),
-    material: $('material').value, texture: $('texture').value,
-    density: Number($('density').value), pull_comp: Number($('pullComp').value),
-    thread_width_mm: Number($('threadWidth').value), spool_order: S.spools}; }
-function demoPreview() {
-  const count = S.regions.filter(r => r.enabled).length;
-  const color = $('material').value === 'metallic' ? '#edc66f' : '#7de0b2';
-  return ['<svg xmlns="http://www.w3.org/2000/svg" width="', S.width,
-    '" height="', S.height, '"><rect width="100%" height="100%" fill="#202630"/>',
-    '<path d="M12 14h85" stroke="', color, '" stroke-width="6" stroke-dasharray="3 2"/>',
-    '<text x="18" y="45" fill="', color, '" font-size="18">Демо · ',
-    $('material').value, ' · ', $('texture').value, '</text><text x="18" y="72"',
-    ' fill="#e7edf5" font-size="13">Включено областей: ', count,
-    '</text></svg>'].join(''); } async function setViewMode(mode) {
+  return {regions:Object.fromEntries(S.regions.map(r=>[String(r.id),r])),
+    width_mm:Number($('widthMm').value),height_mm:Number($('heightMm').value),
+    material:$('material').value,texture:$('texture').value,
+    density:Number($('density').value),pull_comp:Number($('pullComp').value),
+    thread_width_mm:Number($('threadWidth').value),spool_order:S.spools}; } function demoPreview() {
+  const color=$('material').value==='metallic'?'#edc66f':'#7de0b2';
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${S.width}" height="${S.height}">
+  <rect width="100%" height="100%" fill="#202630"/><path d="M12 14h85" stroke="${color}"/>
+  <text x="18" y="45" fill="${color}">${$('material').value} · ${$('texture').value}</text></svg>`;
+} async function setViewMode(mode) {
   S.viewMode=mode; $('realismMode').classList.toggle('active',mode==='realism');
   $('dstMode').classList.toggle('active',mode==='dst');
   ['beforeImage','afterImage'].forEach(id=>$(id).style.visibility=mode==='dst'?'hidden':'visible');
@@ -130,7 +120,7 @@ function demoPreview() {
     S.dstPaths=data.events||data.stitches||[];
     status(`DST · ${S.dstPaths.length} · J${data.jumps} · T${data.trims}`); }
   drawOverlay(); } async function renderNow() {
-  if (!S.regions.length) return; status('Пересчитываю…'); if (S.server) {
+  if (!S.regions.length) return; status('Идёт расчёт стежков...'); if (S.server) {
     const result = await post('/api/render', requestData()); S.after = result.preview;
     $('techSummary').textContent = `${result.tech.width_mm} × ${result.tech.height_mm} мм · ` +
       `${result.tech.stitches} стежков · ${result.tech.thread_m} м`; } else {
@@ -152,8 +142,12 @@ function demoPreview() {
   ctx.lineTo(x+Math.cos(a)*34, y+Math.sin(a)*34); ctx.stroke();
   ctx.beginPath(); ctx.arc(x+Math.cos(a)*34, y+Math.sin(a)*34, 7, 0, Math.PI*2);
   ctx.fillStyle = '#47e4ff'; ctx.fill(); } function areaAt(x, y) {
-  return S.regions.filter(r => x>=r.bbox[0] && x<=r.bbox[2] && y>=r.bbox[1] && y<=r.bbox[3])
-    .sort((a,b) => a.area-b.area)[0]; } function setAngle(degrees) {
+  const inside=p=>p.reduce((v,a,i)=>{const b=p[(i+1)%p.length];
+    return v+Number((a[1]>y)!==(b[1]>y)&&x<(b[0]-a[0])*(y-a[1])/(b[1]-a[1])+a[0]);},0)%2;
+  const hit=r=>r.thumbnail?.length ? r.thumbnail.reduce((n,p)=>n+inside(p),0)%2===1 :
+    x>=r.bbox[0]&&x<=r.bbox[2]&&y>=r.bbox[1]&&y<=r.bbox[3];
+  return S.regions.filter(hit).sort((a,b)=>a.area-b.area||b.id-a.id)[0]; }
+function setAngle(degrees) {
   const r = S.regions.find(x => x.id === S.selected); if (!r) return;
   r.angle = Math.round(degrees); $('angleValue').textContent = `${r.angle}°`;
   drawOverlay(); drawDial(); } function handleHit(p, r) {
@@ -185,35 +179,34 @@ function downloadBlob(blob, name) {
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
   a.download = name; a.click(); } async function exportFile(format) {
   if (!S.server && !['PNG','TXT'].includes(format)) {
-    alert('Включите сервер для машинных файлов.'); return; }
-  if (S.server) {
+    alert('Нужен сервер для экспорта.'); return; } if (S.server) {
     const data = await post('/api/export', {...requestData(), format});
     const bytes = Uint8Array.from(atob(data.data), c => c.charCodeAt(0));
     downloadBlob(new Blob([bytes]), data.filename); return; }
   if (format === 'PNG') return demoPng();
   downloadBlob(new Blob([`ДЕМО · ${$('techSummary').textContent}\n`]), 'tech-sheet.txt'); }
-function bindCanvasPointer() {
-  $('overlay').onpointerdown = e => {
-    const c = $('overlay'); if (e.altKey || e.button === 1) {
-      S.panning=true; S.panStart=[e.clientX-S.panX,e.clientY-S.panY];
-      c.setPointerCapture(e.pointerId); return; }
-    const p = canvasPoint(e, c); const r = S.regions.find(x => x.id === S.selected);
-    if (r && handleHit(p, r)) { S.rotating = true; c.setPointerCapture(e.pointerId); return; }
-    const hit = areaAt(p.x, p.y); if (hit) toggleArea(hit.id);
-    else { S.dragging = true; S.box = [p.x,p.y,p.x,p.y]; c.setPointerCapture(e.pointerId); }
-  }; $('overlay').onpointermove = e => {
-    if (S.panning) { S.panX=e.clientX-S.panStart[0]; S.panY=e.clientY-S.panStart[1];
-      applyView(); return; }
-    const p = canvasPoint(e, $('overlay'));
-    if (S.dragging) { S.box[2]=p.x; S.box[3]=p.y; drawOverlay(); }
-    else if (S.rotating) { angleFromPoint(p.x, p.y); drawDial(); }
-  }; $('overlay').onpointerup = () => { const changed=S.dragging||S.rotating;
-    S.dragging=false; S.rotating=false; S.panning=false; if (changed) renderNow(); };
-  $('angleDial').onpointerdown = e => { if (dialHit(e)) { S.rotating=true;
-    e.currentTarget.setPointerCapture(e.pointerId); angleFromEvent(e,e.currentTarget); } };
-  $('angleDial').onpointermove = e => { if (S.rotating) angleFromEvent(e,e.currentTarget); };
-  $('angleDial').onpointerup = () => { if (S.rotating) { S.rotating=false; renderNow(); } }; }
-function bind() {
+function fitToScreen() {
+  const f=$('canvasFrame'), ratio=Math.max(.1,Math.min(1,(f.clientWidth-36)/S.width,
+    (f.clientHeight-36)/S.height)); S.zoom=ratio; S.panX=S.panY=0; applyView();
+  $('zoom').value=ratio.toFixed(1); } function bindCanvasPointer() {
+  const c=$('overlay'), d=$('angleDial');
+  c.onpointerdown=e=>{const p=canvasPoint(e,c),r=S.regions.find(x=>x.id===S.selected);
+    if(r&&handleHit(p,r)){S.rotating=true;c.setPointerCapture(e.pointerId);return;}
+    const hit=areaAt(p.x,p.y);if(hit){toggleArea(hit.id);return;}
+    if(e.altKey||e.button===1||!$('selectBox').classList.contains('active')){
+      S.panning=true;S.panStart=[e.clientX-S.panX,e.clientY-S.panY];}
+    else{S.dragging=true;S.box=[p.x,p.y,p.x,p.y];} c.setPointerCapture(e.pointerId);};
+  c.onpointermove=e=>{if(S.panning){S.panX=e.clientX-S.panStart[0];
+    S.panY=e.clientY-S.panStart[1];applyView();return;}
+    const p=canvasPoint(e,c);if(S.dragging){S.box[2]=p.x;S.box[3]=p.y;drawOverlay();}
+    else if(S.rotating){angleFromPoint(p.x,p.y);drawDial();}};
+  c.onpointerup=()=>{const changed=S.dragging||S.rotating;S.dragging=false;S.rotating=false;
+    S.panning=false;if(changed)renderNow();};
+  d.onpointerdown=e=>{if(!dialHit(e))return;
+    S.rotating=true;d.setPointerCapture(e.pointerId);angleFromEvent(e,d);};
+  d.onpointermove=e=>{if(S.rotating)angleFromEvent(e,d);};
+  d.onpointerup=()=>{if(S.rotating){S.rotating=false;renderNow();}};
+} function bind() {
   $('realismMode').onclick=()=>setViewMode('realism');
   $('dstMode').onclick=()=>setViewMode('dst').catch(e=>status(e.message));
   $('threadWidth').oninput=e=>$('threadWidthValue').textContent=`${e.target.value} мм`;
@@ -230,15 +223,21 @@ function bind() {
   $('curtain').oninput = e => { $('afterImage').style.clipPath = `inset(0 0 0 ${e.target.value}%)`;
     $('curtainLine').style.left = `${e.target.value}%`; };
   $('zoom').onchange = e => { S.zoom=Number(e.target.value); applyView(); };
-  $('fitView').onclick = () => {
-    S.zoom=Math.min(1, ($('canvasFrame').clientWidth-36)/S.width,
-      ($('canvasFrame').clientHeight-36)/S.height); S.panX=0; S.panY=0; applyView(); };
-  $('canvasFrame').onwheel = e => { e.preventDefault();
-    S.zoom=Math.max(.25,Math.min(2.5,S.zoom*(e.deltaY<0?1.1:.9)));
-    $('zoom').value=String(S.zoom); applyView(); }; $('allAreas').onclick = () => {
+  $('zoom').replaceChildren(...Array.from({length:80},(_,i)=>
+    new Option(`${(i+1)*10}%`,((i+1)/10).toFixed(1))));
+  $('fitView').textContent='Вписать в окно'; $('fitView').onclick = fitToScreen;
+  $('selectBox').onclick=()=>{const b=$('selectBox'),active=b.classList.toggle('active');
+    b.textContent=active?'▧ Рамка области':'✥ Панорамирование';};
+  $('canvasFrame').onwheel=e=>{e.preventDefault();const f=$('canvasFrame').getBoundingClientRect();
+    const cx=e.clientX-f.left-f.width/2,cy=e.clientY-f.top-f.height/2,old=S.zoom;
+    S.zoom=Math.max(.1,Math.min(8,old*(e.deltaY<0?1.1:.9)));
+    S.panX=cx-(cx-S.panX)*S.zoom/old; S.panY=cy-(cy-S.panY)*S.zoom/old;
+    $('zoom').value=(Math.round(S.zoom*10)/10).toFixed(1); applyView(); };
+  $('allAreas').onclick = () => {
     S.regions.forEach(r => r.enabled = true); drawAreas(); renderNow(); };
   $('spoolUp').onclick = () => moveSpool(-1); $('spoolDown').onclick = () => moveSpool(1);
   $('renderNow').onclick = () => renderNow().catch(e => alert(e.message));
+  $('widthMm').oninput=$('heightMm').oninput=()=>{S.box=null;drawOverlay();};
   ['widthMm','heightMm','material','texture','density','pullComp'].forEach(id =>
     $(id).onchange = () => renderNow().catch(e => status(e.message)));
   $('stitchType').onchange = () => { const r = S.regions.find(x => x.id === S.selected);
@@ -246,5 +245,4 @@ function bind() {
   $('density').oninput = e => $('densityValue').textContent = `${e.target.value} px`;
   $('pullComp').oninput = e => $('pullValue').textContent = `${e.target.value} мм`;
   bindCanvasPointer(); document.querySelectorAll('[data-export]').forEach(b => b.onclick = () =>
-    exportFile(b.dataset.export).catch(e => alert(e.message))); }
-bind(); detectServer();
+    exportFile(b.dataset.export).catch(e => alert(e.message))); } bind(); detectServer();
