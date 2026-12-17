@@ -1,4 +1,4 @@
-# MAP v3 | project=DetProf-stand | entry=- | loc=27/80
+# MAP v3 | project=DetProf-stand | entry=- | loc=29/80
 # legend: U=node E=edge A=asset | col2: *=под пломбой -=живой | col5: -> = без договорных стыков (техзона) | bud:- = бюджета нет
 U config detprof/config.py - 101 -> raid:off bud:- entry:no nb:seals,cli
 U relay detprof/relay.py - 185 -> raid:off bud:- entry:no nb:config,seals
@@ -21,7 +21,9 @@ U build detprof/build.py - 248 -> raid:off bud:- entry:no nb:bench,config,fixtur
 U brief detprof/brief.py - 99 -> raid:off bud:- entry:no nb:config,seals,wavelock
 U wavelock detprof/wavelock.py - 220 -> raid:off bud:- entry:no nb:config,seals
 U gate_util detprof/gate_util.py - 153 -> raid:off bud:- entry:no nb:config,probe,heatmap,fixtures
-U emb_svg_io src/embroidery/svg_io.py - 228 -> raid:off bud:- entry:no nb:emb_regions
+U emb_svg_io src/embroidery/svg_io.py - 228 -> raid:off bud:- entry:no nb:emb_regions,emb_planner
 U emb_png_io src/embroidery/png_io.py - 179 -> raid:off bud:- entry:no nb:-
-U emb_regions src/embroidery/regions.py - 236 -> raid:off bud:- entry:no nb:emb_svg_io,emb_satin
-U emb_satin src/embroidery/satin.py - 242 -> raid:off bud:- entry:no nb:emb_regions
+U emb_regions src/embroidery/regions.py - 236 -> raid:off bud:- entry:no nb:emb_svg_io,emb_satin,emb_tatami,emb_planner
+U emb_satin src/embroidery/satin.py - 242 -> raid:off bud:- entry:no nb:emb_regions,emb_tatami,emb_planner
+U emb_tatami src/embroidery/tatami.py - 140 -> raid:off bud:- entry:no nb:emb_regions,emb_satin,emb_planner
+U emb_planner src/embroidery/planner.py - 143 -> raid:off bud:- entry:no nb:emb_svg_io,emb_regions,emb_satin,emb_tatami
