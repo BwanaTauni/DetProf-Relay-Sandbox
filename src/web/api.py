@@ -14,12 +14,10 @@ from src.embroidery.dst_io import (_encode_body, export_dst, export_exp,
 from src.embroidery.planner import (StitchConfig, StitchPlan, _compute_stats,
                                     _digitize_region, _sewing_order,
                                     plan_embroidery, plan_embroidery_png, tech_summary)
-from src.embroidery.png_io import write_png_rgba
+from src.embroidery.png_io import resize_nn, write_png_rgba
 from src.embroidery.renderer import render_plan
 from src.embroidery.regions import chamfer_dist, point_in_region
 from src.embroidery.shader import RenderConfig
-
-
 class ApiState:
     """State for one in-memory browser session."""
     def __init__(self):
@@ -30,18 +28,16 @@ class ApiState:
         self.last_plan: StitchPlan | None = None
         self.last_tech: dict[str, object] = {}
 
-
 def _data_url(data: bytes, mime: str) -> str:
     return "data:" + mime + ";base64," + base64.b64encode(data).decode("ascii")
-
 
 def _region_json(regions) -> list[dict[str, object]]:
     return [{"id": r.rid, "color": "#%02x%02x%02x" % r.rgb,
              "type": r.mode, "angle": math.degrees(r.stitch_angle),
-             "bbox": list(r.bbox), "area": r.area, "enabled": True,
+             "bbox": list(r.bbox), "area": r.area,
+             "enabled": not r.is_background, "is_background": r.is_background,
              "thumbnail": [[list(p) for p in ring] for ring in r.outline]}
             for r in regions]
-
 
 def load_file(state: ApiState, payload: dict[str, object]) -> dict[str, object]:
     """Plan an uploaded SVG/PNG and return source preview and editable regions."""
@@ -71,7 +67,6 @@ def load_file(state: ApiState, payload: dict[str, object]) -> dict[str, object]:
     return {"filename": name, "width": plan.width, "height": plan.height,
             "preview": state.source_url, "regions": _region_json(plan.regions),
             "palette": ["#%02x%02x%02x" % c for c in plan.palette]}
-
 
 def _edited_region(region, item: dict[str, object], width: int, height: int):
     """Apply browser-edited rings and rebuild the tight raster mask."""
@@ -105,15 +100,21 @@ def _edited_region(region, item: dict[str, object], width: int, height: int):
         raise ValueError("edited polygon has no filled pixels")
     _, max_dist = chamfer_dist(mask, bw, bh)
     return replace(edited, area=area, max_dist=max_dist)
-
-
+def _split_long_stitch(stitch):
+    """Split tatami spans so larger physical designs stay DST-record safe."""
+    dx, dy = stitch.x1-stitch.x0, stitch.y1-stitch.y0
+    count = max(1, math.ceil(math.hypot(dx,dy)*0.145/10.0))
+    return [stitch._replace(x0=stitch.x0+dx*i/count,
+                            y0=stitch.y0+dy*i/count,
+                            x1=stitch.x0+dx*(i+1)/count,
+                            y1=stitch.y0+dy*(i+1)/count) for i in range(count)]
 def _render_plan(plan: StitchPlan, payload: dict[str, object]) -> StitchPlan:
     """Rebuild enabled regions, then scale the stitch coordinates to target size."""
     settings = payload.get("regions", {})
     updated = []
     for r in plan.regions:
         item = settings.get(str(r.rid), {}) if isinstance(settings, dict) else {}
-        if item.get("enabled", True):
+        if item.get("enabled", not r.is_background):
             mode = str(item.get("type", r.mode))
             angle = math.radians(float(item.get("angle", math.degrees(r.stitch_angle))))
             edited = _edited_region(r, item, plan.width, plan.height)
@@ -137,8 +138,9 @@ def _render_plan(plan: StitchPlan, payload: dict[str, object]) -> StitchPlan:
     if sx <= 0 or sy <= 0 or not math.isfinite(sx * sy):
         raise ValueError("target dimensions must be finite and positive")
     w, h = max(1, round(plan.width * sx)), max(1, round(plan.height * sy))
-    stitches = [s._replace(x0=s.x0*sx, x1=s.x1*sx, y0=s.y0*sy, y1=s.y1*sy)
-                for s in stitches]
+    scaled = [s._replace(x0=s.x0*sx, x1=s.x1*sx,
+                         y0=s.y0*sy, y1=s.y1*sy) for s in stitches]
+    stitches = [part for s in scaled for part in _split_long_stitch(s)]
     order = payload.get("spool_order", list(range(len(plan.palette))))
     order = [int(i) for i in order if 0 <= int(i) < len(plan.palette)]
     order += [i for i in range(len(plan.palette)) if i not in order]
@@ -152,15 +154,21 @@ def _render_plan(plan: StitchPlan, payload: dict[str, object]) -> StitchPlan:
     return replace(plan, width=w, height=h, palette=palette, color_map=cmap,
                    regions=tuple(ordered), stitches=tuple(stitches), stats=stats)
 
-
-def _png_bytes(plan: StitchPlan, material: str, texture: str) -> bytes:
-    w, h, rgba = render_plan(plan, RenderConfig(scale=1.4, padding=8,
+def _png_bytes(plan: StitchPlan, material: str, texture: str,
+               width_mm: float, height_mm: float) -> bytes:
+    out_w, out_h = max(1, round(width_mm*10)), max(1, round(height_mm*10))
+    factor = max(1.0, 1000/max(out_w, out_h))
+    out_w, out_h = round(out_w*factor), round(out_h*factor)
+    scale = max(out_w/plan.width, out_h/plan.height)
+    w, h, rgba = render_plan(plan, RenderConfig(scale=scale, padding=8,
                       material=material, texture=texture, recessed_base=False))
+    if (w, h) != (out_w, out_h):
+        rgba = resize_nn(w, h, rgba, out_w, out_h)
+        w, h = out_w, out_h
     with tempfile.TemporaryDirectory() as d:
         path = Path(d) / "render.png"
         write_png_rgba(path, w, h, rgba)
         return path.read_bytes()
-
 
 def render(state: ApiState, payload: dict[str, object]) -> dict[str, object]:
     """Render an edited plan and return PNG data, regions and machine tech metrics."""
@@ -168,14 +176,15 @@ def render(state: ApiState, payload: dict[str, object]) -> dict[str, object]:
         raise ValueError("load a design first")
     plan = _render_plan(state.plan, payload)
     png = _png_bytes(plan, str(payload.get("material", "rayon")),
-                     str(payload.get("texture", "silky")))
+                     str(payload.get("texture", "silky")),
+                     float(payload.get("width_mm", plan.width*.145)),
+                     float(payload.get("height_mm", plan.height*.145)))
     _, counts, _, _, thread_mm = _encode_body(plan, 0.145, True)
     nst, _, stops, trims = counts
     tech = tech_summary(plan, 0.145, nst, trims, stops, thread_mm / 1000.0)
     state.rendered, state.last_plan, state.last_tech = png, plan, tech
     return {"preview": _data_url(png, "image/png"), "width": plan.width,
             "height": plan.height, "regions": _region_json(plan.regions), "tech": tech}
-
 
 def _dst_events(records: list[dict[str, object]]) -> list[dict[str, object]]:
     events, x, y, i = [], 0, 0, 0
@@ -190,7 +199,6 @@ def _dst_events(records: list[dict[str, object]]) -> list[dict[str, object]]:
                        "kind": "trim" if trim else kind})
         x, y = nx, ny; i += 3 if trim else 1
     return events
-
 
 def dst_preview(state: ApiState, payload: dict[str, object]) -> dict[str, object]:
     """Return machine-coordinate stitch paths and DST event counts."""
@@ -213,7 +221,6 @@ def dst_preview(state: ApiState, payload: dict[str, object]) -> dict[str, object
     events = _dst_events(records)
     return {"stitches": paths, "events": events, "jumps": counts[1],
             "trims": counts[3], "color_changes": counts[2], "bounds_01mm": bounds}
-
 
 def export(state: ApiState, payload: dict[str, object]) -> dict[str, object]:
     """Generate an embroidery file or operator text sheet as base64."""
