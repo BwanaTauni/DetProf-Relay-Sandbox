@@ -192,10 +192,11 @@ function fitToScreen() {
   const c=$('overlay'), d=$('angleDial');
   c.onpointerdown=e=>{const p=canvasPoint(e,c),r=S.regions.find(x=>x.id===S.selected);
     if(r&&handleHit(p,r)){S.rotating=true;c.setPointerCapture(e.pointerId);return;}
-    const hit=areaAt(p.x,p.y);if(hit){toggleArea(hit.id);return;}
     if(e.altKey||e.button===1||!$('selectBox').classList.contains('active')){
-      S.panning=true;S.panStart=[e.clientX-S.panX,e.clientY-S.panY];}
-    else{S.dragging=true;S.box=[p.x,p.y,p.x,p.y];} c.setPointerCapture(e.pointerId);};
+      S.panning=true;S.panStart=[e.clientX-S.panX,e.clientY-S.panY];
+      c.setPointerCapture(e.pointerId);return;}
+    const hit=areaAt(p.x,p.y);if(hit){toggleArea(hit.id);return;}
+    S.dragging=true;S.box=[p.x,p.y,p.x,p.y];c.setPointerCapture(e.pointerId);};
   c.onpointermove=e=>{if(S.panning){S.panX=e.clientX-S.panStart[0];
     S.panY=e.clientY-S.panStart[1];applyView();return;}
     const p=canvasPoint(e,c);if(S.dragging){S.box[2]=p.x;S.box[3]=p.y;drawOverlay();}
