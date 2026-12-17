@@ -1,9 +1,9 @@
 {
- "wave": "CODE:src/embroidery/shader.py,src/embroidery/planner.py,MAP.md",
- "opened": "2026-12-17T14:24:51+00:00",
+ "wave": "CODE:src/studio/__init__.py,src/studio/canvas_view.py,MAP.md",
+ "opened": "2026-12-17T14:25:33+00:00",
  "allow": [
-  "src/embroidery/shader.py",
-  "src/embroidery/planner.py",
+  "src/studio/__init__.py",
+  "src/studio/canvas_view.py",
   "MAP.md"
  ],
  "snapshot": {
@@ -12,7 +12,7 @@
   ".gitignore": "b3775ae33698825cd16f935ded25613ab2526692be555383c78700a285a760ee",
   "AGENT.md": "1ca1e765605deb1738de5890a1e561eea6011b005c9fce72dc8afac25fadd753",
   "CONSTITUTION.md": "cbadfe6762a4ce853093226a6d5c9821bdf8804a328a45966bdd67823d612b23",
-  "MAP.md": "2aa99f5a27976850c192518e682802ecd98214d5ca93bc851aefcd6446cd68fb",
+  "MAP.md": "d5b8345efdf0084a3f27412340a283eb6593ba14c7b3464433e0691c98992864",
   "README.md": "5c52594ffcc8a8bc3228205ba2e5159fec856ab9cfddf7d7b75ff1e0c8c96f1f",
   "contracts/REGISTRY.json": "b3db3e60a72e3f5c6bbf5f7f7b3d5ff2a88f7753842a4bb37353046a5cf483c0",
   "demo/MAP.md": "fe291c088be149774ba9a98a2b976ba60de97011ef02628da143989bf8a9ee8b",
@@ -75,18 +75,16 @@
   "src/.gitkeep": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
   "src/embroidery/cli.py": "c1cc63ad404e93defa53a4b2c48d85dbd571c342d6036a6307b9b6fecb7c5968",
   "src/embroidery/dst_io.py": "3ba0b63d5355da1803002a9c8e04f10d7dd719d4decd2c15e01a794e635c5947",
-  "src/embroidery/planner.py": "e63c4237932a1d269bc4dc0716778a82bbfe771febbb0e33526d3ca9005e19c9",
+  "src/embroidery/planner.py": "be34db42d46816c4e307624738ef525b0776fe7916ad1fd25fca045fd9453300",
   "src/embroidery/png_io.py": "818160d441bfa6ea65ec515100dc0082c258c863f4eea25cb3f3a055aedb724b",
   "src/embroidery/regions.py": "280b6cd9fa791ac82e7b9f5377d8d50902491df692589daf24ad0adbd6ad6f32",
   "src/embroidery/renderer.py": "9d33cc9a589c34e5e15876d7db35021f7f70bc2a567567d30458b1afcab20f52",
   "src/embroidery/satin.py": "60f5da08613fde88b43c2cf5f676ced76d286f8ca5bdbff7a816e19123639ec2",
-  "src/embroidery/shader.py": "475fe8d5b70f0f69cc00353f4c0a0b34b180258ed4b177ff9b8196cf8b453da0",
+  "src/embroidery/shader.py": "9f74f286c8908ca5a59aef4af62587cd5fb077f76f00a94babc8f5790927b942",
   "src/embroidery/svg_io.py": "81c86918b41ff7f6f5dd8375d220174810fdcea27fa75ad2b5527cbd1e4f8924",
   "src/embroidery/tatami.py": "3bc5c855939889914dd38f6b8be6ed17afb25a975dc51c6d7229c50dbab5e042"
  },
  "backed": [
-  "MAP.md",
-  "src/embroidery/planner.py",
-  "src/embroidery/shader.py"
+  "MAP.md"
  ]
 }
