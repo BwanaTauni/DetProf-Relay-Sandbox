@@ -1,0 +1,158 @@
+"""JSON and multipart API for the stdlib embroidery service."""
+from __future__ import annotations
+
+import base64
+import math
+import os
+from array import array
+import tempfile
+from dataclasses import replace
+from pathlib import Path
+
+from src.embroidery.dst_io import _encode_body, export_dst, export_exp, export_pes
+from src.embroidery.planner import (StitchConfig, StitchPlan, _compute_stats,
+                                    _digitize_region, _sewing_order,
+                                    plan_embroidery, plan_embroidery_png, tech_summary)
+from src.embroidery.png_io import write_png_rgba
+from src.embroidery.renderer import render_plan
+from src.embroidery.shader import RenderConfig
+
+
+class ApiState:
+    """State for one in-memory browser session."""
+    def __init__(self):
+        self.plan: StitchPlan | None = None
+        self.filename = "design.svg"
+        self.source_url = ""
+        self.rendered: bytes = b""
+        self.last_plan: StitchPlan | None = None
+        self.last_tech: dict[str, object] = {}
+
+
+def _data_url(data: bytes, mime: str) -> str:
+    return "data:" + mime + ";base64," + base64.b64encode(data).decode("ascii")
+
+
+def _region_json(regions) -> list[dict[str, object]]:
+    return [{"id": r.rid, "color": "#%02x%02x%02x" % r.rgb,
+             "type": r.mode, "angle": math.degrees(r.stitch_angle),
+             "enabled": True} for r in regions]
+
+
+def load_file(state: ApiState, payload: dict[str, object]) -> dict[str, object]:
+    """Plan an uploaded SVG/PNG and return source preview and editable regions."""
+    name = str(payload.get("filename", "design.svg"))[:128]
+    data = payload.get("file", b"")
+    if isinstance(data, str):
+        data = data.encode("utf-8")
+    if not isinstance(data, bytes) or not data:
+        raise ValueError("upload a non-empty SVG or PNG file")
+    cfg = StitchConfig(underlay=False)
+    if name.lower().endswith(".png") or data.startswith(b"\x89PNG\r\n\x1a\n"):
+        fd, name_tmp = tempfile.mkstemp(suffix=".png"); os.close(fd)
+        try:
+            Path(name_tmp).write_bytes(data)
+            plan = plan_embroidery_png(name_tmp, cfg)
+        finally:
+            Path(name_tmp).unlink(missing_ok=True)
+        mime = "image/png"
+    else:
+        text = data.decode("utf-8-sig")
+        plan = plan_embroidery(text, cfg)
+        data = text.encode("utf-8")
+        mime = "image/svg+xml"
+    state.plan, state.filename = plan, name
+    state.source_url = _data_url(data, mime)
+    state.last_plan, state.last_tech = plan, {}
+    return {"filename": name, "width": plan.width, "height": plan.height,
+            "preview": state.source_url, "regions": _region_json(plan.regions),
+            "palette": ["#%02x%02x%02x" % c for c in plan.palette]}
+
+
+def _render_plan(plan: StitchPlan, payload: dict[str, object]) -> StitchPlan:
+    """Rebuild enabled regions, then scale the stitch coordinates to target size."""
+    settings = payload.get("regions", {})
+    updated = []
+    for r in plan.regions:
+        item = settings.get(str(r.rid), {}) if isinstance(settings, dict) else {}
+        if item.get("enabled", True):
+            mode = str(item.get("type", r.mode))
+            angle = math.radians(float(item.get("angle", math.degrees(r.stitch_angle))))
+            updated.append(replace(r, mode=mode, stitch_angle=angle))
+    cfg = StitchConfig(material=str(payload.get("material", "rayon")),
+                       texture=str(payload.get("texture", "silky")),
+                       pull_comp=float(payload.get("pull_comp", 0.45)),
+                       tatami_pitch=float(payload.get("density", 1.22)), underlay=False)
+    ordered = _sewing_order(updated)
+    stitches = [s for r in ordered for s in _digitize_region(r, cfg)]
+    sx = float(payload.get("width_mm", plan.width * cfg.mm_per_px))
+    sy = float(payload.get("height_mm", plan.height * cfg.mm_per_px))
+    sx /= max(1, plan.width * cfg.mm_per_px)
+    sy /= max(1, plan.height * cfg.mm_per_px)
+    if sx <= 0 or sy <= 0 or not math.isfinite(sx * sy):
+        raise ValueError("target dimensions must be finite and positive")
+    w, h = max(1, round(plan.width * sx)), max(1, round(plan.height * sy))
+    stitches = [s._replace(x0=s.x0*sx, x1=s.x1*sx, y0=s.y0*sy, y1=s.y1*sy)
+                for s in stitches]
+    order = payload.get("spool_order", list(range(len(plan.palette))))
+    order = [int(i) for i in order if 0 <= int(i) < len(plan.palette)]
+    order += [i for i in range(len(plan.palette)) if i not in order]
+    remap = {old: new for new, old in enumerate(order)}
+    palette = tuple(plan.palette[i] for i in order)
+    ordered = [replace(r, color_id=remap[r.color_id]) for r in ordered]
+    stitches = [s._replace(color_id=remap[s.color_id]) for s in stitches]
+    cmap = array(plan.color_map.typecode,
+                 (remap[v] if v >= 0 else v for v in plan.color_map))
+    stats = _compute_stats(ordered, stitches, palette, cfg)
+    return replace(plan, width=w, height=h, palette=palette, color_map=cmap,
+                   regions=tuple(ordered), stitches=tuple(stitches), stats=stats)
+
+
+def _png_bytes(plan: StitchPlan, material: str, texture: str) -> bytes:
+    w, h, rgba = render_plan(plan, RenderConfig(scale=1.4, padding=8,
+                      material=material, texture=texture, recessed_base=False))
+    with tempfile.TemporaryDirectory() as d:
+        path = Path(d) / "render.png"
+        write_png_rgba(path, w, h, rgba)
+        return path.read_bytes()
+
+
+def render(state: ApiState, payload: dict[str, object]) -> dict[str, object]:
+    """Render an edited plan and return PNG data, regions and machine tech metrics."""
+    if state.plan is None:
+        raise ValueError("load a design first")
+    plan = _render_plan(state.plan, payload)
+    png = _png_bytes(plan, str(payload.get("material", "rayon")),
+                     str(payload.get("texture", "silky")))
+    _, counts, _, _, thread_mm = _encode_body(plan, 0.145, True)
+    nst, _, stops, trims = counts
+    tech = tech_summary(plan, 0.145, nst, trims, stops, thread_mm / 1000.0)
+    state.rendered, state.last_plan, state.last_tech = png, plan, tech
+    return {"preview": _data_url(png, "image/png"), "width": plan.width,
+            "height": plan.height, "regions": _region_json(plan.regions), "tech": tech}
+
+
+def export(state: ApiState, payload: dict[str, object]) -> dict[str, object]:
+    """Generate an embroidery file or operator text sheet as base64."""
+    if state.last_plan is None:
+        render(state, payload)
+    plan, kind = state.last_plan, str(payload.get("format", "DST")).upper()
+    with tempfile.TemporaryDirectory() as d:
+        path = Path(d) / ("output." + kind.lower())
+        if kind == "DST":
+            export_dst(plan, path)
+        elif kind == "PES":
+            export_pes(plan, path, label=Path(state.filename).stem.upper())
+        elif kind == "EXP":
+            export_exp(plan, path)
+        elif kind == "PNG":
+            path.write_bytes(state.rendered)
+        elif kind == "TXT":
+            text = state.last_tech
+            path.write_text("\n".join(f"{k}: {v}" for k, v in text.items()) + "\n",
+                            encoding="utf-8", newline="\n")
+        else:
+            raise ValueError("format must be DST, PES, EXP, PNG or TXT")
+        data = path.read_bytes()
+    return {"filename": Path(state.filename).stem + "." + kind.lower(),
+            "data": base64.b64encode(data).decode("ascii"), "bytes": len(data)}

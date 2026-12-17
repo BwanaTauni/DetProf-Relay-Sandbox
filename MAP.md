@@ -36,3 +36,5 @@ U studio_init src/studio/__init__.py - 1 -> raid:off bud:- entry:no nb:-
 U studio_canvas src/studio/canvas_view.py - 172 -> raid:off bud:- entry:no nb:emb_motifs
 U studio_app src/studio/app.py - 228 -> raid:off bud:- entry:yes nb:emb_dst_io,emb_planner,emb_png_io,emb_renderer,emb_satin,emb_tatami,emb_shader,studio_canvas,studio_layer
 U studio_layer src/studio/layer_panel.py - 99 -> raid:off bud:- entry:no nb:emb_planner
+U web_api src/web/api.py - 158 -> raid:off bud:- entry:no nb:emb_dst_io,emb_planner,emb_png_io,emb_renderer,emb_shader
+U web_server src/web/server.py - 110 -> raid:off bud:- entry:yes nb:web_api
