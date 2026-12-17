@@ -8,7 +8,7 @@
 - date_utc: `2026-12-17`
 - python: `3.11.2` (stdlib only, I-1 compliant)
 - seal_id: `C282E1C8 - Sujarento - Kikimora` (untouched; `SEALS.json` unchanged)
-- waves_completed: `11 waves across waves 1..11`; continuation batch waves 8–11 completed (`4 / 4`)
+- waves_completed: `13 waves across waves 1..13`; continuation batches waves 8–11 and 12–13 completed
 - push_authorized: `true` (`Одобряю push`)
 - seals_approved: `false` (no `seal --approve` invoked)
 - input_svg: `/tmp/arena-coding-uploads/Illuminati-Logo.txt` (`762x647`, 69 `<path>`, `M=69 C=1050 Z=69`, 37 raw hex fills -> 2 clustered thread colors)
@@ -24,17 +24,17 @@
 | `emb_regions` | `src/embroidery/regions.py` | 245 | <=40 | <=100 | Scanline rasterizer, 4-CC, 3-4 Chamfer DT, C-shape `tatami 0°`, `-26°` highlight, `extract_regions_from_maps` |
 | `emb_satin` | `src/embroidery/satin.py` | 250 | <=40 | <=100 | Straight/curved satin with short stitches on inner bends |
 | `emb_tatami` | `src/embroidery/tatami.py` | 140 | <=40 | <=100 | Rotated-frame staggered boustrophedon tatami + sparse underlay |
-| `emb_planner` | `src/embroidery/planner.py` | 249 | <=40 | <=100 | SVG/PNG plan, quantization and `StitchConfig` material/texture |
-| `emb_dst_io` | `src/embroidery/dst_io.py` | 186 | <=40 | <=100 | Tajima `.DST` binary exporter (512B header, balanced-ternary 3B, jump split, stop minimization) + `inspect_dst` |
+| `emb_planner` | `src/embroidery/planner.py` | 250 | <=40 | <=100 | SVG/PNG planner, quantization, machine micro-filter, satin Auto-Split, tech summary |
+| `emb_dst_io` | `src/embroidery/dst_io.py` | 233 | <=40 | <=100 | Tajima `.DST`, three-jump trims, tie-in/out, near running stitches, tech summary |
 | `emb_shader` | `src/embroidery/shader.py` | 172 | <=40 | <=100 | `RenderConfig`, 4 thread materials x 4 textures, LUT lighting and twist phase |
 | `emb_renderer` | `src/embroidery/renderer.py` | 242 | <=40 | <=100 | Fast row-replicated RGBA + `array("H")` height-buffer rasterizer (`z_max` early cull, `bytearray` scalar writes) |
-| `emb_cli` | `src/embroidery/cli.py` | 141 | <=40 | <=100 | Headless CLI (SVG/PNG auto-detect, `--dst`, `--colors`, `--max-dim`, `--drop-bg`, `--plan`) |
+| `emb_cli` | `src/embroidery/cli.py` | 167 | <=40 | <=100 | SVG/PNG CLI, Tajima `.DST`, printed operator metrics and `--tech-sheet` TXT |
 | `studio_canvas` | `src/studio/canvas_view.py` | 122 | <=40 | <=100 | Before/After curtain, crop box, 1:1 zoom and 10 mm ruler |
-| `studio_app` | `src/studio/app.py` | 164 | <=40 | <=100 | Tkinter studio, per-region editing, transparent/fabric PNG and Tajima DST export |
+| `studio_app` | `src/studio/app.py` | 174 | <=40 | <=100 | Tk studio with per-region editing, PNG/DST export and operator metrics in status |
 | `studio_layer` | `src/studio/layer_panel.py` | 64 | <=40 | <=100 | Per-region stitch type, angle and spacing editor |
 | `MAP` | `MAP.md` | 37/80 | - | - | Updated with all production nodes, exact `loc`, and import links |
 
-Total production code: `2,401` lines across 14 files (0 external deps, 0 `detprof` imports in `src/`, every file `<=250` LOC, every function `<=40` LOC, every line `<=100` cols).
+Total production code: `2,485` lines across 14 files (0 external deps, 0 `detprof` imports in `src/`, every file `<=250` LOC, every function `<=40` LOC, every line `<=100` cols).
 
 ## DIFFS
 
@@ -60,9 +60,18 @@ Wave commits (each opened with `python -m detprof brief`, verified with `run` + 
 11. `3a72997` — `v3.3 : волна 10 tkinter comparison canvas` — pure-stdlib canvas with draggable Before/After curtain, Region/Crop Box, 1:1 scale and millimeter ruler.
 12. `d439706` — `v3.3 : волна 11 embroidery studio and exports` — Simple/Pro toggle, materials/textures, per-region stitch type/angle/spacing, transparent/fabric PNG and Tajima DST actions.
 
+13. `11a8c38` — `v3.3 : волна 12 DST route safety and trims` — three 0.5 mm tie stitches per region start/end, three-jump TRIM, near same-color running links, `<0.4 mm` filtering, `>10 mm` satin split, operator metrics.
+14. `5f70af7` — `v3.3 : волна 13 operator tech sheet output` — studio status panel metrics and CLI `--tech-sheet` UTF-8 `.txt` beside `.dst`.
+
 Sibling relay folders untouched: `docs/relay/Amamake-Legion/` unchanged.
 
 ## BENCH
+
+### Waves 12–13 machine route and operator sheet
+- Illuminati route: 29,993 source-plan stitches -> 29,522 safe route segments before DST transition connectors/ties; minimum kept stitch `>=0.4 mm`, satin maximum `<=10.0 mm`.
+- Regenerated `artifacts/illuminati.dst`: `126,431 B`, `41,972` header records; decoded counts `36,604` stitch, `5,366` jump, `2` color records; `66` verified consecutive zero-delta triple-jump trims; EOF present.
+- Operator sheet `artifacts/illuminati.txt`: `110.5 x 93.8 mm`, `36,604` stitches, `66` trims, `2` color changes, `45.43 m`, `43.1 min @ 850 stitches/min`; LF-only UTF-8.
+- CLI test with `--tech-sheet`: PASS; adjacent `.txt` created and metrics printed. `detprof run`: YELLOW, 0 violations; `detprof relay check`: GREEN.
 
 ### Waves 8–11 checks
 - SVG transforms (`translate`, `scale`, `rotate` about origin/center, `matrix`, nested groups) and `A/a` elliptical arcs: `PASS`; hidden definitions and display-none groups skipped.
@@ -121,7 +130,7 @@ Stitches: 2752 (tatami=2388, satin=0, underlay=364) | 3.49 m | 0.61s total
 ## NEXT_PROMPT
 
 ```text
-Волны 8–11 завершены и закоммичены. Графический запуск студии не проверен из-за отсутствия tkinter в окружении; перед выпуском проверьте на системе с Tk.
+Волны 8–13 завершены и закоммичены. Проверьте графическую студию на системе с tkinter; текущая среда лишена Tk/X-сервера.
 ```
 
 
@@ -150,4 +159,5 @@ Stitches: 2752 (tatami=2388, satin=0, underlay=364) | 3.49 m | 0.61s total
 - [ATTACH: artifacts/12_png_badge_dropbg.png]
 - [ATTACH: artifacts/13_materials_matrix.png]
 - [ATTACH: artifacts/illuminati.dst]
+- [ATTACH: artifacts/illuminati.txt]
 - [ATTACH: artifacts/stitch_plan.json]
