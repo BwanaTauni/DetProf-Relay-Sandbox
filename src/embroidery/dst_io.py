@@ -1,12 +1,9 @@
 """Tajima DST binary embroidery format exporter and lossless verification reader."""
 from __future__ import annotations
-
 import math
 from pathlib import Path
-
 from src.embroidery.planner import StitchPlan, machine_stitches, tech_summary
 from src.embroidery.satin import KIND_SATIN, Stitch
-
 _HEADER_SIZE = 512
 _MAX_STEP = 121
 _FLAG_STITCH = 0x03
@@ -17,10 +14,7 @@ _X_BITS = ((40, 81, 2, 0x04, 0x08), (13, 27, 1, 0x04, 0x08), (4, 9, 0, 0x04, 0x0
            (1, 3, 1, 0x01, 0x02), (0, 1, 0, 0x01, 0x02))
 _Y_BITS = ((40, 81, 2, 0x20, 0x10), (13, 27, 1, 0x20, 0x10), (4, 9, 0, 0x20, 0x10),
            (1, 3, 1, 0x80, 0x40), (0, 1, 0, 0x80, 0x40))
-
-
 def encode_record(dx: int, dy: int, flag: int = _FLAG_STITCH) -> bytes:
-    """Encode a single balanced-ternary DST 3-byte record (dx, dy in [-121, 121], +Y up)."""
     if not (-_MAX_STEP <= dx <= _MAX_STEP and -_MAX_STEP <= dy <= _MAX_STEP):
         raise ValueError(f"DST delta out of range [-121, 121]: ({dx}, {dy})")
     b = [0, 0, flag]
@@ -35,10 +29,7 @@ def encode_record(dx: int, dy: int, flag: int = _FLAG_STITCH) -> bytes:
         elif dy < -thresh:
             b[bi] |= neg_m; dy += val
     return bytes(b)
-
-
 def decode_record(rec: bytes | memoryview) -> tuple[int, int, str]:
-    """Decode a 3-byte DST record into (dx, dy, kind) with +Y up."""
     b0, b1, b2 = rec[0], rec[1], rec[2]
     if b2 == _FLAG_END and b0 == 0 and b1 == 0:
         return 0, 0, "end"
@@ -54,13 +45,9 @@ def decode_record(rec: bytes | memoryview) -> tuple[int, int, str]:
           + (81 if b2 & 0x20 else 0) - (81 if b2 & 0x10 else 0))
     kind = "color" if (b2 & 0x40) else ("jump" if (b2 & 0x80) else "stitch")
     return dx, dy, kind
-
-
 def _fmt_signed(val: int) -> str:
     sign = "-" if val < 0 else "+"
     return f"{sign}{abs(val):5d}"
-
-
 def _build_header(label: str, count: int, colors: int,
                   bounds: tuple[int, int, int, int], end_xy: tuple[int, int]) -> bytes:
     clean = "".join(ch if 32 <= ord(ch) < 127 else "_" for ch in label)[:16]
@@ -83,8 +70,6 @@ def _build_header(label: str, count: int, colors: int,
     if len(head) > _HEADER_SIZE:
         raise ValueError("DST header exceeds 512 bytes")
     return head + b" " * (_HEADER_SIZE - len(head))
-
-
 def _emit_move(body: bytearray, dx: int, dy: int, jump: bool) -> int:
     span = max(abs(dx), abs(dy))
     if span == 0:
@@ -98,8 +83,6 @@ def _emit_move(body: bytearray, dx: int, dy: int, jump: bool) -> int:
         body.extend(encode_record(nx - rx, ny - ry, flag))
         rx, ry = nx, ny
     return steps
-
-
 def _order_for_dst(plan: StitchPlan, minimize_stops: bool,
                    stitches: tuple[Stitch, ...]) -> list[Stitch]:
     if not minimize_stops:
@@ -109,21 +92,13 @@ def _order_for_dst(plan: StitchPlan, minimize_stops: bool,
     satin = [s for s in stitches if rs.get(s.region_id, False) or s.kind == KIND_SATIN]
     satin.sort(key=lambda s: (s.color_id, s.region_id))
     return base + satin
-
-
 def _tie(body: bytearray) -> int:
-    """Write three 0.5 mm triangular tie stitches, returning needle records."""
     for dx, dy in ((5, 0), (-3, 4), (-2, -4)):
         body.extend(encode_record(dx, dy, _FLAG_STITCH))
     return 3
-
-
 def _trim(body: bytearray) -> int:
-    """Write the Tajima/Ricoma three-consecutive-jump trim convention."""
     body.extend(encode_record(0, 0, _FLAG_JUMP) * 3)
     return 3
-
-
 def _encode_body(plan: StitchPlan, mm_per_px: float, minimize_stops: bool
                  ) -> tuple[bytearray, tuple[int, int, int, int],
                             tuple[int, int, int, int], tuple[int, int], float]:
@@ -155,13 +130,8 @@ def _encode_body(plan: StitchPlan, mm_per_px: float, minimize_stops: bool
         min_y, max_y = min(min_y, cy), max(max_y, cy)
     counts = (n_st, n_jp, n_co, trims)
     return body, counts, (min_x, max_x, min_y, max_y), (cx, cy), thread_units * 0.1
-
-
 def _tie_end(cx: int, cy: int) -> tuple[int, int]:
-    """The three tie records close their equilateral micro-stitch triangle."""
     return cx, cy
-
-
 def _route_start(body: bytearray, st: Stitch, sx: int, sy: int, cx: int, cy: int,
                  cid: int | None, rid: int | None, nst: int, njp: int, nco: int,
                  trims: int, thread: float) -> tuple[int, int, int, int, int, int, float]:
@@ -184,11 +154,8 @@ def _route_start(body: bytearray, st: Stitch, sx: int, sy: int, cx: int, cy: int
     if boundary or rid is None:
         nst += _tie(body); thread += 15.0
     return cx, cy, nst, njp, nco, trims, thread
-
-
 def export_dst(plan: StitchPlan, path: str | Path, mm_per_px: float = 0.145,
                label: str = "EMBROIDERY", minimize_stops: bool = True) -> dict[str, object]:
-    """Export a StitchPlan to a binary Tajima .dst file and return export stats."""
     body, counts, bounds, end_xy, thread_mm = _encode_body(plan, mm_per_px, minimize_stops)
     n_st, n_jp, n_co, trims = counts
     total = n_st + n_jp + n_co
@@ -204,10 +171,7 @@ def export_dst(plan: StitchPlan, path: str | Path, mm_per_px: float = 0.145,
             "width_mm": tech["width_mm"], "height_mm": tech["height_mm"],
             "thread_m": tech["thread_m"], "minutes_at_850_spm": tech["minutes_at_850_spm"],
             "tech_summary": tech}
-
-
 def inspect_dst(path: str | Path) -> dict[str, object]:
-    """Decode a Tajima .dst file to verify header, extents, and EOF record."""
     blob = Path(path).read_bytes()
     if len(blob) < _HEADER_SIZE + 3:
         raise ValueError("DST file too short")
@@ -231,3 +195,56 @@ def inspect_dst(path: str | Path) -> dict[str, object]:
             if y > max_y: max_y = y
     return {"header": {k: v.strip() for k, v in hdr.items()}, "counts": counts,
             "bounds_01mm": (min_x, max_x, min_y, max_y), "end_01mm": (x, y), "eof": has_eof}
+def _format_points(plan: StitchPlan, mm_per_px: float) -> list[tuple[int, int, int]]:
+    pts=[]
+    for st in machine_stitches(plan,mm_per_px):
+        x0=round((st.x0-plan.width/2)*mm_per_px*10);y0=round(-(st.y0-plan.height/2)*mm_per_px*10)
+        x1=round((st.x1-plan.width/2)*mm_per_px*10);y1=round(-(st.y1-plan.height/2)*mm_per_px*10)
+        pts.extend(((x0,y0,st.color_id),(x1,y1,st.color_id)))
+    return pts
+
+def export_exp(plan: StitchPlan, path: str | Path, mm_per_px: float = 0.145) -> dict[str, object]:
+    data=bytearray();x=y=cid=None;records=0
+    for px,py,color in _format_points(plan,mm_per_px):
+        if cid is not None and color!=cid:data.extend((0x80,0x01));records+=1
+        dx,dy=px-(x or 0),py-(y or 0);jump=x is not None and max(abs(dx),abs(dy))>24
+        n=max(1,math.ceil(max(abs(dx),abs(dy))/24))
+        for i in range(1,n+1):
+            ax=round(dx*i/n)-round(dx*(i-1)/n);ay=round(dy*i/n)-round(dy*(i-1)/n)
+            if jump:data.extend((0x80,0x04))
+            data.extend((ax&255,ay&255));records+=1;jump=False
+        x,y,cid=px,py,color
+    out=Path(path);out.parent.mkdir(parents=True,exist_ok=True);out.write_bytes(data)
+    return {"bytes":len(data),"records":records}
+
+def inspect_exp(path: str | Path) -> dict[str, object]:
+    b=Path(path).read_bytes()
+    if len(b)%2:raise ValueError("EXP truncated coordinate pair")
+    x=y=i=stitches=jumps=colors=0
+    while i<len(b):
+        if b[i:i+2]==b"\x80\x01":colors+=1;i+=2;continue
+        jump=b[i:i+2]==b"\x80\x04"
+        if jump:i+=2
+        if i+1>=len(b):raise ValueError("EXP truncated jump")
+        dx,dy=(v-256 if v>127 else v for v in b[i:i+2]);x+=dx;y+=dy
+        jumps+=int(jump);stitches+=int(not jump);i+=2
+    return {"stitches":stitches,"jumps":jumps,"color_changes":colors,"end_xy":(x,y)}
+
+def export_pes(plan: StitchPlan, path: str | Path, mm_per_px: float = 0.145,
+               label: str = "EMBROIDERY") -> dict[str, object]:
+    """Write PES v1 header, PEC block signature, palette, and stitch stream."""
+    pts=_format_points(plan,mm_per_px);stream=bytearray();x=y=0;cid=None
+    for px,py,color in pts:
+        if cid is not None and cid!=color:stream.extend((0xFE,0xB0,color&255))
+        dx,dy=px-x,py-y;n=max(1,math.ceil(max(abs(dx),abs(dy))/60))
+        for i in range(1,n+1):
+            ax=round(dx*i/n)-round(dx*(i-1)/n);ay=round(dy*i/n)-round(dy*(i-1)/n)
+            stream.extend((ax&0x7F,ay&0x7F))
+        x,y,cid=px,py,color
+    stream.extend((0xFF,0x00));name=label.encode("ascii",errors="replace")[:8].ljust(8,b" ")
+    pec=bytearray(b"\xff\x00PEC0001")+name+bytes((max(1,len(plan.palette)),))
+    pec.extend(bytes(i%64 for i in range(32)));pec.extend(bytes(8))
+    pec.extend(bytes((min(255,plan.width),0,min(255,plan.height),0)));pec.extend(stream)
+    out=Path(path);out.parent.mkdir(parents=True,exist_ok=True)
+    out.write_bytes(b"#PES0001"+(12).to_bytes(4,"little")+pec)
+    return {"bytes":12+len(pec),"stitches":len(pts)//2,"pec_offset":12}

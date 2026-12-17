@@ -78,13 +78,17 @@ def generate_motif_stitches(reg: Region, motif: str, pitch: float = 8.0,
     """Fill a region with clipped geometric motif penetrations."""
     if motif not in MOTIFS:
         raise ValueError(f"unknown motif {motif!r}; choose one of {MOTIFS}")
-    out: list[Stitch] = []
+    # A continuous dense tatami bed prevents fabric show-through. The raised
+    # motif is an additional path stitched into that bed, not an open lattice.
+    from src.embroidery.tatami import generate_tatami
+    bed = generate_tatami(reg, 1.22, 9.2, (0.0, 0.25, 0.5, 0.75), 0.45, width)
+    relief: list[Stitch] = []
     cell = max(4.0, pitch)
     if motif == "wave":
-        _wave_fill(reg, cell, width, out)
+        _wave_fill(reg, cell, width, relief)
     else:
-        _grid_fill(reg, motif, cell, width, out)
-    return out
+        _grid_fill(reg, motif, cell, width, relief)
+    return bed + relief
 
 
 def _boundary_edges(reg: Region) -> dict[tuple[int, int], list[tuple[int, int]]]:
