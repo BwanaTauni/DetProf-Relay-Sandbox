@@ -28,6 +28,8 @@ class RenderConfig:
     tatami_arch: float = 0.56
     recessed_base: bool = True
     background: RGB | None = None
+    material: str = "rayon"
+    texture: str = "silky"
 
 
 @dataclass(frozen=True)
@@ -54,6 +56,8 @@ class ThreadTables:
     spec_tat: tuple[float, ...]
     spec_sat: tuple[float, ...]
     twist: tuple[float, ...]
+    material: str = "rayon"
+    texture: str = "silky"
 
 
 def _norm3(x: float, y: float, z: float) -> tuple[float, float, float]:
@@ -114,7 +118,7 @@ def build_tables(cfg: RenderConfig) -> ThreadTables:
                for i in range(LUT_TWIST))
     return ThreadTables(lx, ly, lz, hx, hy, hz, uh_t, usn_t, uzn_t, uao_t,
                         uh_s, usn_s, uzn_s, uao_s, tuple(taper), vv, vnz, vao,
-                        spec_t, spec_s, tw)
+                        spec_t, spec_s, tw, cfg.material, cfg.texture)
 
 
 def lift_thread_color(rgb: RGB) -> tuple[float, float, float, float, float, float, float]:
@@ -155,6 +159,13 @@ def stitch_lighting(tbl: ThreadTables, tx: float, ty: float,
     aniso_d = 0.86 + 0.22 * sin_tl
     aniso_s = 0.60 + 0.50 * (sin_th * sin_th)
     r, g, b, amb, kd, ks_tat, ks_sat = mat
+    material = {"rayon": (1.0, 1.0), "polyester": (0.94, 0.88),
+                "cotton": (0.78, 0.48), "metallic": (1.20, 1.85)}
+    texture = {"silky": (1.0, 1.0), "plush": (1.08, 0.92),
+               "heavy": (1.16, 0.72), "macro_relief": (1.24, 0.82)}
+    md, ms = material.get(tbl.material, material["rayon"])
+    td, ts = texture.get(tbl.texture, texture["silky"])
+    kd, ks_tat, ks_sat = kd * md * td, ks_tat * ms * ts, ks_sat * ms * ts
     sc = 0.38 if is_underlay else jitter
     ks = 0.0 if is_underlay else (ks_sat if is_satin else ks_tat) * aniso_s
     sr, sg, sb = (0.28 * r + 183.6) * ks, (0.28 * g + 183.6) * ks, (0.28 * b + 183.6) * ks
