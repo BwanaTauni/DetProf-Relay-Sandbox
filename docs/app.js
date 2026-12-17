@@ -32,6 +32,8 @@ function setImages(before, after, width, height) {
     const img = $(id); img.src = src;
     img.style.width = `${width}px`; img.style.height = `${height}px`; });
   $('overlay').width = width; $('overlay').height = height; $('emptyState').style.display = 'none';
+  $('beforeImage').style.clipPath='inset(0 50% 0 0)';
+  $('afterImage').style.clipPath='inset(0 0 0 50%)';
   $('dimensionText').textContent = `${width} × ${height} px`; drawOverlay(); }
 async function loadDemo() {
   S.regions = demoRegions.map(r => ({...r})); S.spools = [0, 1, 2];
@@ -41,8 +43,7 @@ async function loadDemo() {
 $('techSummary').textContent='Демо · 3 области';}async function detectServer(){
   try { S.server = (await (await fetch('/api/health')).json()).ok; } catch (_) { S.server = false; }
   $('connection').textContent = S.server ? 'Локальный сервер · подключён' :
-  'Автономное демо · данные локально'; if(!S.server)await loadDemo(); }
-function resetCanvas() {
+  'Демо · нет сервера'; if(!S.server)await loadDemo(); } function resetCanvas() {
   Object.assign(S, {regions: [], spools: [], selected: null, box: null,
     before: '', after: '', zoom: 1, panX: 0, panY: 0, dragging: false,
     rotating: false, panning: false, panStart: null, viewMode: 'realism', dstPaths: []});
@@ -51,7 +52,8 @@ function resetCanvas() {
   $('dstMode')?.classList.remove('active');
   ['beforeImage','afterImage'].forEach(id => { $(id).removeAttribute('src'); });
   $('zoom').value = '1'; $('imageStage').style.transform = 'translate(0px,0px) scale(1)';
-  $('afterImage').style.clipPath = 'inset(0 0 0 50%)'; $('curtain').value = '50';
+  $('beforeImage').style.clipPath='inset(0 50% 0 0)';
+  $('afterImage').style.clipPath='inset(0 0 0 50%)'; $('curtain').value = '50';
   $('curtainLine').style.left = '50%'; $('areaList').replaceChildren();
   $('spoolOrder').replaceChildren(); $('emptyState').style.display = 'flex';
   $('imageStage').style.display = 'none';
@@ -202,12 +204,10 @@ function fitToScreen() {
     const p=canvasPoint(e,c);if(S.dragging){S.box[2]=p.x;S.box[3]=p.y;drawOverlay();}
     else if(S.rotating){angleFromPoint(p.x,p.y);drawDial();}};
   c.onpointerup=()=>{const changed=S.dragging||S.rotating;S.dragging=false;S.rotating=false;
-    S.panning=false;if(changed)renderNow();};
-  d.onpointerdown=e=>{if(!dialHit(e))return;
+    S.panning=false;if(changed)renderNow();}; d.onpointerdown=e=>{if(!dialHit(e))return;
     S.rotating=true;d.setPointerCapture(e.pointerId);angleFromEvent(e,d);};
   d.onpointermove=e=>{if(S.rotating)angleFromEvent(e,d);};
-  d.onpointerup=()=>{if(S.rotating){S.rotating=false;renderNow();}};
-} function bind() {
+  d.onpointerup=()=>{if(S.rotating){S.rotating=false;renderNow();}}; } function bind() {
   $('realismMode').onclick=()=>setViewMode('realism');
   $('dstMode').onclick=()=>setViewMode('dst').catch(e=>status(e.message));
   $('threadWidth').oninput=e=>$('threadWidthValue').textContent=`${e.target.value} мм`;
@@ -221,8 +221,9 @@ function fitToScreen() {
   frame.ondragleave=()=>frame.classList.remove('drop-target');
   frame.ondrop=e=>{e.preventDefault();frame.classList.remove('drop-target');
     const file=e.dataTransfer.files[0]; if(file)loadFile(file).catch(err=>alert(err.message));};
-  $('curtain').oninput = e => { $('afterImage').style.clipPath = `inset(0 0 0 ${e.target.value}%)`;
-    $('curtainLine').style.left = `${e.target.value}%`; };
+  $('curtain').oninput = e => { const p=Number(e.target.value);
+    $('beforeImage').style.clipPath=`inset(0 ${100-p}% 0 0)`;
+    $('afterImage').style.clipPath=`inset(0 0 0 ${p}%)`; $('curtainLine').style.left = `${p}%`; };
   $('zoom').onchange = e => { S.zoom=Number(e.target.value); applyView(); };
   $('zoom').replaceChildren(...Array.from({length:80},(_,i)=>
     new Option(`${(i+1)*10}%`,((i+1)/10).toFixed(1))));
