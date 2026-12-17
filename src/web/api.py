@@ -134,7 +134,7 @@ def render(state: ApiState, payload: dict[str, object]) -> dict[str, object]:
 
 def export(state: ApiState, payload: dict[str, object]) -> dict[str, object]:
     """Generate an embroidery file or operator text sheet as base64."""
-    if state.last_plan is None:
+    if state.last_plan is None or not state.rendered or not state.last_tech:
         render(state, payload)
     plan, kind = state.last_plan, str(payload.get("format", "DST")).upper()
     with tempfile.TemporaryDirectory() as d:
