@@ -1,6 +1,5 @@
 """JSON and multipart API for the stdlib embroidery service."""
 from __future__ import annotations
-
 import base64
 import math
 import os
@@ -8,7 +7,6 @@ from array import array
 import tempfile
 from dataclasses import replace
 from pathlib import Path
-
 from src.embroidery.dst_io import (_encode_body, export_dst, export_exp,
                                    export_pes, inspect_dst)
 from src.embroidery.planner import (StitchConfig, StitchPlan, _compute_stats,
@@ -18,6 +16,7 @@ from src.embroidery.png_io import resize_nn, write_png_rgba
 from src.embroidery.renderer import render_plan
 from src.embroidery.regions import chamfer_dist, point_in_region
 from src.embroidery.shader import RenderConfig
+from src.web.vector_plan import prepare_vector_plan
 class ApiState:
     """State for one in-memory browser session."""
     def __init__(self):
@@ -27,10 +26,8 @@ class ApiState:
         self.rendered: bytes = b""
         self.last_plan: StitchPlan | None = None
         self.last_tech: dict[str, object] = {}
-
 def _data_url(data: bytes, mime: str) -> str:
     return "data:" + mime + ";base64," + base64.b64encode(data).decode("ascii")
-
 def _region_json(regions) -> list[dict[str, object]]:
     return [{"id": r.rid, "color": "#%02x%02x%02x" % r.rgb,
              "type": r.mode, "angle": math.degrees(r.stitch_angle),
@@ -38,7 +35,6 @@ def _region_json(regions) -> list[dict[str, object]]:
              "enabled": not r.is_background, "is_background": r.is_background,
              "thumbnail": [[list(p) for p in ring] for ring in r.outline]}
             for r in regions]
-
 def load_file(state: ApiState, payload: dict[str, object]) -> dict[str, object]:
     """Plan an uploaded SVG/PNG and return source preview and editable regions."""
     name = str(payload.get("filename", "design.svg"))[:128]
@@ -108,8 +104,11 @@ def _split_long_stitch(stitch):
                             y0=stitch.y0+dy*i/count,
                             x1=stitch.x0+dx*(i+1)/count,
                             y1=stitch.y0+dy*(i+1)/count) for i in range(count)]
-def _render_plan(plan: StitchPlan, payload: dict[str, object]) -> StitchPlan:
-    """Rebuild enabled regions, then scale the stitch coordinates to target size."""
+def _render_plan(plan: StitchPlan, payload: dict[str, object],
+                 source_url: str = "") -> StitchPlan:
+    """Re-digitize SVG geometry at the requested physical size, then apply edits."""
+    plan, payload, mm_per_px = prepare_vector_plan(source_url, plan, payload,
+                                                   bool(payload.get("final_quality", False)))
     settings = payload.get("regions", {})
     updated = []
     for r in plan.regions:
@@ -123,7 +122,8 @@ def _render_plan(plan: StitchPlan, payload: dict[str, object]) -> StitchPlan:
     if not math.isfinite(thread_width) or not 0.05 <= thread_width <= 2.0:
         raise ValueError("thread_width_mm must be between 0.05 and 2.0")
     width_scale = thread_width / 0.35
-    cfg = StitchConfig(material=str(payload.get("material", "rayon")),
+    cfg = StitchConfig(mm_per_px=mm_per_px,
+                       material=str(payload.get("material", "rayon")),
                        texture=str(payload.get("texture", "silky")),
                        pull_comp=float(payload.get("pull_comp", 0.45)),
                        tatami_pitch=float(payload.get("density", 1.22)),
@@ -175,7 +175,7 @@ def render(state: ApiState, payload: dict[str, object]) -> dict[str, object]:
     """Render an edited plan and return PNG data, regions and machine tech metrics."""
     if state.plan is None:
         raise ValueError("load a design first")
-    plan = _render_plan(state.plan, payload)
+    plan = _render_plan(state.plan, payload, state.source_url)
     png = _png_bytes(plan, str(payload.get("material", "rayon")),
                      str(payload.get("texture", "silky")),
                      float(payload.get("width_mm", plan.width*.145)),
@@ -207,7 +207,7 @@ def dst_preview(state: ApiState, payload: dict[str, object]) -> dict[str, object
     """Return machine-coordinate stitch paths and DST event counts."""
     if state.plan is None:
         raise ValueError("load a design first")
-    plan = _render_plan(state.plan, payload)
+    plan = _render_plan(state.plan, payload, state.source_url)
     scale = float(payload.get("mm_per_px", 0.145)) * 10
     paths = []
     for stitch in plan.stitches:
