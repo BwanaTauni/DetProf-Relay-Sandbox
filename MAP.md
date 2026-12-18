@@ -40,4 +40,4 @@ U web_svg_replan src/web/svg_replan.py - 130 -> raid:off bud:- entry:no nb:web_a
 U web_vector_plan src/web/vector_plan.py - 82 -> raid:off bud:- entry:no nb:emb_planner,web_svg_replan
 U web_server src/web/server.py - 118 -> raid:off bud:- entry:yes nb:web_api
 U web_app docs/app.js - 250 -> raid:off bud:- entry:yes nb:-
-U web_editor docs/editor.js - 146 -> raid:off bud:- entry:no nb:-
+U web_editor docs/editor.js - 166 -> raid:off bud:- entry:no nb:-

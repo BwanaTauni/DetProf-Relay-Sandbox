@@ -1,4 +1,17 @@
 // Object cards, contour editing, and canvas overlays.
+function entryPoint(r,key){return r[key]||[key==='entry'?r.bbox[0]:r.bbox[2],
+  (r.bbox[1]+r.bbox[3])/2];}
+function drawEntryExit(){const c=$('overlay'),ctx=c.getContext('2d');
+  const r=S.regions.find(x=>x.id===S.selected);
+  if(!r)return;[['entry','#25d366'],['exit','#ff4655']].forEach(([k,color])=>{
+    const p=entryPoint(r,k);ctx.beginPath();ctx.arc(p[0],p[1],6/(S.dpr*S.zoom),0,Math.PI*2);
+    ctx.fillStyle=color;ctx.fill();ctx.strokeStyle='#fff';ctx.lineWidth=1/S.zoom;ctx.stroke();});}
+function nearestContour(r,p){let best=null,dist=Infinity;
+  (r.thumbnail||[]).forEach(ring=>ring.forEach((a,i)=>{
+  const b=ring[(i+1)%ring.length],dx=b[0]-a[0],dy=b[1]-a[1];
+  const t=Math.max(0,Math.min(1,((p.x-a[0])*dx+(p.y-a[1])*dy)/(dx*dx+dy*dy||1)));
+  const q=[a[0]+t*dx,a[1]+t*dy],d=Math.hypot(q[0]-p.x,q[1]-p.y);
+  if(d<dist){dist=d;best=q;}}));return best||[p.x,p.y];}
 function initFabricPreset(){const label=document.createElement('label');label.className='field';
   label.textContent='Ткань';const select=document.createElement('select');
   select.id='fabricPreset';
@@ -57,10 +70,12 @@ function initQualityControl() {
   menu.onchange=()=>renderNow(menu.value==='high').catch(e=>status(e.message));
 }
 function initObjectPicker() {
+  const baseDraw=drawOverlay;drawOverlay=()=>{baseDraw();drawEntryExit();};
   initFabricPreset();
   const original=requestData;
   requestData=()=>({...original(),material:$('fabricPreset').value,
-                     fabric:$('fabricPreset').value});
+    fabric:$('fabricPreset').value,regions:Object.fromEntries(S.regions.map(r=>[String(r.id),
+      {...r,entry:entryPoint(r,'entry'),exit:entryPoint(r,'exit')}]))});
   const button=$('selectBox'),canvas=$('overlay');
   button.textContent='◉ Выбор объекта';
   button.onclick=()=>{const on=button.classList.toggle('active');
@@ -78,6 +93,9 @@ function initObjectPicker() {
 function bindCanvasPointer() {
   const c=$('overlay'), d=$('angleDial');
   c.onpointerdown=e=>{const p=canvasPoint(e,c),r=S.regions.find(x=>x.id===S.selected);
+    if(r)for(const key of ['entry','exit']){
+      const q=entryPoint(r,key);
+      if(Math.hypot(p.x-q[0],p.y-q[1])<10){S.handle=key;c.setPointerCapture(e.pointerId);return;}}
     if(S.editContour&&r&&(S.vertex=contourVertex(p,r))){c.setPointerCapture(e.pointerId);return;}
     if(r&&handleHit(p,r)){ S.rotating=true;c.setPointerCapture(e.pointerId);return;}
     if(e.altKey||e.button===1||!$('selectBox').classList.contains('active')){
@@ -87,12 +105,14 @@ function bindCanvasPointer() {
     S.dragging=true;S.box=[p.x,p.y,p.x,p.y];c.setPointerCapture(e.pointerId);};
   c.onpointermove=e=>{if(S.panning){S.panX=e.clientX-S.panStart[0];
     S.panY=e.clientY-S.panStart[1];applyView();return;}
-    const p=canvasPoint(e,c);if(S.vertex){const r=S.regions.find(x=>x.id===S.selected);
+    const p=canvasPoint(e,c);if(S.handle){const r=S.regions.find(x=>x.id===S.selected);
+      if(r)r[S.handle]=nearestContour(r,p);drawOverlay();return;}
+    if(S.vertex){const r=S.regions.find(x=>x.id===S.selected);
       r.thumbnail[S.vertex.ring][S.vertex.index]=[p.x,p.y];drawAreas();return;}
     if(S.dragging){S.box[2]=p.x;S.box[3]=p.y;drawOverlay();}
     else if(S.rotating){angleFromPoint(p.x,p.y);drawDial();}};
-  c.onpointerup=()=>{const changed=S.dragging||S.rotating||S.vertex;
-    S.dragging=false;S.rotating=false;S.panning=false;S.vertex=null;
+  c.onpointerup=()=>{const changed=S.dragging||S.rotating||S.vertex||S.handle;
+    S.dragging=false;S.rotating=false;S.panning=false;S.vertex=null;S.handle=null;
     if(changed)renderNow().catch(e=>status(e.message));};
   d.onpointerdown=e=>{if(!dialHit(e))return;
     S.rotating=true;d.setPointerCapture(e.pointerId);angleFromEvent(e,d);};
