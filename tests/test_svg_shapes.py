@@ -21,6 +21,10 @@ class SvgShapeTests(unittest.TestCase):
         self.assertTrue(all(shape.polygons for shape in doc.shapes))
         self.assertTrue(any(len(poly) == 4 for shape in doc.shapes
                             for poly in shape.polygons))
+        curved = load_svg('<svg width="1000" height="800"><path fill="red" '
+                          'd="M10 10 C10 400 500 400 500 10 Z"/></svg>')
+        self.assertEqual(curved.width, 1000)
+        self.assertGreater(len(curved.shapes[0].polygons[0]), 12)
 
 
 if __name__ == '__main__':
