@@ -4,15 +4,11 @@ import math
 from typing import Any
 from src.embroidery.regions import Region
 from src.embroidery.satin import Stitch, KIND_SATIN
-
-
 def scale_for_width(svg_width: float, target_mm: float = 70.0) -> float:
     """Return working pixels per SVG unit at 10 pixels per millimeter."""
     if svg_width <= 0 or target_mm <= 0:
         raise ValueError("widths must be positive")
     return target_mm * 10.0 / svg_width
-
-
 def centerline_stitches(reg: Region, width: float) -> list[Stitch]:
     """Sew adjacent pixels along the dominant axis of a tiny satin component."""
     x0, y0 = reg.bbox[:2]
@@ -27,15 +23,11 @@ def centerline_stitches(reg: Region, width: float) -> list[Stitch]:
                                  x0+b[0]+.5, y0+b[1]+.5,
                                  reg.color_id, KIND_SATIN, max(.65, width), reg.rid))
     return result
-
-
 FABRIC_PRESETS = {
     "felt_chevron": (0.75, 0.18),
     "cotton_twill": (0.45, 0.10),
     "knit_fleece": (0.95, 0.28),
 }
-
-
 def fabric_compensation(cfg: Any) -> tuple[float, float]:
     """Return pull/push millimeters for a named material or preset."""
     aliases = {"felt": "felt_chevron", "chevron": "felt_chevron",
@@ -48,7 +40,6 @@ def fabric_compensation(cfg: Any) -> tuple[float, float]:
         return FABRIC_PRESETS[name]
     except KeyError as exc:
         raise ValueError(f"unknown fabric preset: {name}") from exc
-
 
 def _push_compensate(stitches: list[Stitch], mm: float,
                      mm_per_px: float) -> list[Stitch]:
@@ -68,6 +59,15 @@ def _push_compensate(stitches: list[Stitch], mm: float,
         result.append(stitch)
     return result
 
+
+def classify_auto_region(region: Region) -> str:
+    """Choose contour, satin, tatami, or disabled background mode."""
+    if region.is_background: return "disabled"
+    short,long=min(region.bw,region.bh),max(region.bw,region.bh)
+    fill=region.area/max(1,region.bw*region.bh)
+    if region.max_dist<=2.5 and region.area>30: return "bean_outline"
+    if short<=12 or (short<=24 and long>=short*4): return "satin_straight"
+    return "tatami" if region.area>=4200 or fill>=.76 or region.max_dist>=9 else "satin_curved"
 
 def digitize_region(reg: Region, cfg: Any) -> list[Stitch]:
     """Generate compensated stitches with a centerline fallback."""
