@@ -21,7 +21,7 @@ U build detprof/build.py - 248 -> raid:off bud:- entry:no nb:bench,config,fixtur
 U brief detprof/brief.py - 99 -> raid:off bud:- entry:no nb:config,seals,wavelock
 U wavelock detprof/wavelock.py - 220 -> raid:off bud:- entry:no nb:config,seals
 U gate_util detprof/gate_util.py - 153 -> raid:off bud:- entry:no nb:config,probe,heatmap,fixtures
-U emb_svg_io src/embroidery/svg_io.py - 249 -> raid:off bud:- entry:no nb:emb_regions,emb_planner,emb_shader,emb_cli
+U emb_svg_io src/embroidery/svg_io.py - 250 -> raid:off bud:- entry:no nb:emb_regions,emb_planner,emb_shader,emb_cli
 U emb_png_io src/embroidery/png_io.py - 179 -> raid:off bud:- entry:no nb:emb_renderer,emb_planner
 U emb_regions src/embroidery/regions.py - 250 -> raid:off bud:- entry:no nb:emb_svg_io,emb_satin,emb_tatami,emb_motifs,emb_planner
 U emb_satin src/embroidery/satin.py - 250 -> raid:off bud:- entry:no nb:emb_regions,emb_tatami,emb_motifs,emb_planner,emb_renderer,emb_dst_io
@@ -37,4 +37,4 @@ U web_api src/web/api.py - 176 -> raid:off bud:- entry:no nb:emb_dst_io,emb_plan
 U web_svg_replan src/web/svg_replan.py - 130 -> raid:off bud:- entry:no nb:web_api,web_vector_plan,emb_planner,emb_regions
 U web_vector_plan src/web/vector_plan.py - 82 -> raid:off bud:- entry:no nb:emb_planner,web_svg_replan
 U web_server src/web/server.py - 117 -> raid:off bud:- entry:yes nb:web_api
-U web_app docs/app.js - 244 -> raid:off bud:- entry:yes nb:-
+U web_app docs/app.js - 247 -> raid:off bud:- entry:yes nb:-

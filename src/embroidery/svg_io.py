@@ -7,8 +7,9 @@ _TOK_RE = re.compile(r"[MmLlHhVvCcSsQqTtAaZz]|[-+]?(?:\d+\.?\d*|\.\d+)(?:[eE][-+
 _NUM_RE = re.compile(r"[-+]?(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?")
 _TF_RE = re.compile(r"(matrix|translate|scale|rotate|skewX|skewY)\s*\(([^)]*)\)")
 _SKIP = ("defs", "clipPath", "mask", "symbol", "style", "title", "desc")
-_NAMED = {"black": (0, 0, 0), "white": (255, 255, 255), "red": (200, 30, 30),
-          "green": (40, 140, 60), "blue": (30, 70, 190), "none": None}
+_NAMED = dict(zip("black white orange brown red blue green yellow gray grey navy gold".split(),
+    "000000 ffffff ffa500 a52a2a ff0000 0000ff 008000 ffff00 "
+    "808080 808080 000080 ffd700".split()))
 @dataclass(frozen=True)
 class SvgShape:
     index: int; color_id: int; rgb: RGB; polygons: tuple[tuple[Point, ...], ...]
@@ -22,7 +23,8 @@ def _parse_style(text: str) -> dict[str, str]:
 def parse_color(raw: str | None) -> RGB | None:
     if not raw: return None
     val = raw.strip().lower()
-    if val in _NAMED: return _NAMED[val]
+    if val in _NAMED: val = "#" + _NAMED[val]
+    if val == "none": return None
     if val.startswith("#"):
         hx = "".join(c * 2 for c in val[1:]) if len(val) == 4 else val[1:]
         if len(hx) == 6: return (int(hx[0:2], 16), int(hx[2:4], 16), int(hx[4:6], 16))
@@ -98,8 +100,7 @@ def _flat_arc(p0, rx, ry, phi_deg, fa, fs, p1, tol):
     lam = (x1p * x1p) / (rx * rx) + (y1p * y1p) / (ry * ry)
     if lam > 1.0:
         s = math.sqrt(lam); rx *= s; ry *= s
-    rx2, ry2 = rx * rx, ry * ry
-    num = max(0.0, rx2 * ry2 - rx2 * y1p * y1p - ry2 * x1p * x1p)
+    rx2, ry2 = rx * rx, ry * ry; num = max(0.0, rx2 * ry2 - rx2 * y1p * y1p - ry2 * x1p * x1p)
     den = max(1e-18, rx2 * y1p * y1p + ry2 * x1p * x1p)
     coef = (-1.0 if bool(fa) == bool(fs) else 1.0) * math.sqrt(num / den)
     cxp, cyp = coef * rx * y1p / ry, -coef * ry * x1p / rx
@@ -126,8 +127,7 @@ def _step_curve(cmd, toks, idx, cur, pc, pq, tol):
         fa, i = _pop_flag(toks, idx + 3); fs, i = _pop_flag(toks, i)
         end = (ox + float(toks[i]), oy + float(toks[i + 1]))
         return _flat_arc(cur, rx, ry, rot, fa, fs, end, tol), end, None, None, i + 2
-    ar = {"C": 6, "S": 4, "Q": 4, "T": 2}[up]
-    ns = [float(toks[idx + k]) for k in range(ar)]
+    ar = {"C": 6, "S": 4, "Q": 4, "T": 2}[up]; ns = [float(toks[idx + k]) for k in range(ar)]
     if up == "C":
         p1, p2, p3 = (ox + ns[0], oy + ns[1]), (ox + ns[2], oy + ns[3]), (ox + ns[4], oy + ns[5])
         return _flat_cubic(cur, p1, p2, p3, tol), p3, p2, None, idx + ar
@@ -138,12 +138,11 @@ def _step_curve(cmd, toks, idx, cur, pc, pq, tol):
     if up == "Q":
         p1, p2 = (ox + ns[0], oy + ns[1]), (ox + ns[2], oy + ns[3])
         return _flat_quad(cur, p1, p2, tol), p2, None, p1, idx + ar
-    p1 = (2 * cur[0] - pq[0], 2 * cur[1] - pq[1]) if pq else cur
-    p2 = (ox + ns[0], oy + ns[1])
+    p1 = (2 * cur[0] - pq[0], 2 * cur[1] - pq[1]) if pq else cur; p2 = (ox + ns[0], oy + ns[1])
     return _flat_quad(cur, p1, p2, tol), p2, None, p1, idx + ar
 def parse_path_d(d: str, tol: float = 0.25) -> list[tuple[Point, ...]]:
-    toks, polys, ring = _TOK_RE.findall(d), [], []
-    cur = start = (0.0, 0.0); pc = pq = None; cmd, i = "", 0
+    toks, polys, ring = _TOK_RE.findall(d), [], []; cur = start = (0.0, 0.0)
+    pc = pq = None; cmd, i = "", 0
     while i < len(toks):
         if toks[i].isalpha():
             cmd = toks[i]; i += 1
@@ -178,8 +177,7 @@ def _cluster_colors(raw: list[RGB], dist_thresh: float) -> tuple[tuple[RGB, ...]
     for rgb in raw:
         bi, bd = -1, t2 + 1.0
         for i, ms in enumerate(buckets):
-            n = len(ms)
-            d2 = sum((rgb[c] - sum(m[c] for m in ms) / n) ** 2 for c in (0, 1, 2))
+            n = len(ms); d2 = sum((rgb[c] - sum(m[c] for m in ms) / n) ** 2 for c in (0, 1, 2))
             if d2 <= t2 and d2 < bd: bi, bd = i, d2
         if bi < 0: bi = len(buckets); buckets.append([])
         buckets[bi].append(rgb); mapping.append(bi)
@@ -194,6 +192,20 @@ def _stroke_polys(rings, width, elem):
             nx,ny=-dy*half/length,dx*half/length
             out.append(((a[0]+nx,a[1]+ny),(b[0]+nx,b[1]+ny),(b[0]-nx,b[1]-ny),(a[0]-nx,a[1]-ny)))
     return tuple(out)
+def _primitive_polys(elem, tag, tol):
+    if tag == "path": return parse_path_d(elem.get("d", ""), tol=tol)
+    if tag in ("polygon", "polyline"):
+        nums=iter(map(float,_NUM_RE.findall(elem.get("points", "")))); pts=list(zip(nums,nums))
+        if tag == "polygon" and len(pts)>2 and pts[-1]!=pts[0]: pts.append(pts[0])
+        return [tuple(pts)] if len(pts)>1 else []
+    if tag == "rect":
+        x,y,w,h=(float(elem.get(k,0)) for k in ("x","y","width","height"))
+        return [((x,y),(x+w,y),(x+w,y+h),(x,y+h))] if w>0 and h>0 else []
+    cx,cy=float(elem.get("cx",0)),float(elem.get("cy",0));r=float(elem.get("r",0))
+    rx,ry=(r,r) if tag=="circle" else (float(elem.get("rx",0)),float(elem.get("ry",0)))
+    n=max(12,min(128,int(math.ceil(math.pi*math.sqrt(max(rx,ry,1)/max(tol,.01))))))
+    ring=tuple((cx+rx*math.cos(i*math.tau/n),cy+ry*math.sin(i*math.tau/n)) for i in range(n))
+    return [ring] if rx>0 and ry>0 else []
 def _walk(elem, pmat, fill, stroke, rule, op, flat_tol, gradients, canvas, out):
     tag = elem.tag.rsplit("}", 1)[-1]
     if tag in _SKIP: return
@@ -204,19 +216,9 @@ def _walk(elem, pmat, fill, stroke, rule, op, flat_tol, gradients, canvas, out):
     mat = _mat_mul(pmat, parse_transform(elem.attrib.get("transform")))
     fill=st.get("fill",elem.get("fill",fill)); stroke=st.get("stroke",elem.get("stroke",stroke))
     rule = st.get("fill-rule", elem.attrib.get("fill-rule", rule))
-    if tag in ("path", "rect", "circle", "ellipse"):
+    if tag in ("path", "rect", "circle", "ellipse", "polygon", "polyline"):
         rgb = _resolve_fill(fill, gradients)
-        if tag == "path": polys=parse_path_d(elem.attrib.get("d", ""),tol=flat_tol)
-        elif tag == "rect":
-            x,y,w,h=(float(elem.get(k,0)) for k in ("x","y","width","height"))
-            polys=[((x,y),(x+w,y),(x+w,y+h),(x,y+h))] if w>0 and h>0 else []
-        else:
-            cx,cy=float(elem.get("cx",0)),float(elem.get("cy",0));r=float(elem.get("r",0))
-            rx,ry=(r,r) if tag=="circle" else (float(elem.get("rx",0)),float(elem.get("ry",0)))
-            n=max(12,min(128,int(math.ceil(math.pi*math.sqrt(max(rx,ry,1)/max(flat_tol,.01))))))
-            polys=[tuple((cx+rx*math.cos(i*math.tau/n),cy+ry*math.sin(i*math.tau/n))
-                         for i in range(n))] if rx>0 and ry>0 else []
-        if polys:
+        if polys := _primitive_polys(elem, tag, flat_tol):
             a,b,c,dm,e,f=mat; tf=tuple(tuple((a*x+c*y+e,b*x+dm*y+f) for x,y in r) for r in polys)
             if rgb is None and stroke:
                 rgb=_resolve_fill(stroke,gradients)
@@ -238,8 +240,7 @@ def load_svg(svg_text: str, color_tol: float = 28.0, flat_tol: float = 0.25) -> 
     root=ET.fromstring(svg_text); ox,oy,width,height=_canvas_box(root)
     rule = _parse_style(root.attrib.get("style", "")).get("fill-rule", "evenodd")
     raw: list[tuple[RGB, tuple[tuple[Point, ...], ...], str, bool]] = []
-    grads = _gradient_colors(root)
-    curve_tol = min(flat_tol, min(width, height) / 1200.0 * 0.25)
+    grads = _gradient_colors(root); curve_tol = min(flat_tol, min(width, height) / 1200.0 * 0.25)
     _walk(root, (1.0, 0.0, 0.0, 1.0, -ox, -oy), None, None, rule, 1.0,
           curve_tol, grads, (width, height), raw)
     palette, ids = _cluster_colors([it[0] for it in raw], color_tol)
