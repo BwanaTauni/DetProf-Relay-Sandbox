@@ -12,6 +12,8 @@ function regionLabel(r) {
 function drawAreas() {
   const list=$('areaList'); list.replaceChildren(); S.regions.forEach(r=>{
     const card=document.createElement('article'); card.className='object-card';
+    card.classList.toggle('selected',r.id===S.selected);
+    if(r.id===S.selected)card.style.outline='2px solid #7de0b2';
     const thumb=document.createElement('canvas'); thumb.width=120; thumb.height=64;
     drawObjectThumb(thumb,r.id);
     const sw=document.createElement('i'); sw.className='swatch'; sw.style.background=r.color;
@@ -20,8 +22,15 @@ function drawAreas() {
     label.textContent=r.enabled?'Вышивать':'Пропустить';
     const check=document.createElement('input'); check.type='checkbox'; check.checked=r.enabled;
     check.onchange=()=>toggleArea(r.id); label.prepend(check);
-    card.onclick=e=>{if(e.target!==check){S.selected=r.id;drawAreas();}};
+    card.onclick=e=>{if(e.target!==check)selectArea(r.id);};
     card.append(thumb,sw,name,label); list.append(card); }); drawOverlay(); }
+function selectArea(id) {
+  const r=S.regions.find(x=>x.id===id); if(!r)return;
+  S.selected=id; $('stitchType').value=r.type;
+  $('angleValue').textContent=`${r.angle}°`;
+  document.querySelector('[data-tab="stitches"]')?.click();
+  drawAreas(); drawDial();
+}
 function toggleArea(id) {
   const r = S.regions.find(x => x.id === id); if (!r) return;
   r.enabled = !r.enabled; S.selected = id; $('stitchType').value = r.type;
@@ -41,7 +50,7 @@ function bindCanvasPointer() {
     if(e.altKey||e.button===1||!$('selectBox').classList.contains('active')){
       S.panning=true;S.panStart=[e.clientX-S.panX,e.clientY-S.panY];
       c.setPointerCapture(e.pointerId);return;}
-    const hit=areaAt(p.x,p.y);if(hit){toggleArea(hit.id);return;}
+    const hit=areaAt(p.x,p.y);if(hit){selectArea(hit.id);return;}
     S.dragging=true;S.box=[p.x,p.y,p.x,p.y];c.setPointerCapture(e.pointerId);};
   c.onpointermove=e=>{if(S.panning){S.panX=e.clientX-S.panStart[0];
     S.panY=e.clientY-S.panStart[1];applyView();return;}
