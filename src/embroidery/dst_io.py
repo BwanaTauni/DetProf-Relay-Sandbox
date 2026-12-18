@@ -4,6 +4,7 @@ import math
 from pathlib import Path
 from src.embroidery.planner import StitchPlan, machine_stitches, tech_summary
 from src.embroidery.satin import KIND_SATIN, Stitch
+from src.embroidery.dst_routes import order_for_dst, can_hidden_travel
 _HEADER_SIZE = 512
 _MAX_STEP = 121
 _FLAG_STITCH = 0x03
@@ -87,11 +88,7 @@ def _order_for_dst(plan: StitchPlan, minimize_stops: bool,
                    stitches: tuple[Stitch, ...]) -> list[Stitch]:
     if not minimize_stops:
         return list(stitches)
-    from src.embroidery.dst_routes import order_for_dst
     return order_for_dst(plan, minimize_stops, stitches)
-# DST helpers below encode the stitch stream and compact end-of-design records.
-# Keep these comments short so the mapped module size stays stable.
-# Routing itself is delegated to dst_routes for nearest-endpoint selection.
 def _tie(body: bytearray) -> int:
     for dx, dy in ((5, 0), (-3, 4), (-2, -4)):
         body.extend(encode_record(dx, dy, _FLAG_STITCH))
@@ -113,9 +110,12 @@ def _encode_body(plan: StitchPlan, mm_per_px: float, minimize_stops: bool
     for i, st in enumerate(items):
         sx0, sy0 = round((st.x0 - ox) * scale), -round((st.y0 - oy) * scale)
         sx1, sy1 = round((st.x1 - ox) * scale), -round((st.y1 - oy) * scale)
+        hidden = can_hidden_travel(plan, cur_rid, st.region_id,
+                                   (ox + cx / scale, oy - cy / scale),
+                                   (st.x0, st.y0), 12.1 / mm_per_px)
         cx, cy, n_st, n_jp, n_co, trims, thread_units = _route_start(
             body, st, sx0, sy0, cx, cy, cur_cid, cur_rid, n_st, n_jp, n_co,
-            trims, thread_units)
+            trims, thread_units, hidden)
         dx, dy = sx1 - cx, sy1 - cy
         if dx or dy:
             body.extend(encode_record(dx, dy, _FLAG_STITCH))
@@ -134,10 +134,11 @@ def _tie_end(cx: int, cy: int) -> tuple[int, int]:
     return cx, cy
 def _route_start(body: bytearray, st: Stitch, sx: int, sy: int, cx: int, cy: int,
                  cid: int | None, rid: int | None, nst: int, njp: int, nco: int,
-                 trims: int, thread: float) -> tuple[int, int, int, int, int, int, float]:
+                 trims: int, thread: float, hidden: bool = False
+                 ) -> tuple[int, int, int, int, int, int, float]:
     dist = math.hypot(sx - cx, sy - cy)
     boundary = rid is not None and rid != st.region_id
-    if boundary and cid == st.color_id and dist <= 30.0:
+    if boundary and cid == st.color_id and (dist <= 30.0 or hidden):
         body.extend(encode_record(sx - cx, sy - cy, _FLAG_STITCH))
         nst += 1; thread += dist; cx, cy = sx, sy
     elif cid is None or boundary or dist > 22.0:
@@ -232,7 +233,6 @@ def inspect_exp(path: str | Path) -> dict[str, object]:
     return {"stitches":stitches,"jumps":jumps,"color_changes":colors,"end_xy":(x,y)}
 def export_pes(plan: StitchPlan, path: str | Path, mm_per_px: float = 0.145,
                label: str = "EMBROIDERY") -> dict[str, object]:
-    """Write PES v1 header, PEC block signature, palette, and stitch stream."""
     pts=_format_points(plan,mm_per_px);stream=bytearray();x=y=0;cid=None
     for px,py,color in pts:
         if cid is not None and cid!=color:stream.extend((0xFE,0xB0,color&255))

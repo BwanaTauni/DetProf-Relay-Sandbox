@@ -1,4 +1,4 @@
-"""Deterministic nearest-endpoint routing for DST region stitch blocks."""
+"""Deterministic nearest-endpoint routing and safe concealed travel checks."""
 from __future__ import annotations
 import math
 from src.embroidery.planner import StitchPlan
@@ -33,6 +33,33 @@ def _closest_blocks(blocks: dict[int, list[Stitch]]) -> list[Stitch]:
         result.extend(chosen)
         current = chosen[-1].x1, chosen[-1].y1
     return result
+
+
+def _inside(region, x: float, y: float) -> bool:
+    """Test a world-coordinate point against a component mask."""
+    x0, y0, _, _ = region.bbox
+    ix, iy = int(x - x0), int(y - y0)
+    return 0 <= ix < region.bw and 0 <= iy < region.bh and region.mask[iy * region.bw + ix]
+
+
+def can_hidden_travel(plan: StitchPlan, rid_a: int | None, rid_b: int,
+                      start: tuple[float, float], end: tuple[float, float],
+                      max_distance: float) -> bool:
+    """Allow a short concealed same-color sew only within the two masks."""
+    regions = {r.rid: r for r in plan.regions}
+    a, b = regions.get(rid_a), regions.get(rid_b)
+    if a is None or b is None or a.color_id != b.color_id:
+        return False
+    distance = math.hypot(end[0] - start[0], end[1] - start[1])
+    if distance > max_distance:
+        return False
+    samples = max(2, math.ceil(distance * 2))
+    for index in range(samples + 1):
+        t = index / samples
+        x, y = start[0] + (end[0] - start[0]) * t, start[1] + (end[1] - start[1]) * t
+        if not (_inside(a, x, y) or _inside(b, x, y)):
+            return False
+    return True
 
 
 def order_for_dst(plan: StitchPlan, minimize_stops: bool,
