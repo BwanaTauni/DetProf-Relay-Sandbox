@@ -35,6 +35,15 @@ def _closest_blocks(blocks: dict[int, list[Stitch]]) -> list[Stitch]:
     return result
 
 
+def split_dst_delta(dx: int, dy: int, limit: int = 121) -> list[tuple[int, int]]:
+    """Split any machine displacement into legal, proportionate DST units."""
+    count=max(1,math.ceil(max(abs(dx),abs(dy))/limit)); result=[]; px=py=0
+    for index in range(1,count+1):
+        nx,ny=round(dx*index/count),round(dy*index/count)
+        result.append((nx-px,ny-py)); px,py=nx,ny
+    return result
+
+
 def _inside(region, x: float, y: float) -> bool:
     """Test a world-coordinate point against a component mask."""
     x0, y0, _, _ = region.bbox

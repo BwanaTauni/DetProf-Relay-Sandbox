@@ -4,9 +4,8 @@ import math
 from pathlib import Path
 from src.embroidery.planner import StitchPlan, machine_stitches, tech_summary
 from src.embroidery.satin import KIND_SATIN, Stitch
-from src.embroidery.dst_routes import order_for_dst, can_hidden_travel
-_HEADER_SIZE = 512
-_MAX_STEP = 121
+from src.embroidery.dst_routes import order_for_dst, can_hidden_travel, split_dst_delta
+_HEADER_SIZE = 512; _MAX_STEP = 121
 _FLAG_STITCH = 0x03
 _FLAG_JUMP = 0x83
 _FLAG_COLOR = 0xC3
@@ -118,8 +117,9 @@ def _encode_body(plan: StitchPlan, mm_per_px: float, minimize_stops: bool
             trims, thread_units, hidden)
         dx, dy = sx1 - cx, sy1 - cy
         if dx or dy:
-            body.extend(encode_record(dx, dy, _FLAG_STITCH))
-            n_st += 1; thread_units += math.hypot(dx, dy); cx, cy = sx1, sy1
+            parts=split_dst_delta(dx,dy)
+            body.extend(b"".join(encode_record(ax,ay,_FLAG_STITCH) for ax,ay in parts))
+            n_st += len(parts); thread_units += math.hypot(dx, dy); cx, cy = sx1, sy1
         last = i + 1 == len(items) or items[i + 1].region_id != st.region_id
         if last:
             n_st += _tie(body)
