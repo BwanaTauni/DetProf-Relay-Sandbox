@@ -3,15 +3,19 @@ from __future__ import annotations
 
 import tempfile
 import unittest
+from array import array
 from pathlib import Path
 
 from src.embroidery.dst_io import export_dst, inspect_dst
+from src.embroidery.satin import Stitch, KIND_TATAMI
+from src.embroidery.planner import StitchPlan
+from src.web.api import _mask_rings, _png_bytes
 from src.embroidery.png_io import read_png_rgba
 from src.web.api import _edited_region
 from src.embroidery.planner import plan_embroidery_png
 from src.embroidery.plan_helpers import centerline_stitches
 from src.embroidery.regions import Region
-from src.embroidery.regions import rasterize_document
+from src.embroidery.regions import Region, rasterize_document
 from src.embroidery.svg_io import load_svg
 
 
@@ -32,6 +36,24 @@ class CoreRegression(unittest.TestCase):
         stitches = centerline_stitches(reg, 1.1)
         self.assertTrue(stitches)
         self.assertTrue(all(s.region_id == 62 for s in stitches))
+
+    def test_api_preview_keeps_stitches_after_downsampling(self):
+        plan = StitchPlan(1000, 500, ((200, 80, 50),), array("b", [0]),
+                          (), (Stitch(80, 250, 920, 250, 0, KIND_TATAMI, 1.1, 0),), {})
+        png = _png_bytes(plan, "rayon", "silky", 100, 50, False)
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "preview.png"
+            path.write_bytes(png)
+            _, _, rgba = read_png_rgba(path)
+        self.assertTrue(any(rgba[i] for i in range(0, len(rgba), 4)))
+
+    def test_vector_contour_falls_back_to_component_mask(self):
+        region = Region(0, 0, 0, (200, 80, 50), (4, 5, 6, 7), 2,
+                        bytearray((1, 1, 1, 1)), 1, 0, 0, "tatami", 0)
+        rings = _mask_rings(region)
+        self.assertTrue(rings)
+        self.assertTrue(all(4 <= x <= 6 and 5 <= y <= 7
+                            for ring in rings for x, y in ring))
 
     def test_reference_color_silhouettes(self):
         pixels = self.width * self.height
