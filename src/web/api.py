@@ -58,6 +58,7 @@ def _region_json(regions) -> list[dict[str, object]]:
              "type": r.mode, "angle": math.degrees(r.stitch_angle),
              "bbox": list(r.bbox), "area": r.area,
              "enabled": not r.is_background, "is_background": r.is_background,
+             "shape_id": r.shape_id,
              "thumbnail": [[list(p) for p in ring]
                            for ring in (r.outline or _mask_rings(r))]}
             for r in regions]
