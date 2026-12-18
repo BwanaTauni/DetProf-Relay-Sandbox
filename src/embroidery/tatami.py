@@ -144,8 +144,10 @@ def generate_underlay(reg: Region, pitch: float, stitch_len: float,
 
 def generate_motif_tatami(reg: Region, motif: str, pitch: float = 8.0,
                           width: float = 1.0) -> list[Stitch]:
-    """Create an embossed pattern fill using clipped motif penetration paths."""
-    return generate_motif_stitches(reg, motif, pitch, width)
+    """Layer a low perpendicular frame under a dense overlapping motif path."""
+    underlay = generate_underlay(reg, max(4.0, pitch * .65), 9.2, width * .8)
+    raised = generate_motif_stitches(reg, motif, pitch, width)
+    return underlay + raised
 
 
 def generate_bean_outline(reg: Region, pitch: float = 3.0,

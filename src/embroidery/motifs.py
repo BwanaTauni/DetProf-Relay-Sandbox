@@ -32,7 +32,8 @@ def _clip_stroke(reg: Region, a: tuple[float, float], b: tuple[float, float],
 
 
 def _shape_path(name: str, cx: float, cy: float, cell: float) -> list[list[tuple[float, float]]]:
-    r = cell * 0.34
+    """Trace one expanded motif tile so adjacent thread paths interlace."""
+    r = cell * 0.52
     if name == "diamonds":
         return [[(cx, cy-r), (cx+r, cy), (cx, cy+r), (cx-r, cy), (cx, cy-r)]]
     if name == "cross":
@@ -50,15 +51,17 @@ def _shape_path(name: str, cx: float, cy: float, cell: float) -> list[list[tuple
 
 def _grid_fill(reg: Region, name: str, cell: float, width: float,
                out: list[Stitch]) -> None:
+    """Lay overlapping tiles; every pass contributes to the raised fill itself."""
+    step = cell * 0.64
     y = cell * 0.5
-    while y < reg.bh:
+    while y < reg.bh + cell * 0.5:
         x = cell * 0.5
-        while x < reg.bw:
+        while x < reg.bw + cell * 0.5:
             for path in _shape_path(name, x, y, cell):
                 for a, b in zip(path, path[1:]):
                     _clip_stroke(reg, a, b, out, width, KIND_TATAMI)
-            x += cell
-        y += cell
+            x += step
+        y += step
 
 
 def _wave_fill(reg: Region, cell: float, width: float, out: list[Stitch]) -> None:
@@ -67,28 +70,24 @@ def _wave_fill(reg: Region, cell: float, width: float, out: list[Stitch]) -> Non
         pts = []
         for i in range(max(2, int(reg.bw / 1.5)) + 1):
             x = min(reg.bw, i * 1.5)
-            pts.append((x, y + cell * 0.24 * math.sin(x * math.tau / cell)))
+            pts.append((x, y + cell * 0.34 * math.sin(x * math.tau / cell)))
         for a, b in zip(pts, pts[1:]):
             _clip_stroke(reg, a, b, out, width, KIND_TATAMI)
-        y += cell
+        y += cell * 0.52
 
 
 def generate_motif_stitches(reg: Region, motif: str, pitch: float = 8.0,
                             width: float = 1.0) -> list[Stitch]:
-    """Fill a region with clipped geometric motif penetrations."""
+    """Build only the overlapping raised motif path; tatami is underlay only."""
     if motif not in MOTIFS:
         raise ValueError(f"unknown motif {motif!r}; choose one of {MOTIFS}")
-    # A continuous dense tatami bed prevents fabric show-through. The raised
-    # motif is an additional path stitched into that bed, not an open lattice.
-    from src.embroidery.tatami import generate_tatami
-    bed = generate_tatami(reg, 1.22, 9.2, (0.0, 0.25, 0.5, 0.75), 0.45, width)
     relief: list[Stitch] = []
-    cell, relief_width = max(10.0, pitch * 1.5), width * 4.0
+    cell, relief_width = max(6.0, pitch), width * 3.5
     if motif == "wave":
         _wave_fill(reg, cell, relief_width, relief)
     else:
         _grid_fill(reg, motif, cell, relief_width, relief)
-    return bed + relief
+    return relief
 
 
 def _boundary_edges(reg: Region) -> dict[tuple[int, int], list[tuple[int, int]]]:
