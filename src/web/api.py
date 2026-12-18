@@ -84,7 +84,7 @@ def _png_bytes(plan: StitchPlan, material: str, texture: str,
     limit = 1000 if final else 680
     factor = max(1.0, limit/max(out_w,out_h)) if final else min(1.0,limit/max(out_w,out_h))
     out_w, out_h = round(out_w*factor), round(out_h*factor)
-    scale = max(out_w/plan.width, out_h/plan.height)
+    scale = max(1.1, out_w/plan.width, out_h/plan.height)
     w, h, rgba = render_plan(plan, RenderConfig(scale=scale, padding=8,
                       material=material, texture=texture, recessed_base=False))
     if (w, h) != (out_w, out_h):
