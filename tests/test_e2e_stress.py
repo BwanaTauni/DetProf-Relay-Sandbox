@@ -54,6 +54,25 @@ class SvgStressTest(unittest.TestCase):
         cls.http.server_close()
         cls.thread.join(timeout=3)
 
+    def test_browser_assets_and_size_recalculation(self):
+        """Smoke-check editor assets and high-resolution plan-to-render UX."""
+        with urllib.request.urlopen(self.url+'/',timeout=10) as response:
+            page=response.read().decode()
+        self.assertIn('editor.js',page)
+        for asset,marker in (('editor.js','bindCanvasPointer'),
+                             ('app.js','renderNow')):
+            with urllib.request.urlopen(self.url+'/'+asset,timeout=10) as response:
+                script=response.read().decode()
+            self.assertIn(marker,script)
+        svg='<svg width="20mm" height="20mm" viewBox="0 0 20 20">'
+        svg+='<path fill="red" d="M1 1 L19 1 L10 19 Z"/></svg>'
+        loaded=self.upload('ux.svg',svg,'/api/plan')
+        self.assertTrue(loaded['preview'].startswith('data:image/svg+xml'))
+        for size in (20,120):
+            result=post(self.url,'/api/render',{'width_mm':size,'height_mm':size})
+            self.assertEqual(result['tech']['width_mm'],size)
+            self.assertGreater(result['tech']['stitches'],0)
+
     def upload(self, name, svg, route='/api/load'):
         """Send multipart SVG through either supported planning endpoint."""
         boundary = 'stress-boundary'
