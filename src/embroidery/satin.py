@@ -1,40 +1,36 @@
 """Straight and auto-turning curved satin column stitch generators."""
 from __future__ import annotations
-
 import math
 from array import array
 from typing import NamedTuple
-
 from src.embroidery.regions import Region, chamfer_dist
-
 KIND_TATAMI = 0
 KIND_SATIN = 1
 KIND_UNDERLAY = 2
 _ORTHO_PAIRS = (((0, -1), (1, 0)), ((1, 0), (0, 1)), ((0, 1), (-1, 0)), ((-1, 0), (0, -1)))
-
-
 class Stitch(NamedTuple):
     """Single embroidery thread segment in SVG/working pixel coordinates."""
     x0: float; y0: float; x1: float; y1: float
     color_id: int; kind: int; width: float; region_id: int
-
-
 def _inside(mask: bytearray, bw: int, bh: int, x: float, y: float) -> bool:
     ix, iy = int(x), int(y)
     return 0 <= ix < bw and 0 <= iy < bh and mask[iy * bw + ix] != 0
-
-
 def _refine_edge(mask: bytearray, bw: int, bh: int, ox: float, oy: float,
                  dx: float, dy: float, lo: float, hi: float) -> float:
     for _ in range(4):
         mid = 0.5 * (lo + hi)
         lo, hi = (mid, hi) if _inside(mask, bw, bh, ox + mid * dx, oy + mid * dy) else (lo, mid)
     return lo
-
-
+def _flatten_small_satin(reg: Region, pull_comp: float,
+                         width: float) -> tuple[float, float]:
+    """Reduce loft on details smaller than twelve square millimeters."""
+    if reg.area * 0.145 ** 2 < 12.0:
+        return min(width, 0.85), min(pull_comp, 0.15)
+    return width, pull_comp
 def generate_straight_satin(reg: Region, pitch: float, pull_comp: float,
                             width: float) -> list[Stitch]:
     """Generate parallel satin stitches across the short axis of a region."""
+    width, pull_comp = _flatten_small_satin(reg, pull_comp, width)
     bw, bh, mask = reg.bw, reg.bh, reg.mask
     x0, y0 = float(reg.bbox[0]), float(reg.bbox[1])
     vx, vy = math.cos(reg.stitch_angle), math.sin(reg.stitch_angle)
@@ -61,8 +57,6 @@ def generate_straight_satin(reg: Region, pitch: float, pull_comp: float,
             v += 0.5
         u += pitch
     return stitches
-
-
 def _thin_step(grid: bytearray, pw: int, ph: int, phase: int) -> bool:
     drop: list[int] = []
     for y in range(1, ph - 1):
@@ -87,8 +81,6 @@ def _thin_step(grid: bytearray, pw: int, ph: int, phase: int) -> bool:
     for idx in drop:
         grid[idx] = 0
     return bool(drop)
-
-
 def _prune_corners(pts: set[tuple[int, int]]) -> set[tuple[int, int]]:
     """Remove redundant 4-connected L-staircase pixels while preserving 8-connectivity."""
     for p in sorted(pts):
@@ -106,8 +98,6 @@ def _prune_corners(pts: set[tuple[int, int]]) -> set[tuple[int, int]]:
             seen |= near; stack.extend(near)
         if len(seen) == len(ns): pts.remove(p)
     return pts
-
-
 def _skeletonize(mask: bytearray, bw: int, bh: int) -> set[tuple[int, int]]:
     pw, ph, grid = bw + 2, bh + 2, bytearray((bw + 2) * (bh + 2))
     for y in range(bh):
@@ -117,8 +107,6 @@ def _skeletonize(mask: bytearray, bw: int, bh: int) -> set[tuple[int, int]]:
             break
     return _prune_corners({(x - 1, y - 1) for y in range(1, ph - 1)
                            for x in range(1, pw - 1) if grid[y * pw + x]})
-
-
 def _trace_branches(pts: set[tuple[int, int]], min_spur: int
                     ) -> list[list[tuple[float, float]]]:
     nbrs = {p: [(p[0] + dx, p[1] + dy) for dx in (-1, 0, 1) for dy in (-1, 0, 1)
@@ -140,8 +128,6 @@ def _trace_branches(pts: set[tuple[int, int]], min_spur: int
             chains.append((path, len(nbrs[path[0]]) == 1 or len(nbrs[path[-1]]) == 1))
     kept = [c for c, sp in chains if not sp or len(c) >= min_spur] or [c for c, _ in chains]
     return [[(p[0] + 0.5, p[1] + 0.5) for p in ch] for ch in kept]
-
-
 def _resample_smooth(chain: list[tuple[float, float]], pitch: float) -> list[tuple[float, float]]:
     if len(chain) < 2:
         return chain
@@ -164,8 +150,6 @@ def _resample_smooth(chain: list[tuple[float, float]], pitch: float) -> list[tup
                     pts[seg][1] + t * (pts[seg + 1][1] - pts[seg][1])))
         d += pitch
     return out
-
-
 def _extend_tips(pts: list[tuple[float, float]], mask: bytearray, bw: int, bh: int,
                  pitch: float) -> list[tuple[float, float]]:
     if len(pts) < 2:
@@ -182,8 +166,6 @@ def _extend_tips(pts: list[tuple[float, float]], mask: bytearray, bw: int, bh: i
             s += pitch
         out = (list(reversed(extra)) + out if pre else out + extra) if extra else out
     return out
-
-
 def _cast_ray(mask: bytearray, bw: int, bh: int, ox: float, oy: float,
               nx: float, ny: float, limit: float) -> float:
     s = 0.0
@@ -192,8 +174,6 @@ def _cast_ray(mask: bytearray, bw: int, bh: int, ox: float, oy: float,
             return _refine_edge(mask, bw, bh, ox, oy, nx, ny, max(0.0, s - 0.5), s)
         s += 0.5
     return limit
-
-
 def _shorten_inner(ax: float, ay: float, bx: float, by: float, span: float, pitch: float,
                    la: tuple[float, float] | None, lb: tuple[float, float] | None,
                    prev: bool) -> tuple[float, float, float, float,
@@ -209,8 +189,6 @@ def _shorten_inner(ax: float, ay: float, bx: float, by: float, span: float, pitc
         k = 0.54 if gb < lim * 0.5 else 0.66
         return ax, ay, ax + (bx - ax) * k, ay + (by - ay) * k, (ax, ay), lb, True
     return ax, ay, bx, by, (ax, ay), (bx, by), False
-
-
 def _emit_curved(chain: list[tuple[float, float]], reg: Region, dist: array,
                  pitch: float, pull_comp: float, width: float) -> list[Stitch]:
     bw, bh, mask, x0, y0 = reg.bw, reg.bh, reg.mask, float(reg.bbox[0]), float(reg.bbox[1])
@@ -237,10 +215,10 @@ def _emit_curved(chain: list[tuple[float, float]], reg: Region, dist: array,
             sw = min(width, max(0.65, math.hypot(bx - ax, by - ay) * 0.72))
             out.append(Stitch(ax, ay, bx, by, reg.color_id, KIND_SATIN, sw, reg.rid))
     return out
-
 def generate_curved_satin(reg: Region, pitch: float, pull_comp: float,
                           width: float) -> list[Stitch]:
     """Generate auto-turning satin stitches perpendicular to thinned medial axis."""
+    width, pull_comp = _flatten_small_satin(reg, pull_comp, width)
     skel = _skeletonize(reg.mask, reg.bw, reg.bh)
     if len(skel) < 4:
         return generate_straight_satin(reg, pitch, pull_comp, width)

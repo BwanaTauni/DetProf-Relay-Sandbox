@@ -86,7 +86,9 @@ def _row_jitter(row_idx: int, rid: int) -> float:
 def generate_tatami(reg: Region, row_pitch: float, stitch_len: float,
                     stagger: tuple[float, ...], pull_comp: float, width: float,
                     angle: float | None = None, kind: int = KIND_TATAMI) -> list[Stitch]:
-    """Generate staggered boustrophedon tatami stitches filling a region."""
+    """Add a boundary running stitch, then fill with staggered tatami."""
+    edge = [Stitch(s.x0, s.y0, s.x1, s.y1, s.color_id, kind, 0.5, s.region_id)
+            for s in _bean(reg, pitch=3.0, width=0.5)[::3]] if kind == KIND_TATAMI else []
     ang = reg.stitch_angle if angle is None else angle
     vx, vy = math.cos(ang), math.sin(ang)
     ux, uy = -vy, vx
@@ -117,7 +119,7 @@ def generate_tatami(reg: Region, row_pitch: float, stitch_len: float,
         stitches.extend(row_out)
         u += row_pitch
         ridx += 1
-    return stitches
+    return edge + stitches
 
 def _underlay_angles(reg: Region, method: str) -> tuple[float, ...]:
     """Resolve explicit or width-selected underlay paths."""
