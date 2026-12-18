@@ -21,14 +21,14 @@ U build detprof/build.py - 248 -> raid:off bud:- entry:no nb:bench,config,fixtur
 U brief detprof/brief.py - 99 -> raid:off bud:- entry:no nb:config,seals,wavelock
 U wavelock detprof/wavelock.py - 220 -> raid:off bud:- entry:no nb:config,seals
 U gate_util detprof/gate_util.py - 153 -> raid:off bud:- entry:no nb:config,probe,heatmap,fixtures
-U emb_svg_io src/embroidery/svg_io.py - 249 -> raid:off bud:- entry:no nb:emb_regions,emb_planner,emb_shader,emb_cli,emb_svg_colors
+U emb_svg_io src/embroidery/svg_io.py - 248 -> raid:off bud:- entry:no nb:emb_regions,emb_planner,emb_shader,emb_cli,emb_svg_colors
 U emb_svg_colors src/embroidery/svg_colors.py - 151 -> raid:off bud:- entry:no nb:emb_svg_io
 U emb_png_io src/embroidery/png_io.py - 179 -> raid:off bud:- entry:no nb:emb_renderer,emb_planner
 U emb_regions src/embroidery/regions.py - 250 -> raid:off bud:- entry:no nb:emb_svg_io,emb_satin,emb_tatami,emb_motifs,emb_planner
 U emb_satin src/embroidery/satin.py - 250 -> raid:off bud:- entry:no nb:emb_regions,emb_tatami,emb_motifs,emb_planner,emb_renderer,emb_dst_io
 U emb_tatami src/embroidery/tatami.py - 162 -> raid:off bud:- entry:no nb:emb_regions,emb_satin,emb_motifs,emb_planner
 U emb_motifs src/embroidery/motifs.py - 163 -> raid:off bud:- entry:no nb:emb_regions,emb_satin,emb_tatami,emb_planner
-U emb_planner src/embroidery/planner.py - 247 -> raid:off bud:- entry:no nb:emb_svg_io,emb_png_io,emb_regions,emb_satin,emb_tatami,emb_motifs,emb_renderer,emb_cli,emb_dst_io,emb_tracer
+U emb_planner src/embroidery/planner.py - 248 -> raid:off bud:- entry:no nb:emb_svg_io,emb_png_io,emb_regions,emb_satin,emb_tatami,emb_motifs,emb_renderer,emb_cli,emb_dst_io,emb_tracer
 U emb_tracer src/embroidery/tracer.py - 88 -> raid:off bud:- entry:no nb:emb_planner
 U emb_dst_io src/embroidery/dst_io.py - 250 -> raid:off bud:- entry:no nb:emb_planner,emb_satin,emb_cli
 U emb_shader src/embroidery/shader.py - 195 -> raid:off bud:- entry:no nb:emb_svg_io,emb_renderer,emb_cli

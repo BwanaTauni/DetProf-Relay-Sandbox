@@ -243,7 +243,6 @@ def load_svg(svg_text: str, color_tol: float = 28.0, flat_tol: float = 0.25) -> 
     _walk(root, (1.0, 0.0, 0.0, 1.0, -ox, -oy), None, None, rule, 1.0,
           curve_tol, grads, (width, height), raw)
     palette, ids = _cluster_colors([it[0] for it in raw], color_tol)
-    order=sorted(range(len(raw)),key=lambda i:(not raw[i][3],sum(raw[i][0])<96))
-    shapes=tuple(SvgShape(n,ids[i],palette[ids[i]],*raw[i][1:])
-                 for n,i in enumerate(order))
+    shapes=tuple(SvgShape(n,ids[n],palette[ids[n]],*item[1:])
+                 for n,item in enumerate(raw))
     return SvgDocument(width=width, height=height, palette=palette, shapes=shapes)
