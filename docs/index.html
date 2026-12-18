@@ -42,6 +42,11 @@
   <button id="realismMode" class="mode active" type="button">Фотореализм</button>
   <button id="dstMode" class="mode" type="button">DST View</button>
   </div>
+        <div class="layer-controls" role="group" aria-label="Слои холста">
+  <label><input id="layerVector" type="checkbox">Вектор</label>
+  <label><input id="layerImage" type="checkbox" checked>Картинка</label>
+  <label><input id="layerEmbroidery" type="checkbox" checked>Вышивка</label>
+  </div>
         <div class="view-tools">
   <button id="fitView" class="icon-button" title="Вписать">⌗</button>
   <label>Масштаб <select id="zoom">
@@ -58,6 +63,7 @@
         <div id="imageStage" class="image-stage">
           <img id="beforeImage" alt="Исходный макет">
           <img id="afterImage" alt="Предпросмотр стежков">
+          <svg id="vectorLayer" aria-hidden="true" preserveAspectRatio="none"></svg>
           <canvas id="overlay" aria-label="Выбор и угол области">
   </canvas>
           <div id="curtainLine" class="curtain-line">
@@ -221,4 +227,24 @@
   </div>
     </aside>
   </main><script src="editor.js" defer></script><script src="app.js" defer></script>
+<script>
+document.addEventListener('DOMContentLoaded',()=>{
+  const svg=document.getElementById('vectorLayer'),ns='http://www.w3.org/2000/svg';
+  const checks=['layerVector','layerImage','layerEmbroidery'].map(id=>document.getElementById(id));
+  const paint=()=>{
+    svg.setAttribute('viewBox',`0 0 ${S.width} ${S.height}`);
+    svg.replaceChildren(...S.regions.filter(r=>!r.is_background).map(r=>{
+      const p=document.createElementNS(ns,'path');
+      p.setAttribute('d',(r.thumbnail||[]).map(points=>points.map((v,i)=>
+        `${i?'L':'M'}${v[0]} ${v[1]}`).join(' ')+' Z').join(' '));
+      p.setAttribute('fill',r.color);p.setAttribute('fill-rule','evenodd');return p;}));
+    document.body.classList.toggle('vector-on',checks[0].checked);
+    document.body.classList.toggle('image-off',!checks[1].checked);
+    document.body.classList.toggle('embroidery-off',!checks[2].checked);
+    if(!checks[2].checked&&S.viewMode==='dst')document.getElementById('realismMode').click();
+  };
+  checks.forEach(c=>c.addEventListener('change',paint));
+  new MutationObserver(paint).observe(document.getElementById('areaList'),{childList:true});paint();
+});
+</script>
 </body></html>

@@ -41,6 +41,18 @@ button { cursor: pointer; }
   display: flex; align-items: center; justify-content: space-between;
 }
 .canvas-toolbar { min-height: 46px; padding-bottom: 12px; }
+.layer-controls { display:flex; align-items:center; gap:4px; }
+.layer-controls label { position:relative; cursor:pointer; padding:7px 9px;
+  border:1px solid var(--line); border-radius:6px; color:var(--muted); white-space:nowrap; }
+.layer-controls input { position:absolute; opacity:0; }
+.layer-controls input:checked { color:var(--accent); }
+.layer-controls label:has(input:checked) { color:var(--accent); border-color:var(--accent); }
+.layer-controls label:has(input:focus-visible) { outline:2px solid var(--accent); }
+#vectorLayer { display:none; position:absolute; inset:0; z-index:3; width:100%; height:100%;
+  pointer-events:none; }
+.vector-on #vectorLayer { display:block; }
+.image-off #beforeImage, .embroidery-off #afterImage { display:none; }
+.embroidery-off #curtainLine { display:none; }
 .canvas-toolbar > div:first-child { display: flex; flex-direction: column; gap: 4px; }
 .eyebrow { color: #7e8a9c; font: 10px 'DM Mono', monospace; letter-spacing: .13em; }
 .view-tools { gap: 14px; color: var(--muted); font-size: 11px; }
