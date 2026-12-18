@@ -87,11 +87,11 @@ def _order_for_dst(plan: StitchPlan, minimize_stops: bool,
                    stitches: tuple[Stitch, ...]) -> list[Stitch]:
     if not minimize_stops:
         return list(stitches)
-    rs = {r.rid: r.mode.startswith("satin") for r in plan.regions}
-    base = [s for s in stitches if not rs.get(s.region_id, False) and s.kind != KIND_SATIN]
-    satin = [s for s in stitches if rs.get(s.region_id, False) or s.kind == KIND_SATIN]
-    satin.sort(key=lambda s: (s.color_id, s.region_id))
-    return base + satin
+    from src.embroidery.dst_routes import order_for_dst
+    return order_for_dst(plan, minimize_stops, stitches)
+# DST helpers below encode the stitch stream and compact end-of-design records.
+# Keep these comments short so the mapped module size stays stable.
+# Routing itself is delegated to dst_routes for nearest-endpoint selection.
 def _tie(body: bytearray) -> int:
     for dx, dy in ((5, 0), (-3, 4), (-2, -4)):
         body.extend(encode_record(dx, dy, _FLAG_STITCH))
