@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#10141c">
   <title>DetProf · Студия вышивки</title>
-  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="style.css?v=61">
   <style>
     .object-dispatcher { display:grid; gap:8px; }
     .object-card { display:grid; grid-template-columns:120px 10px 1fr auto; gap:8px;
@@ -226,7 +226,7 @@
   <span class="tiny">Локально · без облака</span>
   </div>
     </aside>
-  </main><script src="editor.js" defer></script><script src="app.js" defer></script>
+  </main><script src="editor.js?v=61" defer></script><script src="app.js?v=61" defer></script>
 <script>
 document.addEventListener('DOMContentLoaded',()=>{
   const svg=document.getElementById('vectorLayer'),ns='http://www.w3.org/2000/svg';
@@ -237,14 +237,14 @@ document.addEventListener('DOMContentLoaded',()=>{
       const p=document.createElementNS(ns,'path');
       p.setAttribute('d',(r.thumbnail||[]).map(points=>points.map((v,i)=>
         `${i?'L':'M'}${v[0]} ${v[1]}`).join(' ')+' Z').join(' '));
-      p.setAttribute('fill',r.color);p.setAttribute('fill-rule','evenodd');return p;}));
+      p.setAttribute('fill',r.color);p.setAttribute('fill-rule','evenodd');
+      p.setAttribute('stroke',r.color);p.setAttribute('stroke-width','1.2');
+      p.setAttribute('stroke-linejoin','round');return p;}));
     document.body.classList.toggle('vector-on',checks[0].checked);
     document.body.classList.toggle('image-off',!checks[1].checked);
     document.body.classList.toggle('embroidery-off',!checks[2].checked);
     if(!checks[2].checked&&S.viewMode==='dst')document.getElementById('realismMode').click();
-  };
-  checks.forEach(c=>c.addEventListener('change',paint));
+  }; checks.forEach(c=>c.addEventListener('change',paint));
   new MutationObserver(paint).observe(document.getElementById('areaList'),{childList:true});paint();
 });
-</script>
-</body></html>
+</script></body></html>
