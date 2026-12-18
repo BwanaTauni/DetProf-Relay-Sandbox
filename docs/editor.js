@@ -95,18 +95,19 @@ function dstPoint(x,y,wm,hm) {
 }
 function drawDstPaths(ctx) {
   const wm=Number($('widthMm').value)||92,hm=Number($('heightMm').value)||61;
-  ctx.lineWidth=1.5/(S.dpr*S.zoom);ctx.lineCap='round';
-  S.dstPaths.forEach(p=>{
-    const [x0,y0]=dstPoint(p.x0,p.y0,wm,hm),[x1,y1]=dstPoint(p.x1,p.y1,wm,hm);
-    ctx.strokeStyle=S.palette[p.color]||'#61e7c0';ctx.setLineDash([]);
-    ctx.beginPath();ctx.moveTo(x0,y0);ctx.lineTo(x1,y1);ctx.stroke();
-    ctx.fillStyle=ctx.strokeStyle;ctx.beginPath();
-    ctx.arc(x1,y1,1/(S.dpr*S.zoom),0,7);ctx.fill(); });
-  ctx.strokeStyle='#ffbf69';
-  ctx.setLineDash([4/(S.dpr*S.zoom),3/(S.dpr*S.zoom)]);
+  const px=1/(S.dpr*S.zoom);ctx.lineWidth=px;ctx.lineCap='round';
+  ctx.strokeStyle='rgba(255,191,105,.45)';ctx.globalAlpha=.55;
+  ctx.setLineDash([3*px,3*px]);
   S.dstEvents.filter(p=>['jump','trim'].includes(p.kind)).forEach(p=>{
     const [x0,y0]=dstPoint(p.x0,p.y0,wm,hm),[x1,y1]=dstPoint(p.x1,p.y1,wm,hm);
     ctx.beginPath();ctx.moveTo(x0,y0);ctx.lineTo(x1,y1);ctx.stroke();
-    if(p.kind==='trim')ctx.fillRect(x1-2/S.dpr,y1-2/S.dpr,4/S.dpr,4/S.dpr);});
-  ctx.setLineDash([]);
+  });
+  ctx.globalAlpha=1;ctx.setLineDash([]);
+  S.dstPaths.forEach(p=>{
+    const [x0,y0]=dstPoint(p.x0,p.y0,wm,hm),[x1,y1]=dstPoint(p.x1,p.y1,wm,hm);
+    ctx.strokeStyle=S.palette[p.color]||'#61e7c0';
+    ctx.beginPath();ctx.moveTo(x0,y0);ctx.lineTo(x1,y1);ctx.stroke();
+    ctx.fillStyle=ctx.strokeStyle;ctx.beginPath();
+    ctx.arc(x1,y1,1.2*px,0,Math.PI*2);ctx.fill();
+  });
 }

@@ -112,6 +112,9 @@ function requestData() {
   $('dstMode').classList.toggle('active',mode==='dst');
   ['beforeImage','afterImage'].forEach(id=>$(id).style.visibility=mode==='dst'?'hidden':'visible');
   $('curtainLine').style.display=mode==='dst'?'none':'block';
+  $('vectorLayer').style.display=mode==='dst'?'none':'';
+  $('vectorLayer').style.zIndex='1';
+  document.body.classList.toggle('dst-view',mode==='dst');
   if(mode==='dst' && S.server){ const data=await post('/api/dst_preview',requestData());
     S.dstPaths=data.stitches||[]; S.dstEvents=data.events||[];
     status(`DST · ${S.dstPaths.length} · J${data.jumps} · T${data.trims}`); }
@@ -131,7 +134,7 @@ function requestData() {
   if(S.viewMode==='dst') await setViewMode('dst'); } function drawOverlay() {
   const c=$('overlay'),ctx=c.getContext('2d');
   ctx.clearRect(0,0,S.width,S.height); ctx.lineWidth=1.5/(S.dpr*S.zoom);
-  if(S.viewMode==='dst') drawDstPaths(ctx); if (S.box) {
+  if(S.viewMode==='dst'){ drawDstPaths(ctx); return; } if (S.box) {
     ctx.strokeStyle='#7de0b2';ctx.setLineDash([5/(S.dpr*S.zoom),3/(S.dpr*S.zoom)]);
     ctx.strokeRect(S.box[0], S.box[1], S.box[2]-S.box[0], S.box[3]-S.box[1]); }
   const r = S.regions.find(x => x.id === S.selected); if (!r) return;
