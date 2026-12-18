@@ -79,12 +79,12 @@ def _build_plan(gw: int, gh: int, palette: tuple[RGB, ...], cmap: array,
     ordered = _sewing_order(regions)
     factor = {"silky": 0.78, "plush": 1.65, "heavy": 2.35,
               "macro_relief": 1.45}.get(conf.texture, 1.0)
-    stitches = [Stitch(*s[:6], s.width*factor, s.region_id) for reg in ordered
-                for s in _digitize_region(reg, conf)]
+    stitches = [Stitch(*s[:6], s.width*factor, s.region_id)
+                for reg in ordered for s in _digitize_region(reg, conf)
+                if math.hypot(s.x1-s.x0, s.y1-s.y0) * conf.mm_per_px >= 0.4]
     return StitchPlan(gw, gh, palette, cmap, tuple(ordered), tuple(stitches),
                       _compute_stats(ordered, stitches, palette, conf))
 def machine_stitches(plan: StitchPlan, mm_per_px: float = 0.145) -> tuple[Stitch, ...]:
-    """Filter unsafe micro-moves and split satin strokes longer than ten millimeters."""
     out = []
     for st in plan.stitches:
         dx, dy = st.x1 - st.x0, st.y1 - st.y0
