@@ -1,15 +1,14 @@
 """Pure-stdlib SVG parser (transforms, arcs, Beziers), flattener, and color clustering."""
 from __future__ import annotations
 import math, re, xml.etree.ElementTree as ET; from dataclasses import dataclass
+from src.embroidery.svg_colors import SVG_NAMED_COLORS
 Point=tuple[float,float]; RGB=tuple[int,int,int]; Matrix=tuple[float,float,float,float,float,float]
 _ID: Matrix = (1.0, 0.0, 0.0, 1.0, 0.0, 0.0)
 _TOK_RE = re.compile(r"[MmLlHhVvCcSsQqTtAaZz]|[-+]?(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?")
 _NUM_RE = re.compile(r"[-+]?(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?")
 _TF_RE = re.compile(r"(matrix|translate|scale|rotate|skewX|skewY)\s*\(([^)]*)\)")
 _SKIP = ("defs", "clipPath", "mask", "symbol", "style", "title", "desc")
-_NAMED = dict(zip("black white orange brown red blue green yellow gray grey navy gold".split(),
-    "000000 ffffff ffa500 a52a2a ff0000 0000ff 008000 ffff00 "
-    "808080 808080 000080 ffd700".split()))
+_NAMED = SVG_NAMED_COLORS
 @dataclass(frozen=True)
 class SvgShape:
     index: int; color_id: int; rgb: RGB; polygons: tuple[tuple[Point, ...], ...]
