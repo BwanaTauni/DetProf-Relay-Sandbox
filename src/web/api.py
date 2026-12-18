@@ -21,12 +21,44 @@ class ApiState:
         self.last_tech: dict[str, object] = {}
 def _data_url(data: bytes, mime: str) -> str:
     return "data:" + mime + ";base64," + base64.b64encode(data).decode("ascii")
+def _mask_rings(region) -> tuple[tuple[tuple[int, int], ...], ...]:
+    """Trace cell boundaries when source SVG rings cannot represent a component."""
+    bw, bh, mask = region.bw, region.bh, region.mask
+    edges = {}
+    def add(a, b):
+        edges.setdefault(a, []).append(b)
+    for y in range(bh):
+        for x in range(bw):
+            i = y * bw + x
+            if not mask[i]:
+                continue
+            if y == 0 or not mask[i-bw]: add((x, y), (x+1, y))
+            if x+1 == bw or not mask[i+1]: add((x+1, y), (x+1, y+1))
+            if y+1 == bh or not mask[i+bw]: add((x+1, y+1), (x, y+1))
+            if x == 0 or not mask[i-1]: add((x, y+1), (x, y))
+    rings = []
+    while edges:
+        start = min(edges); point = start; ring = []
+        while point in edges:
+            ring.append((point[0]+region.bbox[0], point[1]+region.bbox[1]))
+            targets = edges[point]
+            next_point = targets.pop()
+            if not targets:
+                del edges[point]
+            point = next_point
+            if point == start:
+                break
+        if len(ring) >= 3: rings.append(tuple(ring))
+    return tuple(rings)
+
+
 def _region_json(regions) -> list[dict[str, object]]:
     return [{"id": r.rid, "color": "#%02x%02x%02x" % r.rgb,
              "type": r.mode, "angle": math.degrees(r.stitch_angle),
              "bbox": list(r.bbox), "area": r.area,
              "enabled": not r.is_background, "is_background": r.is_background,
-             "thumbnail": [[list(p) for p in ring] for ring in r.outline]}
+             "thumbnail": [[list(p) for p in ring]
+                           for ring in (r.outline or _mask_rings(r))]}
             for r in regions]
 def _svg_mm_size(text: str, width: int, height: int) -> tuple[float, float]:
     """Use declared physical SVG dimensions, otherwise normalize long side to 90 mm."""
