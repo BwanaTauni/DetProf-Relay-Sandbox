@@ -17,7 +17,8 @@ class StitchConfig:
     tatami_pitch: float = 1.22; tatami_len: float = 9.2; tatami_width: float = 1.46
     tatami_stagger: tuple[float, ...] = (0.0, 0.25, 0.50, 0.75)
     satin_pitch: float = 0.84; satin_width: float = 1.10; pull_comp: float = 0.45
-    underlay: bool = True; underlay_pitch: float = 5.4; min_area: int = 4; mm_per_px: float = 0.145
+    underlay: bool = True; underlay_pitch: float = 5.4; min_area: int = 4
+    mm_per_px: float = 0.145
     material: str = "rayon"; texture: str = "silky"
     motif: str = "none"; motif_pitch: float = 8.0
 @dataclass(frozen=True)
@@ -37,7 +38,8 @@ def _merge_motif_stitches(stitches: list[Stitch], limit: float = 5.5,
             p = out[-1]; ax, ay = p.x1-p.x0, p.y1-p.y0; bx, by = s.x1-s.x0, s.y1-s.y0
             la, lb = math.hypot(ax, ay), math.hypot(bx, by)
             linked = math.hypot(p.x1-s.x0, p.y1-s.y0) < 0.01
-            turn = -0.25 if bean else 0.25; smooth = la*lb > 1e-8 and (ax*bx+ay*by)/(la*lb) >= turn
+            turn = -0.25 if bean else 0.25
+            smooth = la*lb > 1e-8 and (ax*bx+ay*by)/(la*lb) >= turn
             if linked and smooth and la+lb <= limit:
                 out[-1] = Stitch(p.x0,p.y0,s.x1,s.y1,p.color_id,p.kind,p.width,p.region_id)
                 continue
@@ -47,22 +49,8 @@ def _merge_motif_stitches(stitches: list[Stitch], limit: float = 5.5,
                                                    s.kind, s.width, s.region_id), s)]
     return out
 def _digitize_region(reg: Region, cfg: StitchConfig) -> list[Stitch]:
-    if reg.mode in MOTIFS:
-        raw = generate_motif_tatami(reg, reg.mode, cfg.motif_pitch, cfg.tatami_width)
-        if raw: return _merge_motif_stitches(raw)
-    if reg.mode == "bean_outline":
-        return _merge_motif_stitches(generate_bean_outline(reg), bean=True)
-    if reg.mode == "satin_dot": return generate_satin_dot(reg)
-    out = generate_underlay(reg, cfg.underlay_pitch, cfg.tatami_len,
-                            cfg.tatami_width) if cfg.underlay else []
-    if reg.mode == "tatami":
-        out.extend(generate_tatami(reg, cfg.tatami_pitch, cfg.tatami_len,
-                                   cfg.tatami_stagger, cfg.pull_comp, cfg.tatami_width))
-    elif reg.mode == "satin_curved":
-        out.extend(generate_curved_satin(reg, cfg.satin_pitch, cfg.pull_comp, cfg.satin_width))
-    else:
-        out.extend(generate_straight_satin(reg, cfg.satin_pitch, cfg.pull_comp, cfg.satin_width))
-    return out
+    from src.embroidery.plan_helpers import digitize_region
+    return digitize_region(reg, cfg)
 def _compute_stats(regions: list[Region], stitches: list[Stitch],
                    palette: tuple[RGB, ...], cfg: StitchConfig) -> dict[str, object]:
     by_kind = {KIND_TATAMI: 0, KIND_SATIN: 0, KIND_UNDERLAY: 0}
@@ -149,8 +137,8 @@ def _median_cut_kmeans(bins: list[tuple[int, float, float, float]], k: int,
             acc += b[0]
             if acc >= half and j < len(bx): mid = j; break
         boxes.extend((bx[:mid], bx[mid:]))
-    cents = [(sum(b[0] * b[1] for b in bx) / w, sum(b[0] * b[2] for b in bx) / w,
-              sum(b[0] * b[3] for b in bx) / w) for bx in boxes for w in (sum(b[0] for b in bx),)]
+    cents = [tuple(sum(b[0] * b[i] for b in bx) / w for i in (1, 2, 3))
+             for bx in boxes for w in (sum(b[0] for b in bx),)]
     return _refine_palette(bins, cents, color_tol)
 def _refine_palette(bins: list[tuple[int, float, float, float]],
                     cents: list[tuple[float, float, float]],
@@ -235,7 +223,8 @@ def plan_embroidery_png(path: str | Path, cfg: StitchConfig | None = None, max_c
     regions = extract_regions_from_maps(gw, gh, smap, cmap, palette,
         conf.satin_max_hw, conf.min_area, outlines)
     return _build_plan(gw, gh, palette, cmap, regions, conf)
-def export_plan_json(plan: StitchPlan, path: str | Path, cfg: StitchConfig | None = None) -> None:
+def export_plan_json(plan: StitchPlan, path: str | Path,
+                     cfg: StitchConfig | None = None) -> None:
     """Write a compact machine-readable stitch plan JSON (UTF-8, LF)."""
     payload = {"width": plan.width, "height": plan.height,
                "palette": [f"#{r:02x}{g:02x}{b:02x}" for r, g, b in plan.palette],
