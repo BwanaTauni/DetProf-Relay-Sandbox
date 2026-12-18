@@ -8,6 +8,16 @@ from src.embroidery.satin import KIND_SATIN, KIND_TATAMI, Stitch
 MOTIFS = ("diamonds", "basketweave", "wave", "circles", "cross")
 
 
+def motif_quality_scale(width_mm: float, height_mm: float,
+                        quality: str = "high") -> float:
+    """Cap fast motif plans at 240 px on the long side, increasing stitch spacing."""
+    if quality not in ("fast", "high"):
+        raise ValueError("quality must be 'fast' or 'high'")
+    if not math.isfinite(width_mm + height_mm) or min(width_mm, height_mm) <= 0:
+        raise ValueError("design dimensions must be positive and finite")
+    return min(1.0, 24.0 / max(width_mm, height_mm)) if quality == "fast" else 1.0
+
+
 def _inside(reg: Region, x: float, y: float) -> bool:
     ix, iy = int(x), int(y)
     return 0 <= ix < reg.bw and 0 <= iy < reg.bh and reg.mask[iy * reg.bw + ix] != 0

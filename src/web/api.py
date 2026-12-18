@@ -6,6 +6,7 @@ from src.embroidery.dst_io import _encode_body, export_dst, export_exp, export_p
 from src.embroidery.planner import (StitchConfig, StitchPlan, plan_embroidery,
                                     plan_embroidery_png, tech_summary)
 from src.embroidery.svg_io import _sanitize_svg
+from src.embroidery.motifs import motif_quality_scale
 from src.embroidery.png_io import resize_nn, write_png_rgba
 from src.embroidery.renderer import render_plan; from src.embroidery.shader import RenderConfig
 from src.web.svg_replan import edited_region, render_vector_plan as _render_plan
@@ -131,20 +132,24 @@ def render(state: ApiState, payload: dict[str, object]) -> dict[str, object]:
     """Render an edited plan and return PNG data, regions and machine tech metrics."""
     if state.plan is None:
         raise ValueError("load a design first")
-    plan = _render_plan(state.plan, payload, state.source_url)
+    width_mm = float(payload.get("width_mm", state.plan.width*.145))
+    height_mm = float(payload.get("height_mm", state.plan.height*.145))
+    quality = str(payload.get("quality", "high" if payload.get("final_quality") else "fast"))
+    factor = motif_quality_scale(width_mm, height_mm, quality)
+    plan_payload = {**payload, "width_mm": width_mm*factor,
+                    "height_mm": height_mm*factor, "final_quality": quality == "high"}
+    plan = _render_plan(state.plan, plan_payload, state.source_url)
     png = _png_bytes(plan, str(payload.get("material", "rayon")),
-                     str(payload.get("texture", "silky")),
-                     float(payload.get("width_mm", plan.width*.145)),
-                     float(payload.get("height_mm", plan.height*.145)),
-                     bool(payload.get("final_quality", False)))
-    mmpp = float(payload.get("width_mm", plan.width*.145))/plan.width
+                     str(payload.get("texture", "silky")), width_mm, height_mm,
+                     quality == "high")
+    mmpp = width_mm/plan.width
     _, counts, _, _, thread_mm = _encode_body(plan, mmpp, True)
     nst, _, stops, trims = counts
     tech = tech_summary(plan, mmpp, nst, trims, stops, thread_mm / 1000.0)
     state.rendered, state.last_plan, state.last_tech = png, plan, tech
     return {"preview": _data_url(png, "image/png"), "width": plan.width,
             "height": plan.height,
-            "quality": "final" if payload.get("final_quality") else "preview",
+            "quality": quality,
             "regions": _region_json(plan.regions), "tech": tech}
 def _dst_events(records: list[dict[str, object]]) -> list[dict[str, object]]:
     events, x, y, i = [], 0, 0, 0
@@ -185,7 +190,7 @@ def dst_preview(state: ApiState, payload: dict[str, object]) -> dict[str, object
 
 def export(state: ApiState, payload: dict[str, object]) -> dict[str, object]:
     """Generate an embroidery file or operator text sheet as base64."""
-    render(state, {**payload, "final_quality": True})
+    render(state, {**payload, "quality": "high", "final_quality": True})
     plan, kind = state.last_plan, str(payload.get("format", "DST")).upper()
     mmpp = float(payload.get("width_mm", plan.width*.145))/plan.width
     with tempfile.TemporaryDirectory() as d:
