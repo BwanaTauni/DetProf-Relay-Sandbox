@@ -9,6 +9,8 @@ from src.embroidery.dst_io import export_dst, inspect_dst
 from src.embroidery.png_io import read_png_rgba
 from src.web.api import _edited_region
 from src.embroidery.planner import plan_embroidery_png
+from src.embroidery.plan_helpers import centerline_stitches
+from src.embroidery.regions import Region
 from src.embroidery.regions import rasterize_document
 from src.embroidery.svg_io import load_svg
 
@@ -22,6 +24,14 @@ class CoreRegression(unittest.TestCase):
     def setUpClass(cls):
         cls.width, cls.height, cls.rgba = read_png_rgba(REFERENCE)
         cls.plan = plan_embroidery_png(REFERENCE)
+
+    def test_tiny_satin_fallback_emits_stitches(self):
+        reg = Region(62, 0, 0, (0, 0, 0), (3, 4, 4, 8), 4,
+                     bytearray((1, 1, 1, 1)), 1.0, 1.57, 0.0,
+                     "satin_straight", 0.0)
+        stitches = centerline_stitches(reg, 1.1)
+        self.assertTrue(stitches)
+        self.assertTrue(all(s.region_id == 62 for s in stitches))
 
     def test_reference_color_silhouettes(self):
         pixels = self.width * self.height
