@@ -117,7 +117,7 @@ def _encode_body(plan: StitchPlan, mm_per_px: float, minimize_stops: bool
             trims, thread_units, hidden)
         dx, dy = sx1 - cx, sy1 - cy
         if dx or dy:
-            parts=split_dst_delta(dx,dy,45)
+            parts=split_dst_delta(dx,dy,40)
             body.extend(b"".join(encode_record(ax,ay,_FLAG_STITCH) for ax,ay in parts))
             n_st += len(parts); thread_units += math.hypot(dx, dy); cx, cy = sx1, sy1
         last = i + 1 == len(items) or items[i + 1].region_id != st.region_id
@@ -138,7 +138,7 @@ def _route_start(body: bytearray, st: Stitch, sx: int, sy: int, cx: int, cy: int
                  ) -> tuple[int, int, int, int, int, int, float]:
     dist = math.hypot(sx - cx, sy - cy)
     boundary = rid is not None and rid != st.region_id; same_color = cid == st.color_id
-    needs_trim = same_color and dist > 15.0 and not hidden
+    needs_trim = same_color and dist > 60.0
     if boundary and same_color and (hidden or dist <= 15.0):
         body.extend(encode_record(sx - cx, sy - cy, _FLAG_STITCH))
         nst += 1; thread += dist; cx, cy = sx, sy

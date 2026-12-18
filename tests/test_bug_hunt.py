@@ -8,6 +8,7 @@ from src.embroidery.planner import StitchPlan
 from src.embroidery.regions import Region
 from src.embroidery.satin import Stitch, KIND_TATAMI
 from src.embroidery.svg_io import load_svg
+from src.embroidery.planner import plan_embroidery
 
 
 def stitch_audit(path, max_mm=6.5):
@@ -72,6 +73,20 @@ class StitchBugHuntTests(unittest.TestCase):
         self.assertEqual(len(shapes), 4)
         self.assertEqual(sum(shape.rgb == (255, 255, 255) for shape in shapes), 1)
         self.assertIn((0, 0, 0), [shape.rgb for shape in shapes])
+
+    def test_showcase_batch_has_no_long_air_stitches_or_white_artifacts(self):
+        files = sorted(Path("fixtures/showcase_batch").glob("*.svg"))
+        self.assertEqual(len(files), 8)
+        with tempfile.TemporaryDirectory() as folder:
+            for source in files:
+                with self.subTest(svg=source.name):
+                    text = source.read_text(encoding="utf-8")
+                    doc = load_svg(text)
+                    self.assertNotIn((255, 255, 255), [shape.rgb for shape in doc.shapes])
+                    plan = plan_embroidery(text)
+                    path = Path(folder) / f"{source.stem}.dst"
+                    export_dst(plan, path)
+                    self.assertEqual(stitch_audit(path), [])
 
 
 if __name__ == "__main__":
