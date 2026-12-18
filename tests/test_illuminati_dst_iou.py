@@ -1,12 +1,14 @@
 """Silhouette IoU regression between the committed Illuminati DST and target."""
+import tempfile
 import unittest
 from pathlib import Path
 
-from src.embroidery.dst_io import inspect_dst
+from src.embroidery.dst_io import export_dst, inspect_dst
+from src.embroidery.planner import plan_embroidery_png
 from src.embroidery.png_io import read_png_rgba
 
 ROOT = Path(__file__).resolve().parents[1]
-DST = ROOT / 'docs/relay/Moclinamaud-Hurricane/artifacts/illuminati.dst'
+DST = ROOT / 'renders/illuminati.dst'
 REFERENCE = ROOT / 'docs/relay/Moclinamaud-Hurricane/artifacts/01_source_flat.png'
 
 
@@ -59,6 +61,13 @@ class IlluminatiDstIoU(unittest.TestCase):
         inter=sum(a and b for a,b in zip(target,predicted))
         union=sum(a or b for a,b in zip(target,predicted))
         self.assertGreater(inter/union,0.97)
+
+    def test_dst_regenerates_deterministically(self):
+        plan=plan_embroidery_png(REFERENCE)
+        with tempfile.TemporaryDirectory() as folder:
+            rebuilt=Path(folder)/'illuminati.dst'
+            export_dst(plan,rebuilt,label='ILLUMINATI-LOGO')
+            self.assertEqual(rebuilt.read_bytes(),DST.read_bytes())
 
 
 if __name__=='__main__': unittest.main()
