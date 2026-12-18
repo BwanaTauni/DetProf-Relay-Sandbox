@@ -17,7 +17,7 @@ class StitchConfig:
     tatami_pitch: float = 1.22; tatami_len: float = 9.2; tatami_width: float = 1.46
     tatami_stagger: tuple[float, ...] = (0.0, 0.25, 0.50, 0.75)
     satin_pitch: float = 0.84; satin_width: float = 1.10; pull_comp: float = 0.45
-    underlay: bool = True; underlay_pitch: float = 5.4; min_area: int = 8; mm_per_px: float = 0.145
+    underlay: bool = True; underlay_pitch: float = 5.4; min_area: int = 4; mm_per_px: float = 0.145
     material: str = "rayon"; texture: str = "silky"
     motif: str = "none"; motif_pitch: float = 8.0
 @dataclass(frozen=True)
@@ -25,11 +25,8 @@ class StitchPlan:
     """Complete resolution-independent embroidery stitch plan."""
     width: int; height: int; palette: tuple[RGB, ...]; color_map: array
     regions: tuple[Region, ...]; stitches: tuple[Stitch, ...]; stats: dict[str, object]
-def _lum(rgb: RGB) -> float: return 0.299 * rgb[0] + 0.587 * rgb[1] + 0.114 * rgb[2]
 def _sewing_order(regions: list[Region]) -> list[Region]:
-    fill = ("tatami",) + MOTIFS
-    return sorted(regions, key=lambda r: (
-        (0, 1 if _lum(r.rgb) > 55.0 else 0, -r.area) if r.mode in fill else (1, 0, r.shape_id)))
+    return sorted(regions, key=lambda r: (r.shape_id, r.rid))
 def _merge_motif_stitches(stitches: list[Stitch], limit: float = 5.5,
                           bean: bool = False) -> list[Stitch]:
     if bean: stitches = stitches[::3]

@@ -205,7 +205,7 @@ def _match_outline(rings: tuple[tuple[Point, ...], ...],
     return tuple(selected)
 def extract_regions_from_maps(gw: int, gh: int, smap: array, cmap: array,
                               palette: tuple[RGB, ...], satin_max_hw: float = 13.5,
-                              min_area: int = 8, shape_outlines: Outlines = (),
+                              min_area: int = 4, shape_outlines: Outlines = (),
                               background_ids: tuple[int, ...] = ()
                               ) -> list[Region]:
     """Extract and classify 4-connected regions from pre-built shape and color maps."""
@@ -216,7 +216,7 @@ def extract_regions_from_maps(gw: int, gh: int, smap: array, cmap: array,
             if seen[row + x] or smap[row + x] < 0 or cmap[row + x] < 0:
                 continue
             sid, pts = _flood_component(smap, seen, gw, gh, x, y)
-            if len(pts) < max(16,min_area): continue
+            if len(pts) < max(4,min_area): continue
             cid, (bbox, mask) = int(cmap[row + x]), _build_mask(pts)
             _, max_d = chamfer_dist(mask, bbox[2] - bbox[0], bbox[3] - bbox[1])
             major, mstd = _pca_stats(pts)
@@ -239,7 +239,7 @@ def point_in_region(region: Region, x: float, y: float) -> bool:
     return sum((a[1]>y)!=(b[1]>y) and x<(b[0]-a[0])*(y-a[1])/(b[1]-a[1])+a[0]
                for a,b in edges)%2==1
 def extract_regions(doc: SvgDocument, work_scale: float = 1.0,
-                    satin_max_hw: float = 13.5, min_area: int = 8
+                    satin_max_hw: float = 13.5, min_area: int = 4
                     ) -> tuple[int, int, array, list[Region]]:
     """Split flattened SVG into classified connected regions ready for stitching."""
     gw, gh, smap, cmap = rasterize_document(doc, work_scale)
