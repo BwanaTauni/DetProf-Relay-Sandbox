@@ -42,6 +42,28 @@ function contourVertex(p,r) {
     if(d<dist){best={ring:ri,index:vi};dist=d;}})); return best;
 }
 
+function initQualityControl() {
+  const menu=document.createElement('select');menu.id='qualityMode';menu.className='wide';
+  menu.add(new Option('Быстрое превью','fast'));
+  menu.add(new Option('Высокое качество','high'));
+  $('renderNow').before(menu);
+  menu.onchange=()=>renderNow(menu.value==='high').catch(e=>status(e.message));
+}
+function initObjectPicker() {
+  const button=$('selectBox'),canvas=$('overlay');
+  button.textContent='◉ Выбор объекта';
+  button.onclick=()=>{const on=button.classList.toggle('active');
+    button.textContent=on?'◉ Выбор объекта':'✥ Панорамирование';
+    S.hovered=null;drawOverlay();};
+  const hover=e=>{
+    if(!button.classList.contains('active')||S.panning||S.rotating||S.vertex)return;
+    const p=canvasPoint(e,canvas),candidate=areaAt(p.x,p.y),id=candidate?.id??null;
+    S.dragging=false;S.box=null;
+    if(S.hovered!==id){S.hovered=id;canvas.style.cursor=id?'pointer':'crosshair';drawOverlay();}
+  };
+  canvas.addEventListener('pointermove',hover);
+  canvas.addEventListener('pointerleave',()=>{S.hovered=null;drawOverlay();});
+}
 function bindCanvasPointer() {
   const c=$('overlay'), d=$('angleDial');
   c.onpointerdown=e=>{const p=canvasPoint(e,c),r=S.regions.find(x=>x.id===S.selected);

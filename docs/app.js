@@ -52,7 +52,7 @@ $('techSummary').textContent='Демо · 3 области';}async function dete
   try { S.server = (await (await fetch('/api/health')).json()).ok; } catch (_) { S.server = false; }
   $('connection').textContent = S.server ? 'Локальный сервер · подключён' :
   'Демо · нет сервера'; if(!S.server)await loadDemo(); } function resetCanvas() {
-  Object.assign(S, {regions: [], spools: [], selected: null, box: null,
+  Object.assign(S, {regions: [], spools: [], selected: null, box: null, hovered: null,
     before: '', after: '', zoom: 1, panX: 0, panY: 0, dragging: false,
     rotating:false,panning:false,panStart:null,viewMode:'realism',dstPaths:[]});
   $('beforeImage').style.visibility=$('afterImage').style.visibility='visible';
@@ -102,7 +102,8 @@ function requestData() {
     width_mm:Number($('widthMm').value),height_mm:Number($('heightMm').value),
     material:$('material').value,texture:$('texture').value,
     density:Number($('density').value),pull_comp:Number($('pullComp').value),
-    thread_width_mm:Number($('threadWidth').value),spool_order:S.spools}; } function demoPreview() {
+    thread_width_mm:Number($('threadWidth').value),spool_order:S.spools,
+    quality:$('qualityMode')?.value||'fast'}; } function demoPreview() {
   const color=$('material').value==='metallic'?'#edc66f':'#7de0b2';
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${S.width}" height="${S.height}">
   <rect width="100%" height="100%" fill="#202630"/><path d="M12 14h85" stroke="${color}"/>
@@ -137,6 +138,9 @@ function requestData() {
   if(S.viewMode==='dst'){ drawDstPaths(ctx); return; } if (S.box) {
     ctx.strokeStyle='#7de0b2';ctx.setLineDash([5/(S.dpr*S.zoom),3/(S.dpr*S.zoom)]);
     ctx.strokeRect(S.box[0], S.box[1], S.box[2]-S.box[0], S.box[3]-S.box[1]); }
+  const hover=S.regions.find(x=>x.id===S.hovered);
+  ctx.globalAlpha=(hover&&hover.id!==S.selected)?0.4:1;
+  if(hover&&hover.id!==S.selected)drawSelectedContour(ctx,hover);ctx.globalAlpha=1;
   const r = S.regions.find(x => x.id === S.selected); if (!r) return;
   const [x0, y0, x1, y1] = r.bbox;
   drawSelectedContour(ctx,r);
@@ -151,7 +155,8 @@ function requestData() {
   const hit=r=>!r.is_background&&(r.thumbnail?.length ?
     r.thumbnail.reduce((n,p)=>n+inside(p),0)%2===1 :
     x>=r.bbox[0]&&x<=r.bbox[2]&&y>=r.bbox[1]&&y<=r.bbox[3]);
-  return S.regions.filter(hit).sort((a,b)=>a.area-b.area||b.id-a.id)[0]; }
+  return S.regions.filter(hit).sort((a,b)=>(b.shape_id??b.id)-(a.shape_id??a.id)||
+    a.area-b.area||a.id-b.id)[0]; }
 function setAngle(degrees) {
   const r = S.regions.find(x => x.id === S.selected); if (!r) return;
   r.angle = Math.round(degrees); $('angleValue').textContent = `${r.angle}°`;
@@ -221,8 +226,7 @@ function fitToScreen() {
   $('zoom').replaceChildren(...Array.from({length:80},(_,i)=>
     new Option(`${(i+1)*10}%`,((i+1)/10).toFixed(1))));
   $('fitView').title='Вписать в окно'; $('fitView').onclick = fitToScreen;
-  $('selectBox').onclick=()=>{const b=$('selectBox'),active=b.classList.toggle('active');
-    b.textContent=active?'▧ Рамка области':'✥ Панорамирование';};
+  initObjectPicker();
   $('canvasFrame').onwheel=e=>{e.preventDefault();const f=$('canvasFrame').getBoundingClientRect();
     const cx=e.clientX-f.left-f.width/2,cy=e.clientY-f.top-f.height/2,old=S.zoom;
     S.zoom=Math.max(.1,Math.min(8,old*(e.deltaY<0?1.1:.9)));
@@ -231,8 +235,8 @@ function fitToScreen() {
   $('allAreas').onclick=()=>{S.editContour=!S.editContour;drawOverlay();
     $('allAreas').classList.toggle('active',S.editContour);};
   $('spoolUp').onclick = () => moveSpool(-1); $('spoolDown').onclick = () => moveSpool(1);
-  $('renderNow').firstChild.textContent='Финальное качество ';
-  $('renderNow').onclick = () => renderNow(true).catch(e => alert(e.message));
+  $('renderNow').onclick=()=>{$('qualityMode').value='high';
+    renderNow(true).catch(e=>alert(e.message));};
   $('widthMm').oninput=$('heightMm').oninput=()=>{S.box=null;drawOverlay();};
   ['widthMm','heightMm','material','texture','density','pullComp'].forEach(id =>
     $(id).onchange = () => renderNow().catch(e => status(e.message)));
@@ -240,7 +244,7 @@ function fitToScreen() {
     if (r) { r.type = $('stitchType').value; renderNow(); } };
   $('density').oninput = e => $('densityValue').textContent = `${e.target.value} px`;
   $('pullComp').oninput = e => $('pullValue').textContent = `${e.target.value} мм`;
-  window.onresize=refreshCanvases; bindCanvasPointer();
+  window.onresize=refreshCanvases; bindCanvasPointer(); initQualityControl();
   document.querySelectorAll('[data-export]').forEach(b => b.onclick = () =>
     exportFile(b.dataset.export).catch(e => alert(e.message))); } bind(); detectServer();
 
