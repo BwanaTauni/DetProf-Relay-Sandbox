@@ -67,6 +67,15 @@ function bindCanvasPointer() {
   d.onpointerup=()=>{if(S.rotating){S.rotating=false;renderNow();}}; } 
 function applyView() {
   $('imageStage').style.transform = `translate(${S.panX}px,${S.panY}px) scale(${S.zoom})`; }
+function drawSelectedContour(ctx,r) {
+  if(!r.thumbnail?.length)return;
+  const scale=S.dpr*S.zoom; ctx.strokeStyle=r.enabled?'#ffe37d':'#ff6f78';
+  ctx.fillStyle=ctx.strokeStyle;ctx.lineWidth=1.5/scale;ctx.setLineDash([]);
+  r.thumbnail.forEach(ring=>{if(ring.length<2)return;ctx.beginPath();
+    ring.forEach((p,i)=>i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]));
+    ctx.closePath();ctx.stroke();ring.forEach(p=>{ctx.beginPath();
+      ctx.arc(p[0],p[1],2/scale,0,Math.PI*2);ctx.fill();});});
+}
 function drawNodes(ctx,r) {
   const size=3/(S.dpr*S.zoom); ctx.fillStyle='#ffd166';
   r.thumbnail?.forEach(g=>g.forEach(p=>

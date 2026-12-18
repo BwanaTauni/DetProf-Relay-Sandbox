@@ -136,13 +136,7 @@ function requestData() {
     ctx.strokeRect(S.box[0], S.box[1], S.box[2]-S.box[0], S.box[3]-S.box[1]); }
   const r = S.regions.find(x => x.id === S.selected); if (!r) return;
   const [x0, y0, x1, y1] = r.bbox;
-  if (S.editContour) drawNodes(ctx,r);
-  ctx.strokeStyle = r.enabled ? '#ffe37d' : '#ff6f78';
-  ctx.setLineDash([5/(S.dpr*S.zoom),3/(S.dpr*S.zoom)]);
-  ctx.strokeRect(x0,y0,x1-x0,y1-y0);
-  if(r.thumbnail?.length){ctx.beginPath();r.thumbnail.forEach(g=>g.forEach((p,i)=>
-    i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1])));ctx.closePath();ctx.stroke();}
-  ctx.setLineDash([]);
+  drawSelectedContour(ctx,r);
   const x = (x0+x1)/2, y = (y0+y1)/2, a = r.angle*Math.PI/180;
   ctx.strokeStyle='#47e4ff'; ctx.lineWidth=1.5/(S.dpr*S.zoom); ctx.beginPath();
   ctx.moveTo(x-Math.cos(a)*34, y-Math.sin(a)*34);
