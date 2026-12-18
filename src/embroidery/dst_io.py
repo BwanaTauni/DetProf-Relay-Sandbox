@@ -111,13 +111,13 @@ def _encode_body(plan: StitchPlan, mm_per_px: float, minimize_stops: bool
         sx1, sy1 = round((st.x1 - ox) * scale), -round((st.y1 - oy) * scale)
         hidden = can_hidden_travel(plan, cur_rid, st.region_id,
                                    (ox + cx / scale, oy - cy / scale),
-                                   (st.x0, st.y0), 12.1 / mm_per_px)
+                                   (st.x0, st.y0), 6.5 / mm_per_px)
         cx, cy, n_st, n_jp, n_co, trims, thread_units = _route_start(
             body, st, sx0, sy0, cx, cy, cur_cid, cur_rid, n_st, n_jp, n_co,
             trims, thread_units, hidden)
         dx, dy = sx1 - cx, sy1 - cy
         if dx or dy:
-            parts=split_dst_delta(dx,dy)
+            parts=split_dst_delta(dx,dy,45)
             body.extend(b"".join(encode_record(ax,ay,_FLAG_STITCH) for ax,ay in parts))
             n_st += len(parts); thread_units += math.hypot(dx, dy); cx, cy = sx1, sy1
         last = i + 1 == len(items) or items[i + 1].region_id != st.region_id
@@ -137,12 +137,14 @@ def _route_start(body: bytearray, st: Stitch, sx: int, sy: int, cx: int, cy: int
                  trims: int, thread: float, hidden: bool = False
                  ) -> tuple[int, int, int, int, int, int, float]:
     dist = math.hypot(sx - cx, sy - cy)
-    boundary = rid is not None and rid != st.region_id
-    if boundary and cid == st.color_id and (dist <= 30.0 or hidden):
+    boundary = rid is not None and rid != st.region_id; same_color = cid == st.color_id
+    needs_trim = same_color and dist > 15.0 and not hidden
+    if boundary and same_color and (hidden or dist <= 15.0):
         body.extend(encode_record(sx - cx, sy - cy, _FLAG_STITCH))
         nst += 1; thread += dist; cx, cy = sx, sy
-    elif cid is None or boundary or dist > 22.0:
-        if boundary:
+    elif cid is None or boundary or needs_trim or (dist > 22.0 and not hidden):
+        if boundary or needs_trim:
+            if needs_trim and not boundary: nst += _tie(body); thread += 15.0
             body.extend(encode_record(0, 0, _FLAG_COLOR)) if cid != st.color_id else None
             nco += int(cid != st.color_id)
             njp += _trim(body); trims += 1
@@ -152,14 +154,12 @@ def _route_start(body: bytearray, st: Stitch, sx: int, sy: int, cx: int, cy: int
     elif dist > 1.5:
         body.extend(encode_record(sx - cx, sy - cy, _FLAG_STITCH))
         nst += 1; thread += dist; cx, cy = sx, sy
-    if boundary or rid is None:
-        nst += _tie(body); thread += 15.0
+    if boundary or needs_trim or rid is None: nst += _tie(body); thread += 15.0
     return cx, cy, nst, njp, nco, trims, thread
 def export_dst(plan: StitchPlan, path: str | Path, mm_per_px: float = 0.145,
                label: str = "EMBROIDERY", minimize_stops: bool = True) -> dict[str, object]:
     body, counts, bounds, end_xy, thread_mm = _encode_body(plan, mm_per_px, minimize_stops)
-    n_st, n_jp, n_co, trims = counts
-    total = n_st + n_jp + n_co
+    n_st, n_jp, n_co, trims = counts; total = n_st + n_jp + n_co
     body.extend(encode_record(0, 0, _FLAG_END))
     header = _build_header(label, total, n_co, bounds, end_xy)
     out = Path(path)
