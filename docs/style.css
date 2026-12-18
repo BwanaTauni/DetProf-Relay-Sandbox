@@ -197,3 +197,13 @@ h2 { margin: 5px 0 0; font-size: 18px; }
   .sidebar { border-top: 1px solid var(--line); border-left: 0; }
   .canvas-frame { min-height: 55vh; }
 }
+@media (max-width: 600px) {
+  .topbar { height: auto; min-height: 60px; gap: 10px; padding: 10px; }
+  .brand > span:last-child { letter-spacing: .06em; }
+  .canvas-toolbar { grid-template-columns: minmax(0, 1fr) auto; gap: 6px; }
+  .view-modes { min-width: 0; gap: 3px; }
+  .view-modes .mode { padding: 6px 4px; font-size: 10px; white-space: nowrap; }
+  .layer-controls { max-width: 100%; overflow-x: auto; justify-content: flex-start; }
+  .canvas-toolbar .view-tools { flex-wrap: wrap; gap: 8px; }
+  #fitView { width: 32px; min-width: 32px; flex: 0 0 32px; white-space: nowrap; }
+}

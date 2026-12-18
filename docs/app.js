@@ -217,7 +217,7 @@ function fitToScreen() {
   $('zoom').onchange = e => { S.zoom=Number(e.target.value); applyView(); };
   $('zoom').replaceChildren(...Array.from({length:80},(_,i)=>
     new Option(`${(i+1)*10}%`,((i+1)/10).toFixed(1))));
-  $('fitView').textContent='Вписать в окно'; $('fitView').onclick = fitToScreen;
+  $('fitView').title='Вписать в окно'; $('fitView').onclick = fitToScreen;
   $('selectBox').onclick=()=>{const b=$('selectBox'),active=b.classList.toggle('active');
     b.textContent=active?'▧ Рамка области':'✥ Панорамирование';};
   $('canvasFrame').onwheel=e=>{e.preventDefault();const f=$('canvasFrame').getBoundingClientRect();
