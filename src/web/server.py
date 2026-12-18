@@ -51,6 +51,7 @@ class Handler(BaseHTTPRequestHandler):
     def _send(self, status: int, data: bytes, mime: str) -> None:
         self.send_response(status); self.send_header("Content-Type", mime)
         self.send_header("Content-Length", str(len(data)))
+        self.send_header("Cache-Control", "no-store")
         self.send_header("Access-Control-Allow-Origin", "*")
         self.send_header("Access-Control-Allow-Headers", "Content-Type")
         self.send_header("Access-Control-Allow-Methods", "GET,POST,OPTIONS")
