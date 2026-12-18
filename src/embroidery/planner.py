@@ -27,7 +27,7 @@ class StitchPlan:
     regions: tuple[Region, ...]; stitches: tuple[Stitch, ...]; stats: dict[str, object]
 def _sewing_order(regions: list[Region]) -> list[Region]:
     """Preserve source paint order and stable component order within shapes."""
-    return sorted(regions, key=lambda r: r.shape_id)
+    return sorted(regions, key=lambda r: (r.shape_id, r.rid))
 def _merge_motif_stitches(stitches: list[Stitch], limit: float = 5.5,
                           bean: bool = False) -> list[Stitch]:
     if bean: stitches = stitches[::3]

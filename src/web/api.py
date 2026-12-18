@@ -5,6 +5,7 @@ from pathlib import Path
 from src.embroidery.dst_io import _encode_body, export_dst, export_exp, export_pes, inspect_dst
 from src.embroidery.planner import (StitchConfig, StitchPlan, plan_embroidery,
                                     plan_embroidery_png, tech_summary)
+from src.embroidery.svg_io import _sanitize_svg
 from src.embroidery.png_io import resize_nn, write_png_rgba
 from src.embroidery.renderer import render_plan; from src.embroidery.shader import RenderConfig
 from src.web.svg_replan import edited_region, render_vector_plan as _render_plan
@@ -29,7 +30,7 @@ def _region_json(regions) -> list[dict[str, object]]:
             for r in regions]
 def _svg_mm_size(text: str, width: int, height: int) -> tuple[float, float]:
     """Use declared physical SVG dimensions, otherwise normalize long side to 90 mm."""
-    root = ET.fromstring(text); units = {"mm": 1., "cm": 10., "in": 25.4,
+    root = ET.fromstring(_sanitize_svg(text)); units = {"mm": 1., "cm": 10., "in": 25.4,
                                        "pt": 25.4/72, "pc": 25.4/6}
     vals = []
     for key in ("width", "height"):
@@ -61,7 +62,7 @@ def load_file(state: ApiState, payload: dict[str, object]) -> dict[str, object]:
             Path(name_tmp).unlink(missing_ok=True)
         mime = "image/png"
     else:
-        text = data.decode("utf-8-sig")
+        text = _sanitize_svg(data.decode("utf-8-sig"))
         plan = plan_embroidery(text, cfg)
         physical_size = _svg_mm_size(text, plan.width, plan.height)
         data = text.encode("utf-8")
