@@ -1,6 +1,7 @@
 """JSON and multipart API for the stdlib embroidery service."""
 from __future__ import annotations
 import base64, math, os, tempfile, re, xml.etree.ElementTree as ET
+from dataclasses import replace
 from pathlib import Path
 from src.embroidery.dst_io import _encode_body, export_dst, export_exp, export_pes, inspect_dst
 from src.embroidery.planner import (StitchConfig, StitchPlan, plan_embroidery,
@@ -51,17 +52,28 @@ def _mask_rings(region) -> tuple[tuple[tuple[int, int], ...], ...]:
                 break
         if len(ring) >= 3: rings.append(tuple(ring))
     return tuple(rings)
-
-
 def _region_json(regions) -> list[dict[str, object]]:
-    return [{"id": r.rid, "color": "#%02x%02x%02x" % r.rgb,
-             "type": r.mode, "angle": math.degrees(r.stitch_angle),
-             "bbox": list(r.bbox), "area": r.area,
-             "enabled": not r.is_background, "is_background": r.is_background,
-             "shape_id": r.shape_id,
-             "thumbnail": [[list(p) for p in ring]
-                           for ring in (r.outline or _mask_rings(r))]}
-            for r in regions]
+    return [{"id":r.rid,"color":"#%02x%02x%02x"%r.rgb,"type":r.mode,
+             "angle":math.degrees(r.stitch_angle),"bbox":list(r.bbox),"area":r.area,
+             "enabled":not r.is_background,"is_background":r.is_background,
+             "shape_id":r.shape_id,"thumbnail":[[list(p) for p in ring]
+             for ring in (r.outline or _mask_rings(r))]} for r in regions]
+def _entry_exit_plan(plan, payload):
+    """Move each selected region's first and last stitches to serialized handles."""
+    settings=payload.get("regions",{}); stitches=list(plan.stitches)
+    for region in plan.regions:
+        item=settings.get(str(region.rid),{}) if isinstance(settings,dict) else {}
+        old=item.get("bbox",region.bbox)
+        for key,first in (("entry",True),("exit",False)):
+            point=item.get(key)
+            if not isinstance(point,(list,tuple)) or len(point)!=2: continue
+            ids=[i for i,s in enumerate(stitches) if s.region_id==region.rid]
+            if not ids: continue
+            index=ids[0] if first else ids[-1]; stitch=stitches[index]
+            x=region.bbox[0]+(float(point[0])-old[0])*region.bw/max(1,old[2]-old[0])
+            y=region.bbox[1]+(float(point[1])-old[1])*region.bh/max(1,old[3]-old[1])
+            stitches[index]=stitch._replace(**({"x0":x,"y0":y} if first else {"x1":x,"y1":y}))
+    return replace(plan,stitches=tuple(stitches))
 def _svg_mm_size(text: str, width: int, height: int) -> tuple[float, float]:
     """Use declared physical SVG dimensions, otherwise normalize long side to 90 mm."""
     root = ET.fromstring(_sanitize_svg(text)); units = {"mm": 1., "cm": 10., "in": 25.4,
@@ -111,7 +123,6 @@ def load_file(state: ApiState, payload: dict[str, object]) -> dict[str, object]:
             "width_mm": physical_size[0], "height_mm": physical_size[1],
             "preview": state.source_url, "regions": _region_json(plan.regions),
             "palette": ["#%02x%02x%02x" % c for c in plan.palette]}
-
 def _png_bytes(plan: StitchPlan, material: str, texture: str,
                width_mm: float, height_mm: float, final: bool) -> bytes:
     out_w, out_h = max(1, round(width_mm*10)), max(1, round(height_mm*10))
@@ -128,7 +139,6 @@ def _png_bytes(plan: StitchPlan, material: str, texture: str,
         path = Path(d) / "render.png"
         write_png_rgba(path, w, h, rgba)
         return path.read_bytes()
-
 def render(state: ApiState, payload: dict[str, object]) -> dict[str, object]:
     """Render an edited plan and return PNG data, regions and machine tech metrics."""
     if state.plan is None:
@@ -139,7 +149,8 @@ def render(state: ApiState, payload: dict[str, object]) -> dict[str, object]:
     factor = motif_quality_scale(width_mm, height_mm, quality)
     plan_payload = {**payload, "width_mm": width_mm*factor,
                     "height_mm": height_mm*factor, "final_quality": quality == "high"}
-    plan = _render_plan(state.plan, plan_payload, state.source_url)
+    plan = _entry_exit_plan(_render_plan(state.plan, plan_payload, state.source_url),
+                            plan_payload)
     png = _png_bytes(plan, str(payload.get("material", "rayon")),
                      str(payload.get("texture", "silky")), width_mm, height_mm,
                      quality == "high")
@@ -165,7 +176,6 @@ def _dst_events(records: list[dict[str, object]]) -> list[dict[str, object]]:
                        "kind": "trim" if trim else kind})
         x, y = nx, ny; i += 3 if trim else 1
     return events
-
 def dst_preview(state: ApiState, payload: dict[str, object]) -> dict[str, object]:
     """Return machine-coordinate stitch paths and DST event counts."""
     if state.plan is None:
@@ -188,7 +198,6 @@ def dst_preview(state: ApiState, payload: dict[str, object]) -> dict[str, object
     events = _dst_events(records)
     return {"stitches": paths, "events": events, "jumps": counts[1],
             "trims": counts[3], "color_changes": counts[2], "bounds_01mm": bounds}
-
 def export(state: ApiState, payload: dict[str, object]) -> dict[str, object]:
     """Generate an embroidery file or operator text sheet as base64."""
     render(state, {**payload, "quality": "high", "final_quality": True})
