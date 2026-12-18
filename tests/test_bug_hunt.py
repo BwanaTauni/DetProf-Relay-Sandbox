@@ -7,6 +7,7 @@ from src.embroidery.dst_io import export_dst, inspect_dst
 from src.embroidery.planner import StitchPlan
 from src.embroidery.regions import Region
 from src.embroidery.satin import Stitch, KIND_TATAMI
+from src.embroidery.svg_io import load_svg
 
 
 def stitch_audit(path, max_mm=6.5):
@@ -59,6 +60,18 @@ class StitchBugHuntTests(unittest.TestCase):
             path = Path(folder) / "long.dst"
             export_dst(plan, path)
             self.assertEqual(stitch_audit(path), [])
+
+    def test_svg_discards_hairline_and_background_color_strokes(self):
+        svg = ('<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20">'
+               '<rect width="20" height="20" fill="white"/>'
+               '<rect x="2" y="2" width="7" height="7" fill="red" '
+               'stroke="white" stroke-width="1.2"/>'
+               '<rect x="11" y="2" width="7" height="7" fill="blue" '
+               'stroke="black" stroke-width="2"/></svg>')
+        shapes = load_svg(svg).shapes
+        self.assertEqual(len(shapes), 4)
+        self.assertEqual(sum(shape.rgb == (255, 255, 255) for shape in shapes), 1)
+        self.assertIn((0, 0, 0), [shape.rgb for shape in shapes])
 
 
 if __name__ == "__main__":

@@ -223,8 +223,9 @@ def _walk(elem, pmat, fill, stroke, rule, op, flat_tol, gradients, canvas, out):
                        for x,y in corners)
                 out.append((rgb,tf,rule,bg))
             sc=_resolve_fill(stroke,gradients)
-            if sc and fill and fill.lower()!="none" and _resolve_fill(fill,gradients):
-                w=float(_NUM_RE.findall(st.get("stroke-width",elem.get("stroke-width","1")))[0])
+            w=float(_NUM_RE.findall(st.get("stroke-width",elem.get("stroke-width","1")))[0])
+            if (sc and fill and fill.lower()!="none" and _resolve_fill(fill,gradients)
+                    and w>1.5 and not any(item[0]==sc and item[3] for item in out)):
                 out.append((sc,_stroke_polys(tf,w*math.sqrt(abs(a*dm-b*c)),elem),"nonzero",False))
         return
     for child in elem: _walk(child,mat,fill,stroke,rule,op,flat_tol,gradients,canvas,out)
@@ -232,7 +233,6 @@ def _sanitize_svg(text: str) -> str:
     text=text.replace("\ufeff", "").replace("\u200b", "").replace("\x00", "")
     end=re.search(r"</svg\s*>",text,re.IGNORECASE)
     return text[:end.end()] if end else text
-
 def load_svg(svg_text: str, color_tol: float = 28.0, flat_tol: float = 0.25) -> SvgDocument:
     root=ET.fromstring(_sanitize_svg(svg_text)); ox,oy,width,height=_canvas_box(root)
     rule = _parse_style(root.attrib.get("style", "")).get("fill-rule", "evenodd")
