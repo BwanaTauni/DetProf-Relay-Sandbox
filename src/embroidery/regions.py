@@ -135,19 +135,18 @@ def _pca_stats(pixels: list[tuple[int, int]]) -> tuple[float, float]:
     angle = 0.5 * math.atan2(2.0 * sxy, sxx - syy)
     lam2 = max(0.25, 0.5 * (sxx + syy - math.hypot(sxx - syy, 2.0 * sxy)))
     return angle, math.sqrt(lam2)
-def _flood_component(smap: array, seen: bytearray, gw: int, gh: int,
+def _flood_component(smap: array, cmap: array, seen: bytearray, gw: int, gh: int,
                      sx: int, sy: int) -> tuple[int, list[tuple[int, int]]]:
-    sid, q, pts = smap[sy * gw + sx], deque([(sx, sy)]), []
-    seen[sy * gw + sx] = 1
+    start=sy*gw+sx; sid,cid=smap[start],cmap[start];q,pts=deque([(sx,sy)]),[]
+    seen[start]=1
     while q:
-        x, y = q.popleft()
-        pts.append((x, y))
-        for nx, ny in ((x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)):
-            idx = ny * gw + nx
-            if 0 <= nx < gw and 0 <= ny < gh and not seen[idx] and smap[idx] == sid:
-                seen[idx] = 1
-                q.append((nx, ny))
-    return sid, pts
+        x,y=q.popleft();pts.append((x,y))
+        for nx,ny in ((x+1,y),(x-1,y),(x,y+1),(x,y-1)):
+            idx=ny*gw+nx
+            if (0<=nx<gw and 0<=ny<gh and not seen[idx] and
+                    smap[idx]==sid and cmap[idx]==cid):
+                seen[idx]=1;q.append((nx,ny))
+    return sid,pts
 def _multi_span(mask: bytearray, outer: int, inner: int, s_out: int, s_in: int) -> int:
     count = 0
     for i in range(outer):
@@ -215,7 +214,7 @@ def extract_regions_from_maps(gw: int, gh: int, smap: array, cmap: array,
         for x in range(gw):
             if seen[row + x] or smap[row + x] < 0 or cmap[row + x] < 0:
                 continue
-            sid, pts = _flood_component(smap, seen, gw, gh, x, y)
+            sid, pts = _flood_component(smap, cmap, seen, gw, gh, x, y)
             if len(pts) < max(4,min_area): continue
             cid, (bbox, mask) = int(cmap[row + x]), _build_mask(pts)
             _, max_d = chamfer_dist(mask, bbox[2] - bbox[0], bbox[3] - bbox[1])

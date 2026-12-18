@@ -172,16 +172,9 @@ def _canvas_box(root: ET.Element) -> tuple[float, float, float, float]:
         m = _NUM_RE.search(root.attrib.get(k, "")); return float(m.group(0)) if m else 512.0
     return 0.0, 0.0, dim("width"), dim("height")
 def _cluster_colors(raw: list[RGB], dist_thresh: float) -> tuple[tuple[RGB, ...], list[int]]:
-    buckets: list[list[RGB]] = []; mapping, t2 = [], dist_thresh * dist_thresh
-    for rgb in raw:
-        bi, bd = -1, t2 + 1.0
-        for i, ms in enumerate(buckets):
-            n = len(ms); d2 = sum((rgb[c] - sum(m[c] for m in ms) / n) ** 2 for c in (0, 1, 2))
-            if d2 <= t2 and d2 < bd: bi, bd = i, d2
-        if bi < 0: bi = len(buckets); buckets.append([])
-        buckets[bi].append(rgb); mapping.append(bi)
-    pal = tuple(tuple(round(sum(m[c] for m in ms) / len(ms)) for c in (0, 1, 2)) for ms in buckets)
-    return pal, mapping  # type: ignore[return-value]
+    """Map identical fills together but never merge distinct SVG color zones."""
+    palette = list(dict.fromkeys(raw))
+    return tuple(palette), [palette.index(rgb) for rgb in raw]
 def _stroke_polys(rings, width, elem):
     half=max(.05,width*.5);closed=elem.tag[-4:]=="rect" or "z" in elem.get("d","").lower();out=[]
     for ring in rings:
@@ -235,8 +228,13 @@ def _walk(elem, pmat, fill, stroke, rule, op, flat_tol, gradients, canvas, out):
                 out.append((sc,_stroke_polys(tf,w*math.sqrt(abs(a*dm-b*c)),elem),"nonzero",False))
         return
     for child in elem: _walk(child,mat,fill,stroke,rule,op,flat_tol,gradients,canvas,out)
+def _sanitize_svg(text: str) -> str:
+    text=text.replace("\ufeff", "").replace("\u200b", "").replace("\x00", "")
+    end=re.search(r"</svg\s*>",text,re.IGNORECASE)
+    return text[:end.end()] if end else text
+
 def load_svg(svg_text: str, color_tol: float = 28.0, flat_tol: float = 0.25) -> SvgDocument:
-    root=ET.fromstring(svg_text); ox,oy,width,height=_canvas_box(root)
+    root=ET.fromstring(_sanitize_svg(svg_text)); ox,oy,width,height=_canvas_box(root)
     rule = _parse_style(root.attrib.get("style", "")).get("fill-rule", "evenodd")
     raw: list[tuple[RGB, tuple[tuple[Point, ...], ...], str, bool]] = []
     grads = _gradient_colors(root); curve_tol = min(flat_tol, min(width, height) / 1200.0 * 0.25)
