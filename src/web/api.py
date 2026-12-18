@@ -1,14 +1,14 @@
 """JSON and multipart API for the stdlib embroidery service."""
 from __future__ import annotations
 import base64, math, os, tempfile, re, xml.etree.ElementTree as ET
-from array import array; from dataclasses import replace; from pathlib import Path
+from pathlib import Path
 from src.embroidery.dst_io import _encode_body, export_dst, export_exp, export_pes, inspect_dst
-from src.embroidery.planner import (StitchConfig, StitchPlan, _compute_stats,
-                                    _digitize_region, _sewing_order,
-                                    plan_embroidery, plan_embroidery_png, tech_summary)
+from src.embroidery.planner import (StitchConfig, StitchPlan, plan_embroidery,
+                                    plan_embroidery_png, tech_summary)
 from src.embroidery.png_io import resize_nn, write_png_rgba
 from src.embroidery.renderer import render_plan; from src.embroidery.shader import RenderConfig
-from src.web.svg_replan import edited_region, prepare_vector_plan; _edited_region = edited_region
+from src.web.svg_replan import edited_region, render_vector_plan as _render_plan
+_edited_region = edited_region
 class ApiState:
     """State for one in-memory browser session."""
     def __init__(self):
@@ -76,65 +76,6 @@ def load_file(state: ApiState, payload: dict[str, object]) -> dict[str, object]:
             "width_mm": physical_size[0], "height_mm": physical_size[1],
             "preview": state.source_url, "regions": _region_json(plan.regions),
             "palette": ["#%02x%02x%02x" % c for c in plan.palette]}
-
-def _split_long_stitch(stitch, mm_per_px):
-    """Split long spans so larger physical designs stay DST-record safe."""
-    dx, dy = stitch.x1-stitch.x0, stitch.y1-stitch.y0
-    count = max(1, math.ceil(math.hypot(dx,dy)*mm_per_px/10.0))
-    return [stitch._replace(x0=stitch.x0+dx*i/count,
-                            y0=stitch.y0+dy*i/count,
-                            x1=stitch.x0+dx*(i+1)/count,
-                            y1=stitch.y0+dy*(i+1)/count) for i in range(count)]
-def _render_plan(plan: StitchPlan, payload: dict[str, object],
-                 source_url: str = "") -> StitchPlan:
-    """Re-digitize SVG geometry at the requested physical size, then apply edits."""
-    plan, payload, mm_per_px = prepare_vector_plan(source_url, plan, payload,
-                                                   bool(payload.get("final_quality", False)))
-    settings = payload.get("regions", {})
-    updated = []
-    for r in plan.regions:
-        item = settings.get(str(r.rid), {}) if isinstance(settings, dict) else {}
-        if item.get("enabled", not r.is_background):
-            mode = str(item.get("type", r.mode))
-            angle = math.radians(float(item.get("angle", math.degrees(r.stitch_angle))))
-            edited = edited_region(r, item, plan.width, plan.height)
-            updated.append(replace(edited, mode=mode, stitch_angle=angle))
-    thread_width = float(payload.get("thread_width_mm", 0.35))
-    if not math.isfinite(thread_width) or not 0.05 <= thread_width <= 2.0:
-        raise ValueError("thread_width_mm must be between 0.05 and 2.0")
-    width_scale = thread_width / 0.35
-    cfg = StitchConfig(mm_per_px=mm_per_px,
-                       material=str(payload.get("material", "rayon")),
-                       texture=str(payload.get("texture", "silky")),
-                       pull_comp=float(payload.get("pull_comp", 0.45)),
-                       tatami_pitch=float(payload.get("density", 1.22)),
-                       tatami_width=1.46 * width_scale,
-                       satin_width=1.10 * width_scale, underlay=False)
-    ordered = _sewing_order(updated)
-    stitches = [s for r in ordered for s in _digitize_region(r, cfg)]
-    sx = float(payload.get("width_mm", plan.width * cfg.mm_per_px))
-    sy = float(payload.get("height_mm", plan.height * cfg.mm_per_px))
-    sx /= max(1, plan.width * cfg.mm_per_px)
-    sy /= max(1, plan.height * cfg.mm_per_px)
-    if sx <= 0 or sy <= 0 or not math.isfinite(sx * sy):
-        raise ValueError("target dimensions must be finite and positive")
-    w, h = max(1, round(plan.width * sx)), max(1, round(plan.height * sy))
-    scaled = [s._replace(x0=s.x0*sx, x1=s.x1*sx,
-                         y0=s.y0*sy, y1=s.y1*sy) for s in stitches]
-    mm_per_px = float(payload.get("width_mm", w*.145))/w
-    stitches = [part for s in scaled for part in _split_long_stitch(s, mm_per_px)]
-    order = payload.get("spool_order", list(range(len(plan.palette))))
-    order = [int(i) for i in order if 0 <= int(i) < len(plan.palette)]
-    order += [i for i in range(len(plan.palette)) if i not in order]
-    remap = {old: new for new, old in enumerate(order)}
-    palette = tuple(plan.palette[i] for i in order)
-    ordered = [replace(r, color_id=remap[r.color_id]) for r in ordered]
-    stitches = [s._replace(color_id=remap[s.color_id]) for s in stitches]
-    cmap = array(plan.color_map.typecode,
-                 (remap[v] if v >= 0 else v for v in plan.color_map))
-    stats = _compute_stats(ordered, stitches, palette, cfg)
-    return replace(plan, width=w, height=h, palette=palette, color_map=cmap,
-                   regions=tuple(ordered), stitches=tuple(stitches), stats=stats)
 
 def _png_bytes(plan: StitchPlan, material: str, texture: str,
                width_mm: float, height_mm: float, final: bool) -> bytes:
