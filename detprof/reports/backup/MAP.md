@@ -2,7 +2,7 @@
 # legend: U=node E=edge A=asset | col2: *=под пломбой -=живой | col5: -> = без договорных стыков (техзона) | bud:- = бюджета нет
 U config detprof/config.py - 101 -> raid:off bud:- entry:no nb:seals,cli
 U relay detprof/relay.py - 185 -> raid:off bud:- entry:no nb:config,seals
-U relay_check detprof/relay_check.py - 158 -> raid:off bud:- entry:no nb:relay,config,seals
+U relay_check detprof/relay_check.py - 164 -> raid:off bud:- entry:no nb:relay,config,seals
 U relay_templates detprof/relay_templates.py - 69 -> raid:off bud:- entry:no nb:-
 U seals detprof/seals.py - 217 -> raid:off bud:- entry:no nb:config,cli
 U cli detprof/cli.py - 237 -> raid:off bud:- entry:no nb:main,config,seals,fixtures,gate_util
