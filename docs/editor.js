@@ -1,0 +1,97 @@
+// Object cards, contour editing, and canvas overlays.
+function regionLabel(r) {
+  if(r.is_background)return 'Фон (выкл.)';
+  const [red,green,blue]=String(r.color||'').match(/[a-f0-9]{2}/gi)||[];
+  const rgb=[red,green,blue].map(x=>parseInt(x||'00',16));
+  const color=rgb[0]>150&&rgb[1]>85&&rgb[2]<150?'Золотой':
+    rgb[0]>90&&rgb[1]<85&&rgb[2]<130?'Бордовый':'Нить';
+  const type={tatami:'Татами',satin_straight:'Гладь',
+    satin_curved:'Криволинейная гладь'}[r.type]||r.type;
+  return `${color} · ${type}`;
+}
+function drawAreas() {
+  const list=$('areaList'); list.replaceChildren(); S.regions.forEach(r=>{
+    const card=document.createElement('article'); card.className='object-card';
+    const thumb=document.createElement('canvas'); thumb.width=120; thumb.height=64;
+    drawObjectThumb(thumb,r.id);
+    const sw=document.createElement('i'); sw.className='swatch'; sw.style.background=r.color;
+    const name=document.createElement('span'); name.textContent=regionLabel(r);
+    const label=document.createElement('label');
+    label.textContent=r.enabled?'Вышивать':'Пропустить';
+    const check=document.createElement('input'); check.type='checkbox'; check.checked=r.enabled;
+    check.onchange=()=>toggleArea(r.id); label.prepend(check);
+    card.onclick=e=>{if(e.target!==check){S.selected=r.id;drawAreas();}};
+    card.append(thumb,sw,name,label); list.append(card); }); drawOverlay(); }
+function toggleArea(id) {
+  const r = S.regions.find(x => x.id === id); if (!r) return;
+  r.enabled = !r.enabled; S.selected = id; $('stitchType').value = r.type;
+  $('angleValue').textContent = `${r.angle}°`; drawAreas(); renderNow(); } 
+function contourVertex(p,r) {
+  let best=null, dist=12*S.width/$('overlay').getBoundingClientRect().width;
+  (r.thumbnail||[]).forEach((ring,ri)=>ring.forEach((v,vi)=>{
+    const d=Math.hypot(v[0]-p.x,v[1]-p.y);
+    if(d<dist){best={ring:ri,index:vi};dist=d;}})); return best;
+}
+
+function bindCanvasPointer() {
+  const c=$('overlay'), d=$('angleDial');
+  c.onpointerdown=e=>{const p=canvasPoint(e,c),r=S.regions.find(x=>x.id===S.selected);
+    if(S.editContour&&r&&(S.vertex=contourVertex(p,r))){c.setPointerCapture(e.pointerId);return;}
+    if(r&&handleHit(p,r)){ S.rotating=true;c.setPointerCapture(e.pointerId);return;}
+    if(e.altKey||e.button===1||!$('selectBox').classList.contains('active')){
+      S.panning=true;S.panStart=[e.clientX-S.panX,e.clientY-S.panY];
+      c.setPointerCapture(e.pointerId);return;}
+    const hit=areaAt(p.x,p.y);if(hit){toggleArea(hit.id);return;}
+    S.dragging=true;S.box=[p.x,p.y,p.x,p.y];c.setPointerCapture(e.pointerId);};
+  c.onpointermove=e=>{if(S.panning){S.panX=e.clientX-S.panStart[0];
+    S.panY=e.clientY-S.panStart[1];applyView();return;}
+    const p=canvasPoint(e,c);if(S.vertex){const r=S.regions.find(x=>x.id===S.selected);
+      r.thumbnail[S.vertex.ring][S.vertex.index]=[p.x,p.y];drawAreas();return;}
+    if(S.dragging){S.box[2]=p.x;S.box[3]=p.y;drawOverlay();}
+    else if(S.rotating){angleFromPoint(p.x,p.y);drawDial();}};
+  c.onpointerup=()=>{const changed=S.dragging||S.rotating||S.vertex;
+    S.dragging=false;S.rotating=false;S.panning=false;S.vertex=null;
+    if(changed)renderNow().catch(e=>status(e.message));};
+  d.onpointerdown=e=>{if(!dialHit(e))return;
+    S.rotating=true;d.setPointerCapture(e.pointerId);angleFromEvent(e,d);};
+  d.onpointermove=e=>{if(S.rotating)angleFromEvent(e,d);};
+  d.onpointerup=()=>{if(S.rotating){S.rotating=false;renderNow();}}; } 
+function applyView() {
+  $('imageStage').style.transform = `translate(${S.panX}px,${S.panY}px) scale(${S.zoom})`; }
+function drawNodes(ctx,r) {
+  const size=3/(S.dpr*S.zoom); ctx.fillStyle='#ffd166';
+  r.thumbnail?.forEach(g=>g.forEach(p=>
+    ctx.fillRect(p[0]-size/2,p[1]-size/2,size,size)));
+}
+function drawObjectThumb(canvas, selected) {
+  const ctx=canvas.getContext('2d'), sx=canvas.width/S.width, sy=canvas.height/S.height;
+  ctx.clearRect(0,0,canvas.width,canvas.height); ctx.lineJoin='round';
+  S.regions.forEach(r=>(r.thumbnail||[]).forEach(ring=>{
+    if(ring.length<3)return; ctx.beginPath();
+    ring.forEach((p,i)=>i?ctx.lineTo(p[0]*sx,p[1]*sy):ctx.moveTo(p[0]*sx,p[1]*sy));
+    ctx.closePath(); ctx.fillStyle=r.id===selected?'#ffd166':'#526174';
+    ctx.globalAlpha=r.id===selected?1:.48; ctx.fill(); })); ctx.globalAlpha=1;
+  if(!S.regions.some(r=>r.thumbnail?.length)) { const r=S.regions.find(x=>x.id===selected);
+    if(r){ctx.strokeStyle='#ffd166';ctx.lineWidth=3;ctx.strokeRect(r.bbox[0]*sx,r.bbox[1]*sy,
+      (r.bbox[2]-r.bbox[0])*sx,(r.bbox[3]-r.bbox[1])*sy);} }
+}
+function dstPoint(x,y,wm,hm) {
+  return [(x/10/wm+.5)*S.width,(.5-y/10/hm)*S.height];
+}
+function drawDstPaths(ctx) {
+  const wm=Number($('widthMm').value)||92,hm=Number($('heightMm').value)||61;
+  ctx.lineWidth=1.5/(S.dpr*S.zoom);ctx.lineCap='round';
+  S.dstPaths.forEach(p=>{
+    const [x0,y0]=dstPoint(p.x0,p.y0,wm,hm),[x1,y1]=dstPoint(p.x1,p.y1,wm,hm);
+    ctx.strokeStyle=S.palette[p.color]||'#61e7c0';ctx.setLineDash([]);
+    ctx.beginPath();ctx.moveTo(x0,y0);ctx.lineTo(x1,y1);ctx.stroke();
+    ctx.fillStyle=ctx.strokeStyle;ctx.beginPath();
+    ctx.arc(x1,y1,1/(S.dpr*S.zoom),0,7);ctx.fill(); });
+  ctx.strokeStyle='#ffbf69';
+  ctx.setLineDash([4/(S.dpr*S.zoom),3/(S.dpr*S.zoom)]);
+  S.dstEvents.filter(p=>['jump','trim'].includes(p.kind)).forEach(p=>{
+    const [x0,y0]=dstPoint(p.x0,p.y0,wm,hm),[x1,y1]=dstPoint(p.x1,p.y1,wm,hm);
+    ctx.beginPath();ctx.moveTo(x0,y0);ctx.lineTo(x1,y1);ctx.stroke();
+    if(p.kind==='trim')ctx.fillRect(x1-2/S.dpr,y1-2/S.dpr,4/S.dpr,4/S.dpr);});
+  ctx.setLineDash([]);
+}
