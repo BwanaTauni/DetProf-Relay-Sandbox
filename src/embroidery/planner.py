@@ -49,7 +49,7 @@ def _merge_motif_stitches(stitches: list[Stitch], limit: float = 5.5,
 def _digitize_region(reg: Region, cfg: StitchConfig) -> list[Stitch]:
     if reg.mode in MOTIFS:
         raw = generate_motif_tatami(reg, reg.mode, cfg.motif_pitch, cfg.tatami_width)
-        return _merge_motif_stitches(raw)
+        if raw: return _merge_motif_stitches(raw)
     if reg.mode == "bean_outline":
         return _merge_motif_stitches(generate_bean_outline(reg), bean=True)
     if reg.mode == "satin_dot": return generate_satin_dot(reg)
