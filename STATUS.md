@@ -30,3 +30,7 @@ RUN | 2026-12-18T13:19:51+00:00 | YELLOW | G1:ok,G2:ok,G3b:skip,G4:skip,G5:skip
 RUN | 2026-12-18T13:20:55+00:00 | YELLOW | G1:ok,G2:ok,G3b:skip,G4:skip,G5:skip
 RUN | 2026-12-18T13:21:54+00:00 | YELLOW | G1:ok,G2:ok,G3b:skip,G4:skip,G5:skip
 RUN | 2026-12-18T13:22:09+00:00 | YELLOW | G1:ok,G2:ok,G3b:skip,G4:skip,G5:skip
+RUN | 2026-12-18T13:24:19+00:00 | YELLOW | G1:ok,G2:ok,G3b:skip,G4:skip,G5:skip
+ОТКАТ | 2026-12-18T13:27:23+00:00 | волна CODE:tools/calc_demo.py,tools/test_calc_demo.py,MAP.md | возвращено 0, удалено 1
+RUN | 2026-12-18T13:28:26+00:00 | RED | G1:fail,G2:ok,G3b:skip,G4:skip,G5:skip
+RUN | 2026-12-18T13:29:31+00:00 | YELLOW | G1:ok,G2:ok,G3b:skip,G4:skip,G5:skip
