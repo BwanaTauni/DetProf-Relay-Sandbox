@@ -40,7 +40,6 @@ def fabric_compensation(cfg: Any) -> tuple[float, float]:
         return FABRIC_PRESETS[name]
     except KeyError as exc:
         raise ValueError(f"unknown fabric preset: {name}") from exc
-
 def _push_compensate(stitches: list[Stitch], mm: float,
                      mm_per_px: float) -> list[Stitch]:
     """Shorten each stitch along its axis, capped at twenty percent."""
@@ -61,10 +60,11 @@ def _push_compensate(stitches: list[Stitch], mm: float,
 
 
 def classify_auto_region(region: Region) -> str:
-    """Choose contour, satin, tatami, or disabled background mode."""
-    if region.is_background: return "disabled"
+    """Classify regions and suppress pixel-scale seams before satin digitizing."""
+    if region.is_background or region.max_dist<=.6: return "disabled"
     short,long=min(region.bw,region.bh),max(region.bw,region.bh)
     fill=region.area/max(1,region.bw*region.bh)
+    if min(region.rgb)>=238 and region.max_dist<=2.0: return "disabled"
     if region.max_dist<=2.5 and region.area>30: return "bean_outline"
     if short<=12 or (short<=24 and long>=short*4): return "satin_straight"
     return "tatami" if region.area>=4200 or fill>=.76 or region.max_dist>=9 else "satin_curved"

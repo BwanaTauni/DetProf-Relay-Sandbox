@@ -1,9 +1,7 @@
 """Replan original SVG geometry at the current browser's physical size."""
 from __future__ import annotations
-
 import base64
 import math
-
 from src.embroidery.planner import StitchConfig, StitchPlan, plan_embroidery
 
 
@@ -68,8 +66,10 @@ def prepare_vector_plan(source_url: str, base: StitchPlan,
     if not source_url.startswith("data:image/svg+xml;base64,"):
         return base,payload,.145
     source=base64.b64decode(source_url.partition(",")[2]).decode("utf-8")
-    wm=float(payload.get("width_mm",base.width*.145))
-    hm=float(payload.get("height_mm",base.height*.145))
+    ratio=base.width/max(1,base.height)
+    default_w,default_h=90*min(1,ratio),90*min(1,1/ratio)
+    wm=float(payload.get("width_mm",default_w))
+    hm=float(payload.get("height_mm",default_h))
     pxmm=10.0 if final else min(10.0,680/max(wm,hm))
     scale=max(wm*pxmm/base.width,hm*pxmm/base.height)
     scale=min(scale,2400/max(base.width,base.height))
