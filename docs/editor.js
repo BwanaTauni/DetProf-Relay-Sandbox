@@ -1,4 +1,11 @@
 // Object cards, contour editing, and canvas overlays.
+function initFabricPreset(){const label=document.createElement('label');label.className='field';
+  label.textContent='Ткань';const select=document.createElement('select');
+  select.id='fabricPreset';
+  [['felt_chevron','Шеврон / фетр'],['cotton_twill','Хлопок / саржа'],
+   ['knit_fleece','Трикотаж / футер']].forEach(([v,t])=>select.add(new Option(t,v)));
+  label.append(select);$('material').parentElement.after(label);
+  select.onchange=()=>renderNow().catch(e=>status(e.message));}
 function regionLabel(r) {
   if(r.is_background)return 'Фон (выкл.)';
   const [red,green,blue]=String(r.color||'').match(/[a-f0-9]{2}/gi)||[];
@@ -50,6 +57,10 @@ function initQualityControl() {
   menu.onchange=()=>renderNow(menu.value==='high').catch(e=>status(e.message));
 }
 function initObjectPicker() {
+  initFabricPreset();
+  const original=requestData;
+  requestData=()=>({...original(),material:$('fabricPreset').value,
+                     fabric:$('fabricPreset').value});
   const button=$('selectBox'),canvas=$('overlay');
   button.textContent='◉ Выбор объекта';
   button.onclick=()=>{const on=button.classList.toggle('active');
