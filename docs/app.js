@@ -196,6 +196,8 @@ function fitToScreen() {
   const f=$('canvasFrame'), ratio=Math.max(.1,Math.min(1,(f.clientWidth-36)/S.width,
     (f.clientHeight-36)/S.height)); S.zoom=ratio; S.panX=S.panY=0; applyView();
   $('zoom').value=ratio.toFixed(1); } function bind() {
+  document.querySelector('.panel-note span:last-child').textContent =
+    'Клик по области на холсте выделяет объект.';
   $('realismMode').onclick=()=>setViewMode('realism');
   $('dstMode').onclick=()=>setViewMode('dst').catch(e=>status(e.message));
   $('threadWidth').oninput=e=>$('threadWidthValue').textContent=`${e.target.value} мм`;

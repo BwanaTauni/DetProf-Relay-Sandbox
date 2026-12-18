@@ -89,9 +89,6 @@ function drawObjectThumb(canvas, selected) {
     ring.forEach((p,i)=>i?ctx.lineTo(p[0]*sx,p[1]*sy):ctx.moveTo(p[0]*sx,p[1]*sy));
     ctx.closePath(); ctx.fillStyle=r.id===selected?'#ffd166':'#526174';
     ctx.globalAlpha=r.id===selected?1:.48; ctx.fill(); })); ctx.globalAlpha=1;
-  if(!S.regions.some(r=>r.thumbnail?.length)) { const r=S.regions.find(x=>x.id===selected);
-    if(r){ctx.strokeStyle='#ffd166';ctx.lineWidth=3;ctx.strokeRect(r.bbox[0]*sx,r.bbox[1]*sy,
-      (r.bbox[2]-r.bbox[0])*sx,(r.bbox[3]-r.bbox[1])*sy);} }
 }
 function dstPoint(x,y,wm,hm) {
   return [(x/10/wm+.5)*S.width,(.5-y/10/hm)*S.height];
