@@ -1,14 +1,10 @@
 """Rotated-frame tatami fill and sparse perpendicular underlay stitch generators."""
 from __future__ import annotations
-
 import math
-
 from src.embroidery.regions import Region
 from src.embroidery.motifs import (generate_bean_outline as _bean,
                                    generate_motif_stitches, generate_satin_dot as _dot)
 from src.embroidery.satin import KIND_TATAMI, KIND_UNDERLAY, Stitch
-
-
 def _clip_ray_box(ox: float, oy: float, vx: float, vy: float,
                   bw: int, bh: int) -> tuple[float, float] | None:
     t0, t1 = -1e9, 1e9
@@ -27,7 +23,6 @@ def _clip_ray_box(ox: float, oy: float, vx: float, vy: float,
             if t0 >= t1:
                 return None
     return t0, t1
-
 
 def _scan_row_spans(mask: bytearray, bw: int, bh: int, ox: float, oy: float,
                     vx: float, vy: float, step: float = 0.75) -> list[tuple[float, float]]:
@@ -66,7 +61,6 @@ def _scan_row_spans(mask: bytearray, bw: int, bh: int, ox: float, oy: float,
         spans.append((start_v, v_hi))
     return spans
 
-
 def _split_span(sa: float, sb: float, stitch_len: float, phase: float,
                 min_seg: float) -> list[tuple[float, float]]:
     length = sb - sa
@@ -81,18 +75,13 @@ def _split_span(sa: float, sb: float, stitch_len: float, phase: float,
         pos += stitch_len
     cuts.append(sb)
     return [(cuts[i], cuts[i + 1]) for i in range(len(cuts) - 1)]
-
-
 def _u_bounds(bw: int, bh: int, ux: float, uy: float) -> tuple[float, float]:
     vals = (0.0, bw * ux, bh * uy, bw * ux + bh * uy)
     return min(vals), max(vals)
-
-
 def _row_jitter(row_idx: int, rid: int) -> float:
     h = ((row_idx * 374761393) ^ (rid * 668265263)) & 0xFFFFFFFF
     h = ((h ^ (h >> 13)) * 1274126177) & 0xFFFFFFFF
     return ((h & 0xFF) / 255.0 - 0.5) * 0.06
-
 
 def generate_tatami(reg: Region, row_pitch: float, stitch_len: float,
                     stagger: tuple[float, ...], pull_comp: float, width: float,
@@ -130,32 +119,43 @@ def generate_tatami(reg: Region, row_pitch: float, stitch_len: float,
         ridx += 1
     return stitches
 
-
+def _underlay_angles(reg: Region, method: str) -> tuple[float, ...]:
+    """Resolve explicit or width-selected underlay paths."""
+    choices = {"center_run": (reg.stitch_angle,),
+               "edge_run": (reg.stitch_angle + math.pi * .5,),
+               "zig_zag": (reg.stitch_angle,),
+               "tatami_lattice_90": (reg.stitch_angle,
+                                     reg.stitch_angle + math.pi * .5)}
+    if method == "auto":
+        method = "center_run" if reg.bw < 5 or reg.bh < 5 else (
+            "edge_run" if min(reg.bw, reg.bh) < 18 else "zig_zag")
+    if method not in choices:
+        raise ValueError(f"unknown underlay method: {method}")
+    return choices[method]
 def generate_underlay(reg: Region, pitch: float, stitch_len: float,
-                      width: float) -> list[Stitch]:
-    """Generate sparse perpendicular underlay slightly inset inside a region."""
+                      width: float, method: str = "auto") -> list[Stitch]:
+    """Generate a selected center, edge, zig-zag, or orthogonal lattice underlay."""
     if reg.area < 450:
         return []
-    return generate_tatami(reg, pitch, stitch_len * 1.45, (0.0, 0.5),
-                           pull_comp=-1.2, width=width * 0.85,
-                           angle=reg.stitch_angle + math.pi * 0.5,
-                           kind=KIND_UNDERLAY)
-
-
+    angles = _underlay_angles(reg, method)
+    passes = []
+    for angle in angles:
+        row_pitch = pitch * (1.5 if method == "center_run" else 1.0)
+        passes.extend(generate_tatami(reg, row_pitch, stitch_len * 1.45,
+                                      (0.0, 0.5), pull_comp=-1.2,
+                                      width=width * 0.85, angle=angle,
+                                      kind=KIND_UNDERLAY))
+    return passes
 def generate_motif_tatami(reg: Region, motif: str, pitch: float = 8.0,
                           width: float = 1.0) -> list[Stitch]:
     """Layer a low perpendicular frame under a dense overlapping motif path."""
     underlay = generate_underlay(reg, max(4.0, pitch * .65), 9.2, width * .8)
     raised = generate_motif_stitches(reg, motif, pitch, width)
     return underlay + raised
-
-
 def generate_bean_outline(reg: Region, pitch: float = 3.0,
                           width: float = 0.8) -> list[Stitch]:
     """Trace region edges with three-pass bean stitch segments."""
     return _bean(reg, pitch, width)
-
-
 def generate_satin_dot(reg: Region, width: float = 1.2,
                        rays: int = 12) -> list[Stitch]:
     """Fill compact accents with a radial satin eyelet or knot."""
