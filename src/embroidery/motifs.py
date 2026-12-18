@@ -168,6 +168,20 @@ def generate_satin_dot(reg: Region, width: float = 1.2,
             b += 0.5
         if a + b >= 1.0:
             ox, oy = reg.bbox[0], reg.bbox[1]
-            out.append(Stitch(ox+cx-b*dx, oy+cy-b*dy, ox+cx+a*dx, oy+cy+a*dy,
+            gap = min(1.0, width * 0.55)
+            if b > gap:
+                out.append(Stitch(ox+cx-b*dx, oy+cy-b*dy, ox+cx-gap*dx,
+                                  oy+cy-gap*dy, reg.color_id, KIND_SATIN, width, reg.rid))
+            if a > gap:
+                out.append(Stitch(ox+cx+gap*dx, oy+cy+gap*dy, ox+cx+a*dx,
+                                  oy+cy+a*dy, reg.color_id, KIND_SATIN, width, reg.rid))
+    radius = min(1.0, width * 0.6)
+    for i in range(8):
+        a, b = math.tau * i / 8, math.tau * (i + 1) / 8
+        p = (cx + radius * math.cos(a), cy + radius * math.sin(a))
+        q = (cx + radius * math.cos(b), cy + radius * math.sin(b))
+        if _inside(reg, *p) and _inside(reg, *q):
+            out.append(Stitch(reg.bbox[0]+p[0], reg.bbox[1]+p[1],
+                              reg.bbox[0]+q[0], reg.bbox[1]+q[1],
                               reg.color_id, KIND_SATIN, width, reg.rid))
     return out
