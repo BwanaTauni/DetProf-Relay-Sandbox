@@ -23,6 +23,7 @@ from src.embroidery.shader import (
 
 _AA = 0.85
 _INV_AA = 1.0 / _AA
+_MAX_THREAD_HW = 7.0  # 14 render px ~= 1.4 mm at the 10 px/mm output scale.
 _UM, _VM, _SM, _TM = LUT_U - 1, LUT_V - 1, LUT_SPEC - 1, LUT_TWIST - 1
 
 
@@ -219,13 +220,15 @@ def render_plan(plan: StitchPlan, cfg: RenderConfig | None = None
         ln = math.hypot(dx, dy)
         if ln < 0.6 or st.width * sc < 0.7:
             continue
-        tx, ty, hw = dx / ln, dy / ln, st.width * 0.5 * sc
+        tx, ty = dx / ln, dy / ln
+        hw = min(st.width * 0.5 * sc, _MAX_THREAD_HW)
         is_sat = st.kind == KIND_SATIN
         bonus = (28 * reg_rank.get(st.region_id, 0)) // n_regs
         z_base = 8 if st.kind == KIND_UNDERLAY else ((110 if is_sat else 40) + bonus)
         if is_sat and conf.shadow_strength > 0.0:
             _draw_shadow(rgba, zbuf, out_w, out_h, x0 + sdx, y0 + sdy,
-                         tx, ty, -ty, tx, ln, hw * 1.10, z_base - 2, conf.shadow_strength)
+                         tx, ty, -ty, tx, ln, min(hw * 1.10, _MAX_THREAD_HW),
+                         z_base - 2, conf.shadow_strength)
         jit, tw_ph = stitch_jitter(idx, conf.jitter_satin if is_sat else conf.jitter_tatami)
         light = stitch_lighting(tbl, tx, ty, mats[st.color_id], jit, is_sat,
                                 st.kind == KIND_UNDERLAY)
