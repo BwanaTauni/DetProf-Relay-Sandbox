@@ -1,11 +1,10 @@
 """Core digitizer; behavior is guarded by tests/test_core_regression.py."""
 from __future__ import annotations
-import json, math
-from array import array
-from dataclasses import asdict, dataclass, replace
-from pathlib import Path
+import json, math; from array import array
+from dataclasses import asdict, dataclass, replace; from pathlib import Path
 from src.embroidery.png_io import read_png_rgba, resize_nn
 from src.embroidery.regions import Region, extract_regions, extract_regions_from_maps
+from src.embroidery.tracer import trace_color_map
 from src.embroidery.satin import (KIND_SATIN, KIND_TATAMI, KIND_UNDERLAY, Stitch,
                                   generate_curved_satin, generate_straight_satin)
 from src.embroidery.svg_io import RGB, load_svg; from src.embroidery.motifs import MOTIFS
@@ -234,8 +233,9 @@ def plan_embroidery_png(path: str | Path, cfg: StitchConfig | None = None, max_c
         rgba = resize_nn(gw, gh, rgba, nw, nh); gw, gh = nw, nh
     palette, cmap = quantize_rgba(gw, gh, rgba, max_colors=max_colors,
                                   color_tol=conf.color_tol, drop_bg=drop_bg)
-    regions = extract_regions_from_maps(gw, gh, array("h", cmap), cmap, palette,
-                                        satin_max_hw=conf.satin_max_hw, min_area=conf.min_area)
+    smap, cmap, outlines = trace_color_map(gw, gh, cmap)
+    regions = extract_regions_from_maps(gw, gh, smap, cmap, palette,
+        conf.satin_max_hw, conf.min_area, outlines)
     return _build_plan(gw, gh, palette, cmap, regions, conf)
 def export_plan_json(plan: StitchPlan, path: str | Path, cfg: StitchConfig | None = None) -> None:
     """Write a compact machine-readable stitch plan JSON (UTF-8, LF)."""
