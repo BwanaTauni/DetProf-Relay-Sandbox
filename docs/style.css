@@ -198,6 +198,7 @@ h2 { margin: 5px 0 0; font-size: 18px; }
   .canvas-frame { min-height: 55vh; }
 }
 @media (max-width: 600px) {
+  .canvas-frame { min-height: min(55svh, 520px); }
   .topbar { height: auto; min-height: 60px; gap: 10px; padding: 10px; }
   .brand > span:last-child { letter-spacing: .06em; }
   .canvas-toolbar { grid-template-columns: minmax(0, 1fr) auto; gap: 6px; }
