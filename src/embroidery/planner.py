@@ -7,6 +7,7 @@ from src.embroidery.regions import Region, extract_regions, extract_regions_from
 from src.embroidery.tracer import trace_color_map
 from src.embroidery.satin import (KIND_SATIN, KIND_TATAMI, KIND_UNDERLAY, Stitch,
                                   generate_curved_satin, generate_straight_satin)
+from src.embroidery.satin_safety import smart_corner_fan
 from src.embroidery.svg_io import RGB, load_svg; from src.embroidery.motifs import MOTIFS
 from src.embroidery.tatami import (generate_bean_outline, generate_motif_tatami,
                                     generate_satin_dot, generate_tatami, generate_underlay)
@@ -89,13 +90,12 @@ def machine_stitches(plan: StitchPlan, mm_per_px: float = 0.145) -> tuple[Stitch
     for st in plan.stitches:
         dx, dy = st.x1 - st.x0, st.y1 - st.y0
         length = math.hypot(dx, dy) * mm_per_px
-        if length < 0.4: continue
-        pieces = max(1, int(math.ceil(length / 10.0))) if st.kind == KIND_SATIN else 1
+        pieces = max(1, int(math.ceil(length / 7.5))) if st.kind == KIND_SATIN else 1
         for i in range(pieces):
             a, b = i / pieces, (i + 1) / pieces
             out.append(Stitch(st.x0+dx*a, st.y0+dy*a, st.x0+dx*b, st.y0+dy*b,
                               st.color_id, st.kind, st.width, st.region_id))
-    return tuple(out)
+    return smart_corner_fan(tuple(out), mm_per_px)
 def tech_summary(plan: StitchPlan, mm_per_px: float, stitches: int, trims: int,
                  color_changes: int, thread_m: float) -> dict[str, object]:
     """Return operator dimensions, counts, thread use and estimated machine time."""
