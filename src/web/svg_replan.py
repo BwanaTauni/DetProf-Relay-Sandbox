@@ -9,7 +9,6 @@ from src.embroidery.planner import (StitchConfig, StitchPlan, _compute_stats,
                                     plan_embroidery)
 from src.embroidery.regions import chamfer_dist, point_in_region
 from src.web.vector_plan import _scaled_settings
-
 def edited_region(region, item: dict[str, object], width: int, height: int):
     """Apply only a non-empty, valid edited polygon; untouched outlines are kept."""
     raw = item.get("thumbnail")
@@ -42,7 +41,6 @@ def edited_region(region, item: dict[str, object], width: int, height: int):
         return region
     _, max_dist = chamfer_dist(mask, bw, bh)
     return replace(edited, area=area, max_dist=max_dist)
-
 def prepare_vector_plan(source_url: str, base: StitchPlan,
                         payload: dict[str, object], final: bool
                         ) -> tuple[StitchPlan, dict[str, object], float]:
@@ -63,17 +61,19 @@ def prepare_vector_plan(source_url: str, base: StitchPlan,
     mm_per_px = wm/max(1, fresh.width)
     mapped = _scaled_settings(base, fresh, payload)
     return fresh, {**payload, "regions": mapped}, mm_per_px
-
 def _selected_regions(plan, payload):
     """Apply enable, stitch-style, angle, and polygon edits to fresh regions."""
     settings=payload.get("regions",{}); updated=[]
+    auto=payload.get("digitizer_mode")=="auto"
     for region in plan.regions:
         item=settings.get(str(region.rid),{}) if isinstance(settings,dict) else {}
         if item.get("enabled",not region.is_background):
             edited=edited_region(region,item,plan.width,plan.height)
-            angle=math.radians(float(item.get("angle",math.degrees(region.stitch_angle))))
-            updated.append(replace(edited,mode=str(item.get("type",region.mode)),
-                                   stitch_angle=angle))
+            mode=(__import__("src.embroidery.plan_helpers",fromlist=["classify_auto_region"])
+                  .classify_auto_region(edited) if auto else str(item.get("type",region.mode)))
+            if mode!="disabled":
+                angle=math.radians(float(item.get("angle",math.degrees(region.stitch_angle))))
+                updated.append(replace(edited,mode=mode,stitch_angle=angle))
     return updated
 
 def _digitize_scale(plan, regions, payload, mm_per_px):

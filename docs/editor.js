@@ -1,6 +1,5 @@
 // Object cards, contour editing, and canvas overlays.
-function entryPoint(r,key){return r[key]||[key==='entry'?r.bbox[0]:r.bbox[2],
-  (r.bbox[1]+r.bbox[3])/2];}
+function entryPoint(r,key){return r[key]||[r.bbox[key==='entry'?0:2],(r.bbox[1]+r.bbox[3])/2];}
 function drawEntryExit(){const c=$('overlay'),ctx=c.getContext('2d');
   const r=S.regions.find(x=>x.id===S.selected);
   if(!r)return;[['entry','#25d366'],['exit','#ff4655']].forEach(([k,color])=>{
@@ -14,11 +13,13 @@ function nearestContour(r,p){let best=null,dist=Infinity;
   if(d<dist){dist=d;best=q;}}));return best||[p.x,p.y];}
 function initFabricPreset(){const label=document.createElement('label');label.className='field';
   label.textContent='Ткань';const select=document.createElement('select');
-  select.id='fabricPreset';
   [['felt_chevron','Шеврон / фетр'],['cotton_twill','Хлопок / саржа'],
    ['knit_fleece','Трикотаж / футер']].forEach(([v,t])=>select.add(new Option(t,v)));
-  label.append(select);$('material').parentElement.after(label);
-  select.onchange=()=>renderNow().catch(e=>status(e.message));}
+  select.id='fabricPreset';label.append(select);$('material').parentElement.after(label);
+  const mode=Object.assign(document.createElement('select'),{id:'digitizerMode'});
+  mode.innerHTML='<option value="manual">Ручной режим</option>'+
+    '<option value="auto">Умный авто-дигитайзер</option>';
+  label.after(mode);mode.onchange=select.onchange=()=>renderNow().catch(e=>status(e.message));}
 function regionLabel(r) {
   if(r.is_background)return 'Фон (выкл.)';
   const [red,green,blue]=String(r.color||'').match(/[a-f0-9]{2}/gi)||[];
@@ -61,7 +62,6 @@ function contourVertex(p,r) {
     const d=Math.hypot(v[0]-p.x,v[1]-p.y);
     if(d<dist){best={ring:ri,index:vi};dist=d;}})); return best;
 }
-
 function initQualityControl() {
   const menu=document.createElement('select');menu.id='qualityMode';menu.className='wide';
   menu.add(new Option('Быстрое превью','fast'));
@@ -72,9 +72,9 @@ function initQualityControl() {
 function initObjectPicker() {
   const baseDraw=drawOverlay;drawOverlay=()=>{baseDraw();drawEntryExit();};
   initFabricPreset();
-  const original=requestData;
-  requestData=()=>({...original(),material:$('fabricPreset').value,
-    fabric:$('fabricPreset').value,regions:Object.fromEntries(S.regions.map(r=>[String(r.id),
+  const old=requestData;requestData=()=>({...old(),material:$('fabricPreset').value,
+    fabric:$('fabricPreset').value,digitizer_mode:$('digitizerMode').value,
+    regions:Object.fromEntries(S.regions.map(r=>[String(r.id),
       {...r,entry:entryPoint(r,'entry'),exit:entryPoint(r,'exit')}]))});
   const button=$('selectBox'),canvas=$('overlay');
   button.textContent='◉ Выбор объекта';
