@@ -64,7 +64,9 @@ def classify_auto_region(region: Region) -> str:
     if region.is_background or region.max_dist<=.6: return "disabled"
     short,long=min(region.bw,region.bh),max(region.bw,region.bh)
     fill=region.area/max(1,region.bw*region.bh)
-    if min(region.rgb)>=238 and region.max_dist<=2.0: return "disabled"
+    light=min(region.rgb)>=238
+    white_seam=light and region.max_dist<=3.0 and (short<=8 or fill<=.18)
+    if white_seam: return "disabled"
     if region.max_dist<=2.5 and region.area>30: return "bean_outline"
     if short<=12 or (short<=24 and long>=short*4): return "satin_straight"
     return "tatami" if region.area>=4200 or fill>=.76 or region.max_dist>=9 else "satin_curved"
