@@ -21,4 +21,4 @@ U build detprof/build.py - 248 -> raid:off bud:- entry:no nb:bench,config,fixtur
 U brief detprof/brief.py - 99 -> raid:off bud:- entry:no nb:config,seals,wavelock
 U wavelock detprof/wavelock.py - 220 -> raid:off bud:- entry:no nb:config,seals
 U gate_util detprof/gate_util.py - 153 -> raid:off bud:- entry:no nb:config,probe,heatmap,fixtures
-U tidier userscripts/google-ai-chat-tidier.user.js - 244 -> raid:off bud:- entry:no nb:-
+U tidier userscripts/google-ai-chat-tidier.user.js - 229 -> raid:off bud:- entry:no nb:-
