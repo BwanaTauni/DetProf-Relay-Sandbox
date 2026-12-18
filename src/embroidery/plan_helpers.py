@@ -29,8 +29,52 @@ def centerline_stitches(reg: Region, width: float) -> list[Stitch]:
     return result
 
 
+FABRIC_PRESETS = {
+    "felt_chevron": (0.75, 0.18),
+    "cotton_twill": (0.45, 0.10),
+    "knit_fleece": (0.95, 0.28),
+}
+
+
+def fabric_compensation(cfg: Any) -> tuple[float, float]:
+    """Return pull/push millimeters for a named material or preset."""
+    aliases = {"felt": "felt_chevron", "chevron": "felt_chevron",
+               "cotton": "cotton_twill", "twill": "cotton_twill",
+               "knit": "knit_fleece", "fleece": "knit_fleece",
+               "rayon": "cotton_twill"}
+    name = getattr(cfg, "fabric", cfg.material)
+    name = aliases.get(name, name)
+    try:
+        return FABRIC_PRESETS[name]
+    except KeyError as exc:
+        raise ValueError(f"unknown fabric preset: {name}") from exc
+
+
+def _push_compensate(stitches: list[Stitch], mm: float,
+                     mm_per_px: float) -> list[Stitch]:
+    """Shorten each stitch along its axis, capped at twenty percent."""
+    import math
+    result = []
+    for stitch in stitches:
+        dx, dy = stitch.x1 - stitch.x0, stitch.y1 - stitch.y0
+        length = math.hypot(dx, dy)
+        cut = min(mm / mm_per_px, length * 0.2)
+        if length > 1e-9 and cut > 0:
+            ux, uy = dx / length, dy / length
+            stitch = stitch._replace(x0=stitch.x0 + ux * cut,
+                                     y0=stitch.y0 + uy * cut,
+                                     x1=stitch.x1 - ux * cut,
+                                     y1=stitch.y1 - uy * cut)
+        result.append(stitch)
+    return result
+
+
 def digitize_region(reg: Region, cfg: Any) -> list[Stitch]:
-    """Generate stitches with a centerline fallback for missed satin pixels."""
+    """Generate compensated stitches with a centerline fallback."""
+    from types import SimpleNamespace
+    pull_mm, push_mm = fabric_compensation(cfg)
+    cfg = SimpleNamespace(**vars(cfg))
+    cfg.pull_comp = pull_mm / cfg.mm_per_px
     from src.embroidery.motifs import MOTIFS
     from src.embroidery.tatami import (generate_bean_outline, generate_motif_tatami,
         generate_satin_dot, generate_tatami, generate_underlay)
@@ -39,11 +83,12 @@ def digitize_region(reg: Region, cfg: Any) -> list[Stitch]:
     if reg.mode in MOTIFS:
         raw = generate_motif_tatami(reg, reg.mode, cfg.motif_pitch, cfg.tatami_width)
         if raw:
-            return _merge_motif_stitches(raw)
+            return _push_compensate(_merge_motif_stitches(raw), push_mm, cfg.mm_per_px)
     if reg.mode == "bean_outline":
-        return _merge_motif_stitches(generate_bean_outline(reg), bean=True)
+        return _push_compensate(_merge_motif_stitches(generate_bean_outline(reg), bean=True),
+                                push_mm, cfg.mm_per_px)
     if reg.mode == "satin_dot":
-        return generate_satin_dot(reg)
+        return _push_compensate(generate_satin_dot(reg), push_mm, cfg.mm_per_px)
     out = generate_underlay(reg, cfg.underlay_pitch, cfg.tatami_len,
                             cfg.tatami_width) if cfg.underlay else []
     if reg.mode == "tatami":
@@ -57,4 +102,4 @@ def digitize_region(reg: Region, cfg: Any) -> list[Stitch]:
                                            cfg.satin_width))
     if not out and reg.mode.startswith("satin_"):
         out = centerline_stitches(reg, cfg.satin_width)
-    return out
+    return _push_compensate(out, push_mm, cfg.mm_per_px)
