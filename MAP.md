@@ -23,7 +23,7 @@ U wavelock detprof/wavelock.py - 220 -> raid:off bud:- entry:no nb:config,seals
 U gate_util detprof/gate_util.py - 153 -> raid:off bud:- entry:no nb:config,probe,heatmap,fixtures
 U site_check src/nodes/site_check.py - 176 -> raid:off bud:- entry:yes nb:site_rules
 U site_rules src/site_rules.py - 173 -> raid:off bud:- entry:no nb:-
-U web_index src/web/index.html - 98 -> raid:off bud:- entry:no nb:-
+U web_index src/web/index.html - 100 -> raid:off bud:- entry:no nb:-
 U web_styles src/web/styles.css - 249 -> raid:off bud:- entry:no nb:-
 U web_builder_css src/web/builder.css - 2 -> raid:off bud:- entry:no nb:-
 U web_login src/web/login.js - 249 -> raid:off bud:- entry:no nb:-
@@ -32,7 +32,7 @@ U web_app src/web/app.js - 156 -> raid:off bud:- entry:no nb:-
 U web_db src/web/db.js - 216 -> raid:off bud:- entry:no nb:-
 U web_blocks src/web/blocks.js - 298 -> raid:off bud:- entry:no nb:-
 U web_router src/web/router.js - 136 -> raid:off bud:- entry:no nb:-
-U web_builder src/web/builder.js - 124 -> raid:off bud:- entry:no nb:-
+U web_builder src/web/builder.js - 323 -> raid:off bud:- entry:no nb:-
 U web_admin_articles src/web/admin_articles.js - 175 -> raid:off bud:- entry:no nb:-
 U web_admin_data src/web/admin_data.js - 189 -> raid:off bud:- entry:no nb:-
 U web_admin_settings src/web/admin_settings.js - 91 -> raid:off bud:- entry:no nb:-
