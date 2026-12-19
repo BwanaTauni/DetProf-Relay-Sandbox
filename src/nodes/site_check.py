@@ -1,15 +1,16 @@
 """site_check — проверка ассетов сайта «Магма» (только стандартная библиотека).
 
-Ядро W01: обход src/web, кодировка UTF-8, переводы строк LF, лимиты
-строк в файле и ширины строки. Правила для HTML/JS/CSS — в site_rules.py.
+Узел стенда: run(данные) -> отчёт по одному ассету; обход src/web; кодировка
+UTF-8, переводы строк LF, лимиты строк и ширины; правила HTML/JS/CSS —
+в src/nodes/site_rules.py.
 
-Запуск: python src/site_check.py [--root <путь>]
+Запуск: python src/nodes/site_check.py [--root <путь>]
 Коды выхода: 0 — чисто, 10 — замечания, 20 — нарушения (КРАСНЫЙ).
 """
 import sys
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent.parent))
 from src.site_rules import check_asset
 
 ASSET_DIR = "src/web"
@@ -104,6 +105,25 @@ def format_report(results):
     out.append(f"ИТОГ: файлов {files}, строк {loc}, "
                f"нарушений {bad}, замечаний {notes}")
     return "\n".join(out)
+
+
+def run(data):
+    """Эталонный вход: первая строка «# <путь>», далее текст ассета -> отчёт.
+
+    Отчёт: «OK» или по строке на нарушение, байты UTF-8.
+    Негодный вход — ValueError (для отравленных проб).
+    """
+    try:
+        text = data.decode("utf-8") if isinstance(data, bytes) else str(data)
+    except UnicodeDecodeError:
+        raise ValueError("site_check: вход не UTF-8")
+    head, sep, body = text.partition("\n")
+    rel = head.strip().lstrip("#").strip()
+    if not sep or not rel:
+        raise ValueError("site_check: нет пути файла в первой строке")
+    issues = check_asset(rel, body)
+    report = "OK" if not issues else "\n".join(issues)
+    return (report + "\n").encode("utf-8")
 
 
 def main(argv=None):

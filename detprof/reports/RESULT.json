@@ -1,11 +1,11 @@
 {
   "cmd": "relay",
-  "ts": "2026-12-19T13:42:52+00:00",
+  "ts": "2026-12-19T13:47:02+00:00",
   "seal_id": "2F3C4C43 - Nagamanen - Proteus",
   "gates": {},
   "color": "GREEN",
   "status": "OK",
   "next": "можно коммитить",
   "warnings": [],
-  "wall_ms": 103
+  "wall_ms": 94
 }

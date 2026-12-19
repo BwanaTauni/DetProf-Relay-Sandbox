@@ -1,0 +1,3 @@
+# src/web/config.js
+export const SUPABASE_URL = "https://your-project.supabase.co";
+export const SUPABASE_PUBLISHABLE_KEY = "заполните-ключ";

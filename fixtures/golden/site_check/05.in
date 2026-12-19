@@ -1,0 +1,2 @@
+# src/web/index.html
+<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script></head><body><div id="a"></div><div id="a"></div><button onclick="go()">x</button></body></html>
