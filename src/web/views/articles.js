@@ -95,6 +95,10 @@ function drawReader(host, listHost) {
 
 function itemButton(row, listHost) {
   const active = String(row.id) === ui.active;
+  const wrap = document.createElement("div");
+  wrap.dataset.editTable = "articles";
+  wrap.dataset.editId = String(row.id);
+  wrap.dataset.dragId = String(row.id);
   const button = el("button", active ? "article-item article-item--active" : "article-item");
   button.type = "button";
   button.append(el("span", "article-item__cat", row.category || "Без раздела"));
@@ -106,7 +110,8 @@ function itemButton(row, listHost) {
       drawReader(readerHost, listHost);
     }
   });
-  return button;
+  wrap.append(button);
+  return wrap;
 }
 
 function drawList(host) {
@@ -149,6 +154,7 @@ export async function render({ view, sidebar, state }) {
   const readerHost = el("div", "content");
   readerHost.id = "articles-reader";
   const listHost = el("div", "article-list");
+  listHost.dataset.dragGroup = "articles";
   left.append(tabsHost, readerHost);
   right.append(searchNode(listHost), listHost);
   layout.append(left, right);
