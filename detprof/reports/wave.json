@@ -1,9 +1,9 @@
 {
- "wave": "CODE:src/web/views/club.js,src/web/views/trainers.js,MAP.md",
- "opened": "2026-12-19T15:28:28+00:00",
+ "wave": "CODE:src/web/views/articles.js,src/web/db.js,MAP.md",
+ "opened": "2026-12-19T15:29:36+00:00",
  "allow": [
-  "src/web/views/club.js",
-  "src/web/views/trainers.js",
+  "src/web/views/articles.js",
+  "src/web/db.js",
   "MAP.md"
  ],
  "snapshot": {
@@ -110,15 +110,17 @@
   "src/web/config.js": "049fd6e3a0516310bf9dab850b31653a158e8ec3d1ee97a879624ca06c349795",
   "src/web/config.local.js": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b",
   "src/web/db.js": "ea0de9fcd1e181c1b6a3c90d8bda579effe4f644400b63c854930768fbfdb273",
-  "src/web/header.js": "34b2b7cbcb88c4f8b0106c4f1632993c41231db940147c9cff95ecd589cc6156",
   "src/web/index.html": "a377be2c69eb3837c5c8b05a581b996301a4574f02829542d532f0c253fda219",
   "src/web/router.js": "7d9dabbf2b7f8491bc00743f305acb6e3e10194007c46655217569224102004a",
   "src/web/styles.css": "bf9f497a2f6b782a9ed0cde346996c41beecc1360309eeaae086b38301452a3f",
+  "src/web/views/club.js": "40e1adc2dacd58b3744108470b36e335a80e118fab1135adda210e34d82e3b8a",
   "src/web/views/home.js": "f48a2a659747352b8d9718138630e2be7d2d8fdb758d94c5295748655fbc484f",
   "src/web/views/schedule.js": "36585172e3b42c62e5fd975f9eee2b3058f47711dcbb1374bb4ba3b06e8910cc",
+  "src/web/views/trainers.js": "478e65f98f480fc82819d19e11e5b48842fbd36c436f9e427f45ca9896383f8e",
   "tests/test_core_regression.py": "33bc3993b46c5835d450797642ad793a60c10df3f061b71b8ce10fae25b41c2f"
  },
  "backed": [
-  "MAP.md"
+  "MAP.md",
+  "src/web/db.js"
  ]
 }

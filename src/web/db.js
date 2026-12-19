@@ -168,3 +168,42 @@ export async function insertRow(table, values) {
 export function updateSettings(patch) {
   return updateRow("site_settings", 1, patch);
 }
+
+export async function fetchPages(section) {
+  const base = getClient().from("pages").select("*").order("sort_order");
+  const query = section ? base.eq("section", section) : base;
+  const { data, error } = await query;
+  if (error) {
+    throw new Error(`Страницы: ${error.message}`);
+  }
+  return data || [];
+}
+
+export async function fetchPage(slug) {
+  const { data, error } = await getClient()
+    .from("pages")
+    .select("*")
+    .eq("slug", slug)
+    .maybeSingle();
+  if (error) {
+    throw new Error(`Страница ${slug}: ${error.message}`);
+  }
+  return data || null;
+}
+
+export async function upsertPage(values) {
+  const { data, error } = await getClient()
+    .from("pages")
+    .upsert(values, { onConflict: "slug" })
+    .select()
+    .maybeSingle();
+  if (error) {
+    throw new Error(`Сохранение страницы: ${error.message}`);
+  }
+  return data;
+}
+
+export function deletePage(slug) {
+  const query = getClient().from("pages").delete().eq("slug", slug);
+  return runWrite(query, "Удаление страницы");
+}
