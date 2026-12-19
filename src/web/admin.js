@@ -16,6 +16,7 @@ const PANELS = [
   ["Залы", "./admin_gyms.js", "renderGymsAdmin"],
   ["Расписание", "./admin_schedule.js", "renderScheduleAdmin"],
   ["Статьи", "./admin_articles.js", "renderArticlesAdmin"],
+  ["Страницы", "./admin_pages.js", "renderPages"],
 ];
 
 const state = { session: null, email: "", allowed: false, panel: 0 };
