@@ -4,6 +4,7 @@
 
 import { fetchSettings, fetchMenu, isConfigured } from "./db.js";
 import { CLUB_FALLBACK } from "./config.js";
+import { startAdmin } from "./admin.js";
 
 const SECTIONS = [
   ["шапка", "./header.js", "renderHeader"],
@@ -116,6 +117,7 @@ async function loadData() {
 
 async function start() {
   setupBurger();
+  startAdmin();
   if (!isConfigured()) {
     showNotice("Заполните src/web/config.js: адрес проекта и публичный ключ.");
     return;

@@ -1,8 +1,9 @@
 {
- "wave": "CODE:src/web/articles.js,MAP.md",
- "opened": "2026-12-19T13:56:36+00:00",
+ "wave": "CODE:src/web/admin.js,src/web/app.js,MAP.md",
+ "opened": "2026-12-19T13:57:14+00:00",
  "allow": [
-  "src/web/articles.js",
+  "src/web/admin.js",
+  "src/web/app.js",
   "MAP.md"
  ],
  "snapshot": {
@@ -96,6 +97,7 @@
   "src/nodes/site_check.py": "cb7f02296c9fbece089887457d2b40c48e78cc67e71cfbb8cf95d83c14fe486c",
   "src/site_rules.py": "f0bdc2adbd3df0882a18d15ff27fd936bb0a9d039f43ba32f268813410001257",
   "src/web/app.js": "aefb5a37abb1461f9a205c51b568f7a7b65ade5edbd7a61ad3e9fbafa129b296",
+  "src/web/articles.js": "bc5c4d8a50b83fc3642726f9610847f9b27b4504c6cbea7e6d97e316c7b3513e",
   "src/web/config.js": "7ca46c57b52cc4fdaa9a7812b8c8b95d3cdaf9cd24a07115984a3fb81f3ec017",
   "src/web/db.js": "3e1da73388ffdecebb3bc2943dd677c1ed11454dec594ef645ec1cfa751bf47c",
   "src/web/gyms.js": "2601a260609b5616042d085c29fe32b35bedac494fe7c261943f812062066396",
@@ -106,6 +108,7 @@
   "tests/test_core_regression.py": "33bc3993b46c5835d450797642ad793a60c10df3f061b71b8ce10fae25b41c2f"
  },
  "backed": [
-  "MAP.md"
+  "MAP.md",
+  "src/web/app.js"
  ]
 }
