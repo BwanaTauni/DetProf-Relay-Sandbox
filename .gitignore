@@ -1,2 +1,3 @@
 .detprof/
 __pycache__/
+src/web/config.local.js

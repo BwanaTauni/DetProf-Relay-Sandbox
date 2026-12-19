@@ -1,47 +1,53 @@
 <!doctype html>
-<html lang="ru">
+<html lang="ru" data-theme="light">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Магма — клуб каратэ в Красноярске</title>
   <meta name="description"
         content="Клуб «Магма»: залы, расписание, тренеры и статьи для учеников.">
-  <meta name="theme-color" content="#0369a1">
+  <meta name="theme-color" content="#0284c7">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/daisyui@4.12.24/dist/full.min.css">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/quill@2.0.3/dist/quill.snow.css">
+  <script src="https://cdn.jsdelivr.net/npm/quill@2.0.3/dist/quill.js"></script>
   <link rel="stylesheet" href="styles.css">
 </head>
-<body>
+<body class="bg-base-200 text-base-content">
   <a class="skip-link" href="#view">Перейти к содержанию</a>
   <p class="notice" id="site-notice" role="status" aria-live="polite" hidden></p>
 
-  <header class="header" id="top">
-    <a class="logo" href="#home" aria-label="Магма, на главную">
-      <img class="logo__img" id="club-logo" alt="Логотип клуба"
-           width="36" height="36" hidden>
-      <span class="logo__name" id="club-name">Магма</span>
-    </a>
-    <button class="burger" id="burger" type="button" aria-label="Открыть меню"
-            aria-expanded="false" aria-controls="main-nav">
-      <span class="burger__bar"></span>
-      <span class="burger__bar"></span>
-      <span class="burger__bar"></span>
-    </button>
-    <nav class="nav" id="main-nav" aria-label="Основное меню">
-      <a class="nav__link" href="#home">Главная</a>
-      <div class="dropdown" id="club-dropdown">
-        <button class="nav__link nav__link--button" id="club-toggle" type="button"
-                aria-expanded="false" aria-controls="club-submenu">Клуб ▾</button>
-        <ul class="dropdown__list" id="club-submenu" hidden>
-          <li><a class="dropdown__link" href="#club/vstup">Информация для вступления</a></li>
-          <li><a class="dropdown__link" href="#club/mission">Миссия и цели</a></li>
-          <li><a class="dropdown__link" href="#club/structure">Структура и устав</a></li>
-        </ul>
-      </div>
-      <a class="nav__link" href="#schedule">Расписание</a>
-      <a class="nav__link" href="#trainers">Тренеры</a>
-      <a class="nav__link" href="#articles">Статьи</a>
-      <ul class="nav__list" id="menu-list"></ul>
-      <button class="btn btn--ghost" id="login-button" type="button">Вход</button>
-    </nav>
+  <header class="navbar header" id="top">
+    <div class="header__inner">
+      <a class="logo" href="#home" aria-label="Магма, на главную">
+        <img class="logo__img" id="club-logo" alt="Логотип клуба" width="36" height="36" hidden>
+        <span class="logo__name" id="club-name">Магма</span>
+      </a>
+      <button class="btn btn-ghost btn-sm burger" id="burger" type="button"
+              aria-label="Открыть меню" aria-expanded="false" aria-controls="main-nav">
+        <span class="burger__bar"></span>
+        <span class="burger__bar"></span>
+        <span class="burger__bar"></span>
+      </button>
+      <nav class="nav" id="main-nav" aria-label="Основное меню">
+        <a class="nav__link" href="#home">Главная</a>
+        <div class="dropdown" id="club-dropdown">
+          <button class="nav__link nav__link--button" id="club-toggle" type="button"
+                  aria-expanded="false" aria-controls="club-submenu">Клуб ▾</button>
+          <ul class="dropdown__list" id="club-submenu" hidden>
+            <li><a class="dropdown__link" href="#club/vstup">Информация для вступления</a></li>
+            <li><a class="dropdown__link" href="#club/mission">Миссия и цели</a></li>
+            <li><a class="dropdown__link" href="#club/structure">Структура и устав</a></li>
+          </ul>
+        </div>
+        <a class="nav__link" href="#schedule">Расписание</a>
+        <a class="nav__link" href="#trainers">Тренеры</a>
+        <a class="nav__link" href="#articles">Статьи</a>
+        <ul class="nav__list" id="menu-list"></ul>
+        <button class="btn btn-primary btn-sm" id="admin-open" type="button" hidden>Управление</button>
+        <button class="btn btn-ghost btn-sm" id="login-button" type="button">Вход</button>
+      </nav>
+    </div>
   </header>
 
   <main class="layout">
@@ -50,14 +56,43 @@
   </main>
 
   <footer class="footer">
-    <p class="footer__line" id="footer-phone">Телефон уточняется</p>
-    <p class="footer__line" id="footer-city">Красноярск</p>
+    <div class="footer__inner">
+      <p class="footer__line" id="footer-phone">Телефон уточняется</p>
+      <p class="footer__line" id="footer-city">Красноярск</p>
+    </div>
   </footer>
-
-  <section class="admin" id="admin-root" hidden aria-label="Админка клуба"></section>
+  <dialog class="modal" id="admin-modal">
+    <div class="modal-box max-w-4xl">
+      <div class="admin__head">
+        <h2 class="admin__title">Управление сайтом</h2>
+        <form method="dialog">
+          <button class="btn btn-sm btn-circle btn-ghost" aria-label="Закрыть">✕</button>
+        </form>
+      </div>
+      <div class="tabs tabs-boxed tabs-scroll" id="admin-tabs" role="tablist">
+        <button class="tab tab-active" type="button" role="tab" data-tab="articles"
+                aria-selected="true">Статьи</button>
+        <button class="tab" type="button" role="tab" data-tab="schedule"
+                aria-selected="false">Расписание</button>
+        <button class="tab" type="button" role="tab" data-tab="gyms"
+                aria-selected="false">Залы</button>
+        <button class="tab" type="button" role="tab" data-tab="pages"
+                aria-selected="false">Страницы клуба</button>
+        <button class="tab" type="button" role="tab" data-tab="settings"
+                aria-selected="false">Настройки</button>
+      </div>
+      <div class="admin__body" id="admin-panel"></div>
+      <p class="admin__hint" id="admin-status" role="status" aria-live="polite"></p>
+      <div class="modal-action">
+        <button class="btn btn-ghost btn-sm" type="button" id="admin-signout">Выйти</button>
+      </div>
+    </div>
+    <form method="dialog" class="modal-backdrop"><button>закрыть</button></form>
+  </dialog>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="./config.local.js" onerror=""></script>
   <script type="module" src="app.js"></script>
 </body>
 </html>
+

@@ -2,10 +2,20 @@
 
 Каждая проверка получает текст ассета и возвращает список нарушений простым
 русским текстом. Подключается из site_check.py через check_asset().
+Лимиты: Python-код — 250 строк / 100 символов; ассеты сайта (.html, .css, .js)
+— 500 строк / 140 символов (запас под разметку UI-набора DaisyUI).
 """
 import re
 
 FUNC_MAX_LINES = 40
+LIMITS = {".py": (250, 100), ".html": (500, 140), ".css": (500, 140), ".js": (500, 140)}
+LIMITS_DEFAULT = (500, 140)
+CDN_ALLOW = (
+    "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2",
+    "https://cdn.jsdelivr.net/npm/daisyui@4",
+    "https://cdn.jsdelivr.net/npm/quill@2",
+    "https://cdn.tailwindcss.com",
+)
 CONFIG_NAME = "config.js"
 CONFIG_KEYS = ("SUPABASE_URL", "SUPABASE_PUBLISHABLE_KEY")
 CONFIG_STUBS = ("заполните", "your-project", "ваш-проект", "changeme")
@@ -30,6 +40,8 @@ THEME_FORBIDDEN = (
     ("#a855f7", "фиолетовый оттенок"),
 )
 JWT_LIKE = re.compile(r"eyJ[A-Za-z0-9_-]{10,}")
+EXTERNAL_REF = re.compile(r'(?:src|href)\s*=\s*"(https?://[^"]+)"', re.I)
+DARK_MARKER = 'data-theme="dark"'
 INLINE_HANDLER = re.compile(r"\son(click|input|change|submit|load)\s*=", re.I)
 ID_ATTR = re.compile(r'\bid="([^"]+)"')
 FUNC_START = re.compile(r"^(?:export\s+)?(?:async\s+)?function\s+\w+\s*\(")
@@ -37,13 +49,37 @@ FUNC_END = re.compile(r"^\}")
 MEDIA_QUERY = "@media"
 
 
+def limits_for(rel):
+    """Лимиты (строки, ширина) по расширению: .py строже, ассеты сайта — запас."""
+    suffix = "." + rel.rsplit(".", 1)[-1].lower() if "." in rel else ""
+    return LIMITS.get(suffix, LIMITS_DEFAULT)
+
+
+def check_external(text):
+    """Внешние адреса: только разрешённый список CDN (UI-набор и Supabase)."""
+    issues = []
+    for url in EXTERNAL_REF.findall(text):
+        if not url.startswith(CDN_ALLOW):
+            issues.append(f"внешний адрес вне списка CDN: {url}")
+    return issues
+
+
+def check_dark(text):
+    """Только светлая тема: переключатель на тёмную запрещён."""
+    if DARK_MARKER in text.lower():
+        return ['тема: тёмный переключатель data-theme="dark" запрещён']
+    return []
+
+
 def check_html(text):
-    """Обязательные маркеры, запрет инлайн-обработчиков и повторяющихся id."""
+    """Обязательные маркеры, CDN, светлая тема, инлайн-обработчики, id."""
     issues = []
     low = text.lower()
     for marker, msg in HTML_REQUIRED:
         if marker not in low:
             issues.append(msg)
+    issues.extend(check_external(text))
+    issues.extend(check_dark(text))
     for match in INLINE_HANDLER.finditer(text):
         issues.append(f"инлайн-обработчик {match.group(0).strip()} запрещён")
     seen, dupes = set(), set()
@@ -100,8 +136,9 @@ def check_config(text):
 def check_theme(text):
     """Строгая светлая тема: без тёмных фонов, красного и фиолетового."""
     low = text.lower()
-    return [f"тема: {why} {token} запрещён"
-            for token, why in THEME_FORBIDDEN if token in low]
+    issues = [f"тема: {why} {token} запрещён"
+              for token, why in THEME_FORBIDDEN if token in low]
+    return issues + check_dark(text)
 
 
 def check_css(text, name):

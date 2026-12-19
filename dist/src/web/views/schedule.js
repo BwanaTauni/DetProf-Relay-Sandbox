@@ -18,6 +18,9 @@ function el(tag, className, text) {
 
 function gymCard(gym) {
   const box = el("article", "card");
+  box.dataset.editTable = "gyms";
+  box.dataset.editId = String(gym.id);
+  box.dataset.dragId = String(gym.id);
   if (gym.photo_url) {
     const img = document.createElement("img");
     img.className = "gym__photo";
@@ -99,6 +102,7 @@ function headRow() {
 
 function bodyRows() {
   const body = document.createElement("tbody");
+  body.dataset.dragGroup = "schedule";
   const rows = ui.rows.filter(matches).sort(byTime);
   if (!rows.length) {
     const tr = document.createElement("tr");
@@ -110,6 +114,9 @@ function bodyRows() {
   }
   rows.forEach((row) => {
     const tr = document.createElement("tr");
+    tr.dataset.editTable = "schedule";
+    tr.dataset.editId = String(row.id);
+    tr.dataset.dragId = String(row.id);
     const day = DAYS[Number(row.day_of_week) - 1] || "—";
     tr.append(cell(`${day}, ${row.time_range || ""}`.trim()));
     tr.append(cell(row.group_name));
@@ -165,6 +172,7 @@ export async function render({ view, sidebar, state }) {
   }
   if (ui.gyms.length) {
     const gyms = el("div", "gyms");
+    gyms.dataset.dragGroup = "gyms";
     ui.gyms.forEach((gym) => gyms.append(gymCard(gym)));
     view.append(el("h2", "panel__title", "Залы клуба"));
     view.append(gyms);

@@ -1,113 +1,91 @@
-// Настройки клуба: название, телефон, город и логотип в бакете media.
+// Панель «Настройки»: название, город, телефон и логотип клуба (бакет media).
 
 import { fetchSettings, updateSettings, uploadMedia, publicUrl } from "./db.js";
 
-const FIELDS = [
-  ["club_name", "Название клуба"],
-  ["phone", "Телефон"],
-  ["city", "Город"],
-];
+const state = { note: null, host: null };
 
-function field(key, label, value) {
-  const wrap = document.createElement("label");
-  wrap.className = "admin__field";
-  const caption = document.createElement("span");
-  caption.textContent = label;
-  const input = document.createElement("input");
-  input.className = "search__input";
-  input.name = key;
-  input.value = value || "";
-  wrap.append(caption, input);
-  return wrap;
-}
-
-function status(text, isError) {
-  const node = document.createElement("p");
-  node.className = isError ? "admin__error" : "admin__hint";
-  node.textContent = text;
+function el(tag, className, text) {
+  const node = document.createElement(tag);
+  if (className) { node.className = className; }
+  if (text !== undefined) { node.textContent = text; }
   return node;
 }
 
-function settingsForm(state, settings, note) {
-  const form = document.createElement("form");
-  form.className = "admin__form";
-  FIELDS.forEach(([key, label]) => form.append(field(key, label, settings[key])));
-  const save = document.createElement("button");
-  save.type = "submit";
-  save.className = "btn";
-  save.textContent = "Сохранить настройки";
-  form.append(save, note);
-  form.addEventListener("submit", async (event) => {
-    event.preventDefault();
-    const patch = {};
-    FIELDS.forEach(([key]) => {
-      const input = form.elements.namedItem(key);
-      patch[key] = input ? input.value.trim() : "";
-    });
-    try {
-      await updateSettings(patch);
-      state.settings = Object.assign({}, settings, patch);
-      note.textContent = "Сохранено.";
-    } catch (error) {
-      note.textContent = error.message;
-    }
-  });
-  return form;
+function say(text, isError) {
+  if (!state.note) { return; }
+  state.note.textContent = text;
+  state.note.className = isError ? "admin__error" : "admin__hint";
 }
 
-async function saveLogo(file, preview, note, state, settings) {
-  if (!file.files || !file.files.length) {
-    note.textContent = "Выберите файл изображения.";
-    return;
-  }
-  try {
+function input(name, value) {
+  const node = el("input", "search__input");
+  node.name = name;
+  node.value = value === undefined || value === null ? "" : String(value);
+  return node;
+}
+
+function field(caption, node) {
+  const wrap = el("label", "admin__field");
+  wrap.append(el("span", "", caption), node);
+  return wrap;
+}
+
+function logoPreview(url) {
+  if (!url) { return null; }
+  const img = el("img", "admin__logo");
+  img.src = url.startsWith("http") ? url : publicUrl(url);
+  img.alt = "Логотип клуба";
+  return img;
+}
+
+async function submit(name, city, phone, file) {
+  const patch = {
+    club_name: name.value.trim(),
+    city: city.value.trim(),
+    phone: phone.value.trim(),
+  };
+  if (file.files && file.files.length) {
     const path = await uploadMedia(file.files[0], "logo");
-    const url = publicUrl(path);
-    await updateSettings({ logo_url: url });
-    settings.logo_url = url;
-    preview.src = url;
-    preview.hidden = false;
-    state.settings = Object.assign({}, settings);
-    note.textContent = "Логотип обновлён.";
-  } catch (error) {
-    note.textContent = error.message;
+    patch.logo_url = publicUrl(path);
   }
+  await updateSettings(patch);
+  await render(state.host);
+  say("Настройки сохранены.");
 }
 
-function logoBlock(state, settings) {
-  const box = document.createElement("div");
-  box.className = "admin__block";
-  const title = document.createElement("h3");
-  title.textContent = "Логотип клуба";
-  const preview = document.createElement("img");
-  preview.className = "admin__logo";
-  preview.alt = "Текущий логотип";
-  preview.hidden = !settings.logo_url;
-  if (settings.logo_url) {
-    preview.src = publicUrl(settings.logo_url);
-  }
-  const file = document.createElement("input");
+function form(settings) {
+  const box = el("form", "admin__form");
+  const name = input("club_name", settings.club_name);
+  const city = input("city", settings.city);
+  const phone = input("phone", settings.phone);
+  const file = el("input", "search__input");
+  file.name = "logo_file";
   file.type = "file";
   file.accept = "image/*";
-  const note = status("", false);
-  const upload = document.createElement("button");
-  upload.type = "button";
-  upload.className = "btn";
-  upload.textContent = "Загрузить логотип";
-  upload.addEventListener("click", () => saveLogo(file, preview, note, state, settings));
-  box.append(title, preview, file, upload, note);
+  box.append(field("Название клуба", name), field("Город", city),
+    field("Телефон", phone), field("Новый логотип", file));
+  const preview = logoPreview(settings.logo_url);
+  if (preview) { box.append(preview); }
+  const save = el("button", "btn btn-sm btn-primary", "Сохранить настройки");
+  save.type = "submit";
+  box.append(save);
+  box.addEventListener("submit", (event) => {
+    event.preventDefault();
+    submit(name, city, phone, file).catch((problem) => say(problem.message, true));
+  });
   return box;
 }
 
-export async function renderSettings(state, body) {
-  let settings = state.settings || {};
+export async function render(host) {
+  state.host = host;
+  host.textContent = "";
+  state.note = el("p", "admin__hint", "");
+  let settings = {};
   try {
     settings = await fetchSettings();
-    state.settings = settings;
   } catch (error) {
-    body.append(status(`Настройки не загрузились: ${error.message}`, true));
+    host.append(el("p", "admin__error", `Настройки не загрузились: ${error.message}`));
     return;
   }
-  body.append(settingsForm(state, settings, status("", false)));
-  body.append(logoBlock(state, settings));
+  host.append(form(settings || {}), state.note);
 }

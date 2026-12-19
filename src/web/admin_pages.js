@@ -1,6 +1,9 @@
 // Панель «Страницы»: шаблонные страницы таблицы pages (Клуб, Тренеры, Главная).
+// Текст правит визуальный редактор Quill (тема snow), фото — в бакет media.
 
-import { fetchPages, upsertPage, deletePage } from "./db.js";
+import {
+  fetchPages, upsertPage, deletePage, uploadMedia, publicUrl,
+} from "./db.js";
 import { status, input, select, label, action, block } from "./admin_form.js";
 
 const SECTIONS = [
@@ -11,34 +14,121 @@ const SECTIONS = [
 
 const view = { rows: [], section: "Клуб" };
 
-function area(name, value) {
+function area(html) {
   const node = document.createElement("textarea");
   node.className = "search__input";
-  node.name = name;
-  node.rows = 8;
-  node.value = value || "";
+  node.name = "content_html";
+  node.rows = 10;
+  node.value = html || "";
   return node;
 }
 
-function fields(row) {
+function editorField(host) {
+  const wrap = document.createElement("div");
+  wrap.className = "admin__field";
+  const caption = document.createElement("span");
+  caption.textContent = "Текст страницы";
+  wrap.append(caption, host);
+  return wrap;
+}
+
+function fallbackEditor(host, html) {
+  const node = area(html);
+  host.append(node);
+  return {
+    read: () => node.value,
+    insertImage: (src) => {
+      const tag = `<img src="${src}" alt="">`;
+      node.value = `${node.value || ""}${tag}`;
+    },
+  };
+}
+
+function quillEditor(host, html) {
+  const mount = document.createElement("div");
+  host.append(mount);
+  const quill = new globalThis.Quill(mount, {
+    theme: "snow",
+    placeholder: "Текст страницы",
+    modules: {
+      toolbar: [
+        ["bold", "italic", "underline"],
+        [{ header: [2, 3, false] }],
+        [{ list: "ordered" }, { list: "bullet" }],
+        ["link", "blockquote", "clean"],
+      ],
+    },
+  });
+  quill.root.innerHTML = html || "";
+  return {
+    read: () => quill.root.innerHTML,
+    insertImage: (src) => {
+      const range = quill.getSelection(true) || { index: quill.getLength() };
+      quill.insertEmbed(range.index, "image", src, "user");
+      quill.setSelection(range.index + 1);
+    },
+  };
+}
+
+function mountEditor(host, html) {
+  if (globalThis.Quill) { return quillEditor(host, html); }
+  return fallbackEditor(host, html);
+}
+
+function photoButton(editor, note) {
+  const file = document.createElement("input");
+  file.type = "file";
+  file.accept = "image/*";
+  file.hidden = true;
+  file.addEventListener("change", async () => {
+    const picked = file.files && file.files[0];
+    if (!picked) { return; }
+    try {
+      const path = await uploadMedia(picked, "pages");
+      editor.insertImage(publicUrl(path));
+      note.textContent = "Фото загружено и вставлено в текст.";
+    } catch (error) {
+      note.textContent = error.message;
+    } finally {
+      file.value = "";
+    }
+  });
+  const bar = document.createElement("div");
+  bar.className = "admin__row";
+  bar.append(action("Загрузить фото", () => file.click(), "btn btn-sm btn-ghost"), file);
+  return bar;
+}
+
+function editorBlock(html, note) {
+  const host = document.createElement("div");
+  const editor = mountEditor(host, html);
+  return {
+    field: editorField(host),
+    upload: photoButton(editor, note),
+    read: () => editor.read(),
+  };
+}
+
+function fields(row, note) {
   return {
     slug: input("slug", row.slug),
     section: select("section", SECTIONS, row.section || view.section),
     title: input("title", row.title),
-    order: input("sort_order", row.sort_order, "number"),
-    content: area("content_html", row.content_html),
+    sort_order: input("sort_order", row.sort_order, "number"),
+    body: editorBlock(row.content_html, note),
   };
 }
 
 async function savePage(row, form, note, refresh) {
+  const values = {
+    slug: form.slug.value.trim() || row.slug,
+    section: form.section.value,
+    title: form.title.value.trim() || "Страница",
+    sort_order: Number(form.sort_order.value) || 0,
+    content_html: form.body.read(),
+  };
   try {
-    await upsertPage({
-      slug: form.slug.value.trim() || row.slug,
-      section: form.section.value,
-      title: form.title.value.trim(),
-      sort_order: Number(form.order.value) || 0,
-      content_html: form.content.value,
-    });
+    await upsertPage(values);
     note.textContent = "Страница сохранена.";
     await refresh();
   } catch (error) {
@@ -57,27 +147,30 @@ async function removePage(row, note, refresh) {
 }
 
 function pageBlock(row, note, refresh) {
-  const form = fields(row);
+  const form = fields(row, note);
   return block([
     label("Ключ (slug)", form.slug),
     label("Раздел", form.section),
     label("Заголовок", form.title),
-    label("Порядок", form.order),
-    label("Текст (HTML)", form.content),
+    label("Порядок", form.sort_order),
+    form.body.field,
+    form.body.upload,
     action("Сохранить", () => savePage(row, form, note, refresh)),
     action("Удалить", () => removePage(row, note, refresh), "btn btn--ghost"),
   ]);
 }
 
-async function addPage(form, note, refresh) {
+async function addPage(form, body, note, refresh) {
+  const data = form.elements;
+  const values = {
+    slug: data.slug.value.trim() || `page-${Date.now()}`,
+    section: data.section.value,
+    title: data.title.value.trim() || "Новая страница",
+    sort_order: Number(data.sort_order.value) || 100,
+    content_html: body.read() || "<p></p>",
+  };
   try {
-    await upsertPage({
-      slug: form.slug.value.trim() || `page-${Date.now()}`,
-      section: form.section.value,
-      title: form.title.value.trim() || "Новая страница",
-      sort_order: Number(form.sort_order.value) || 100,
-      content_html: form.content.value || "<p></p>",
-    });
+    await upsertPage(values);
     note.textContent = "Страница добавлена.";
     await refresh();
   } catch (error) {
@@ -88,11 +181,15 @@ async function addPage(form, note, refresh) {
 function addForm(note, refresh) {
   const form = document.createElement("form");
   form.className = "admin__form";
-  form.append(label("Ключ (slug)", input("slug", "")));
-  form.append(label("Раздел", select("section", SECTIONS, view.section)));
-  form.append(label("Заголовок", input("title", "")));
-  form.append(label("Порядок", input("sort_order", 100, "number")));
-  form.append(label("Текст (HTML)", area("content_html", "")));
+  const body = editorBlock("", note);
+  form.append(
+    label("Ключ (slug)", input("slug", "")),
+    label("Раздел", select("section", SECTIONS, view.section)),
+    label("Заголовок", input("title", "")),
+    label("Порядок", input("sort_order", 100, "number")),
+    body.field,
+    body.upload,
+  );
   const add = document.createElement("button");
   add.type = "submit";
   add.className = "btn";
@@ -100,7 +197,7 @@ function addForm(note, refresh) {
   form.append(add);
   form.addEventListener("submit", (event) => {
     event.preventDefault();
-    addPage(form, note, refresh);
+    addPage(form, body, note, refresh);
   });
   return form;
 }
@@ -139,7 +236,7 @@ export async function renderPages(state, host) {
   }
   host.append(sectionChips(host));
   const count = visibleRows().length;
-  host.append(status(`Страниц: ${count}. Текст можно писать с HTML-тегами.`, false));
+  host.append(status(`Страниц: ${count}. Текст правится в визуальном редакторе.`, false));
   visibleRows().forEach((row) => host.append(pageBlock(row, note, refresh)));
   host.append(addForm(note, refresh));
   host.append(note);
