@@ -1,8 +1,8 @@
 {
- "wave": "CODE:src/web/schedule.js,MAP.md",
- "opened": "2026-12-19T13:54:22+00:00",
+ "wave": "CODE:src/web/articles.js,MAP.md",
+ "opened": "2026-12-19T13:56:36+00:00",
  "allow": [
-  "src/web/schedule.js",
+  "src/web/articles.js",
   "MAP.md"
  ],
  "snapshot": {
@@ -101,6 +101,7 @@
   "src/web/gyms.js": "2601a260609b5616042d085c29fe32b35bedac494fe7c261943f812062066396",
   "src/web/header.js": "34b2b7cbcb88c4f8b0106c4f1632993c41231db940147c9cff95ecd589cc6156",
   "src/web/index.html": "6c666268f0d1eae5fa3f53592228ec6fdea570862aece515f0365f91329eca3b",
+  "src/web/schedule.js": "7862bea786785156670768c1dbb552df725c52c3ff7c3d6edac13126d32e1964",
   "src/web/styles.css": "01cffd3c85e698973c0c3bce19b196f410d7f7e479a368e9c7edb5c0dc89ba6b",
   "tests/test_core_regression.py": "33bc3993b46c5835d450797642ad793a60c10df3f061b71b8ce10fae25b41c2f"
  },
