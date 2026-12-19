@@ -3,68 +3,50 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Магма — спортивный клуб в Красноярске</title>
+  <title>Магма — клуб каратэ в Красноярске</title>
   <meta name="description"
-        content="Спортивный клуб «Магма»: залы, расписание занятий и библиотека статей.">
-  <meta name="theme-color" content="#16161d">
+        content="Клуб «Магма»: залы, расписание, тренеры и статьи для учеников.">
+  <meta name="theme-color" content="#0369a1">
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
-  <a class="skip-link" href="#gyms">Перейти к содержанию</a>
+  <a class="skip-link" href="#view">Перейти к содержанию</a>
   <p class="notice" id="site-notice" role="status" aria-live="polite" hidden></p>
+
   <header class="header" id="top">
-    <a class="logo" href="#top" aria-label="Магма, к началу страницы">
+    <a class="logo" href="#home" aria-label="Магма, на главную">
       <img class="logo__img" id="club-logo" alt="Логотип клуба"
-           width="40" height="40" hidden>
+           width="36" height="36" hidden>
       <span class="logo__name" id="club-name">Магма</span>
     </a>
-    <button class="burger" id="burger" type="button"
-            aria-label="Открыть меню" aria-expanded="false" aria-controls="main-nav">
+    <button class="burger" id="burger" type="button" aria-label="Открыть меню"
+            aria-expanded="false" aria-controls="main-nav">
       <span class="burger__bar"></span>
       <span class="burger__bar"></span>
       <span class="burger__bar"></span>
     </button>
     <nav class="nav" id="main-nav" aria-label="Основное меню">
+      <a class="nav__link" href="#home">Главная</a>
+      <div class="dropdown" id="club-dropdown">
+        <button class="nav__link nav__link--button" id="club-toggle" type="button"
+                aria-expanded="false" aria-controls="club-submenu">Клуб ▾</button>
+        <ul class="dropdown__list" id="club-submenu" hidden>
+          <li><a class="dropdown__link" href="#club/vstup">Информация для вступления</a></li>
+          <li><a class="dropdown__link" href="#club/mission">Миссия и цели</a></li>
+          <li><a class="dropdown__link" href="#club/structure">Структура и устав</a></li>
+        </ul>
+      </div>
+      <a class="nav__link" href="#schedule">Расписание</a>
+      <a class="nav__link" href="#trainers">Тренеры</a>
+      <a class="nav__link" href="#articles">Статьи</a>
       <ul class="nav__list" id="menu-list"></ul>
       <button class="btn btn--ghost" id="login-button" type="button">Вход</button>
     </nav>
   </header>
 
-  <main>
-    <section class="section" id="gyms">
-      <h1 class="section__title">Залы клуба</h1>
-      <p class="section__lead" id="club-city">Красноярск</p>
-      <div class="cards" id="gyms-list" aria-live="polite"></div>
-    </section>
-
-    <section class="section" id="schedule">
-      <h2 class="section__title">Расписание</h2>
-      <div class="filters" id="schedule-filters"></div>
-      <div class="table-wrap">
-        <table class="schedule">
-          <caption class="visually-hidden">Занятия по дням недели</caption>
-          <thead>
-            <tr>
-              <th scope="col">Время</th>
-              <th scope="col">Группа</th>
-              <th scope="col">Тренер</th>
-            </tr>
-          </thead>
-          <tbody id="schedule-list"></tbody>
-        </table>
-      </div>
-    </section>
-
-    <section class="section" id="library">
-      <h2 class="section__title">Библиотека</h2>
-      <label class="search">
-        <span class="visually-hidden">Поиск по статьям</span>
-        <input class="search__input" id="article-search" type="search"
-               placeholder="Поиск по статьям" autocomplete="off">
-      </label>
-      <div class="chips" id="category-chips"></div>
-      <div class="articles" id="articles-list" aria-live="polite"></div>
-    </section>
+  <main class="layout">
+    <div class="content" id="view" aria-live="polite"></div>
+    <aside class="sidebar" id="sidebar" aria-label="Дополнительно"></aside>
   </main>
 
   <footer class="footer">
@@ -75,6 +57,7 @@
   <section class="admin" id="admin-root" hidden aria-label="Админка клуба"></section>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="./config.local.js" onerror=""></script>
   <script type="module" src="app.js"></script>
 </body>
 </html>
