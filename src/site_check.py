@@ -9,6 +9,9 @@
 import sys
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+from src.site_rules import check_asset
+
 ASSET_DIR = "src/web"
 ASSET_EXT = (".html", ".css", ".js")
 FILE_MAX_LINES = 250
@@ -71,6 +74,7 @@ def inspect_file(path, root):
         width = text_width(line)
         if width > FILE_MAX_COLS:
             issues.append(f"строка {num}: ширина {width} > {FILE_MAX_COLS}")
+    issues.extend(check_asset(rel, text))
     return {"rel": rel, "loc": loc, "issues": issues, "notes": notes}
 
 

@@ -1,13 +1,13 @@
 {
- "wave": "CODE:src/site_check.py,MAP.md",
- "opened": "2026-12-19T13:37:16+00:00",
+ "wave": "CODE:src/site_check.py,src/site_rules.py,MAP.md",
+ "opened": "2026-12-19T13:40:56+00:00",
  "allow": [
   "src/site_check.py",
+  "src/site_rules.py",
   "MAP.md"
  ],
  "snapshot": {
   ".clinerules": "361739e58f396154dd2e24c2b76723f0379b1628e095fc633664fb3defc3a5ca",
-  ".clinerules.bak": "faf7d6ab5b9f1f1726cda1b80d617516bbc62aeef3485c92f0d504dc8995f469",
   ".gitattributes": "1a1dbe176bc233b499d35a57db7513f2941c99ab9759f177830c9149be99005b",
   ".gitignore": "b3775ae33698825cd16f935ded25613ab2526692be555383c78700a285a760ee",
   "AGENT.md": "1ca1e765605deb1738de5890a1e561eea6011b005c9fce72dc8afac25fadd753",
@@ -75,12 +75,14 @@
   "fixtures/_stand/04.json": "f97cd42a00cd42062e92eb4bfe79ad06e0959e2d99f1b900589d613ef661ca3c",
   "fixtures/_stand/05.json": "ef3b6fe422d81a6347550103bb670f9a363bda9ae41ba21ff16e12ed5f5a4377",
   "launch_web.bat": "a33e5866ecb85afd8b847bde3866551fb26a7118a3972ee6b2bf29de5aa35e7d",
-  "MAP.md": "eafbb882a59cb8a764dafdefd51d9c119530efabbc3b0cdc58fb6830aaad5bd9",
+  "MAP.md": "fdfa08e59a1cbbeae056a4da03da867de29af036b7640bed143467ce70ea721b",
   "README.md": "5c52594ffcc8a8bc3228205ba2e5159fec856ab9cfddf7d7b75ff1e0c8c96f1f",
   "src/.gitkeep": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "src/site_check.py": "eaa451fa82ca3dee40ca5a71f4c0330be3de0f37454508308089ae5202d4d12a",
   "tests/test_core_regression.py": "33bc3993b46c5835d450797642ad793a60c10df3f061b71b8ce10fae25b41c2f"
  },
  "backed": [
-  "MAP.md"
+  "MAP.md",
+  "src/site_check.py"
  ]
 }
