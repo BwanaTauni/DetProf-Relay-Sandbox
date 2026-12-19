@@ -1,9 +1,9 @@
 {
- "wave": "CODE:src/web/admin_articles.js,src/nodes/site_check.py,MAP.md",
- "opened": "2026-12-19T14:03:11+00:00",
+ "wave": "CODE:src/web/index.html,src/web/styles.css,MAP.md",
+ "opened": "2026-12-19T14:04:19+00:00",
  "allow": [
-  "src/web/admin_articles.js",
-  "src/nodes/site_check.py",
+  "src/web/index.html",
+  "src/web/styles.css",
   "MAP.md"
  ],
  "snapshot": {
@@ -74,6 +74,8 @@
   "fixtures/_stand/03.json": "b075e117c0832bd938c46c9f04b236f7cbe2c0235e1df977f4fc086b9e33e721",
   "fixtures/_stand/04.json": "f97cd42a00cd42062e92eb4bfe79ad06e0959e2d99f1b900589d613ef661ca3c",
   "fixtures/_stand/05.json": "ef3b6fe422d81a6347550103bb670f9a363bda9ae41ba21ff16e12ed5f5a4377",
+  "fixtures/golden/_e2e/e2e.in": "49b8c1a0fb322a5680a50af9d5ca1c0a31d117995a01ebd747ba5c8bd725d8c3",
+  "fixtures/golden/_e2e/e2e.out": "a12b7cb43c9d9134b5bb1b35e9096b66775d9e92e7611d1cc92b02edd6782a87",
   "fixtures/golden/site_check/01.in": "49b8c1a0fb322a5680a50af9d5ca1c0a31d117995a01ebd747ba5c8bd725d8c3",
   "fixtures/golden/site_check/01.out": "a12b7cb43c9d9134b5bb1b35e9096b66775d9e92e7611d1cc92b02edd6782a87",
   "fixtures/golden/site_check/02.in": "d7465ab5e6ec86b4258159fd124047342fcd0687019e4c65e21f7c7ea2993eca",
@@ -91,12 +93,13 @@
   "fixtures/poison/site_check/02.in": "9c46479a94d9a83829651a387c59c48dd8b163a2d91e8bcf9fd140d1fa226a02",
   "fixtures/poison/site_check/manifest.json": "200458c1c81bbc9f48101e9365d60156e9dacde254f67d7bab7432592e68191c",
   "launch_web.bat": "a33e5866ecb85afd8b847bde3866551fb26a7118a3972ee6b2bf29de5aa35e7d",
-  "MAP.md": "191c07c5e53293195defe4546d3bd2b4200f2391c2977c618f1535b2281e6b90",
+  "MAP.md": "9d1c28e2441784a576735eb5b1227ba2d3d46bc9af40c4563aeaaa46b9306d6f",
   "README.md": "5c52594ffcc8a8bc3228205ba2e5159fec856ab9cfddf7d7b75ff1e0c8c96f1f",
   "src/.gitkeep": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-  "src/nodes/site_check.py": "cb7f02296c9fbece089887457d2b40c48e78cc67e71cfbb8cf95d83c14fe486c",
+  "src/nodes/site_check.py": "282d3321f1e80dc33cb5c0d2e901655d5a7c77c63a9f8172a9236fe3a8322daa",
   "src/site_rules.py": "f0bdc2adbd3df0882a18d15ff27fd936bb0a9d039f43ba32f268813410001257",
   "src/web/admin.js": "e6a1c071a21d0b8c54e4f72ff73aafed63666d5d8ada10336507d35dfe5f3b88",
+  "src/web/admin_articles.js": "4c93efada3b18344c179c20ed0c59deb7cff03e20b2aef3b25254c8e76dbae5b",
   "src/web/admin_form.js": "03698aca2a9a9c98bd49fd8a300c27ee6e75389c8a9e6933d4263b943d4fe1f2",
   "src/web/admin_gyms.js": "94e3ce3b95daddcacfb1748b57e25f5006e96a7c60c945b59cc7cb9b926dbb31",
   "src/web/admin_menu.js": "24dbaf885afa80db4f146566944c1f6a84cd3c34dc2f9890e352dce6f275773c",
@@ -115,6 +118,7 @@
  },
  "backed": [
   "MAP.md",
-  "src/nodes/site_check.py"
+  "src/web/index.html",
+  "src/web/styles.css"
  ]
 }

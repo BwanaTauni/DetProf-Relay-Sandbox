@@ -1,0 +1,171 @@
+/* Магма — оформление. Базовый слой — телефон; расширения в конце через min-width. */
+:root {
+  --bg: #f5f5f8; --surface: #fff; --ink: #1b1b22; --muted: #6b6b7a;
+  --accent: #d7263d; --accent-dark: #a5182b; --line: #e3e3eb;
+  --radius: 14px; --shadow: 0 6px 18px rgba(22, 22, 29, 0.08);
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0; font-size: 16px; line-height: 1.5; color: var(--ink);
+  background: var(--bg); -webkit-text-size-adjust: 100%;
+  font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+}
+img { max-width: 100%; height: auto; }
+a { color: var(--accent-dark); }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.visually-hidden {
+  position: absolute; width: 1px; height: 1px; overflow: hidden;
+  clip: rect(0 0 0 0); white-space: nowrap;
+}
+/* Шапка: логотип, меню, кнопка входа */
+.header {
+  position: sticky; top: 0; z-index: 20; display: flex; align-items: center;
+  gap: 12px; padding: 10px 14px; color: #fff; background: #16161d;
+}
+.logo { display: flex; align-items: center; gap: 8px; color: inherit; text-decoration: none; }
+.logo__img { border-radius: 8px; }
+.logo__name { font-weight: 700; letter-spacing: 0.04em; }
+.burger {
+  display: inline-flex; flex-direction: column; justify-content: center; gap: 4px;
+  width: 42px; height: 36px; margin-left: auto; padding: 0 9px; cursor: pointer;
+  border: 1px solid rgba(255, 255, 255, 0.3); border-radius: 10px;
+  background: transparent;
+}
+.burger__bar { display: block; height: 2px; border-radius: 2px; background: #fff; }
+.nav {
+  position: absolute; top: 100%; right: 0; left: 0; display: none;
+  flex-direction: column; gap: 10px; padding: 12px 14px 16px;
+  background: #16161d; border-top: 1px solid rgba(255, 255, 255, 0.12);
+}
+.nav--open { display: flex; }
+.nav__list { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.nav__link {
+  display: block; padding: 8px 0; color: #fff; text-decoration: none;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+.btn {
+  padding: 10px 16px; border: 0; border-radius: 10px; font: inherit;
+  color: #fff; background: var(--accent); cursor: pointer;
+}
+.btn--ghost { background: rgba(255, 255, 255, 0.14); }
+.btn--wide { width: 100%; }
+/* Секции страницы */
+.section { padding: 22px 14px; }
+.section__title { margin: 0 0 6px; font-size: 1.35rem; line-height: 1.25; }
+.section__lead { margin: 0 0 14px; color: var(--muted); }
+.cards { display: grid; gap: 14px; }
+.card {
+  overflow: hidden; background: var(--surface);
+  border-radius: var(--radius); box-shadow: var(--shadow);
+}
+.card__photo {
+  display: block; width: 100%; aspect-ratio: 16 / 10;
+  object-fit: cover; background: #dcdce6;
+}
+.card__body { padding: 14px; }
+.card__title { margin: 0 0 4px; font-size: 1.1rem; }
+.card__text { margin: 0; color: var(--muted); }
+/* Расписание */
+.filters { display: flex; gap: 8px; padding-bottom: 12px; overflow-x: auto; }
+.chip {
+  flex: 0 0 auto; padding: 8px 14px; border: 1px solid var(--line);
+  border-radius: 999px; font: inherit; color: var(--ink);
+  background: var(--surface); cursor: pointer;
+}
+.chip--active { color: #fff; background: var(--accent); border-color: var(--accent); }
+.table-wrap {
+  overflow-x: auto; background: var(--surface);
+  border-radius: var(--radius); box-shadow: var(--shadow);
+}
+.schedule { width: 100%; border-collapse: collapse; }
+.schedule th, .schedule td {
+  padding: 10px 12px; text-align: left; border-bottom: 1px solid var(--line);
+}
+.schedule th {
+  font-size: 0.8rem; text-transform: uppercase;
+  letter-spacing: 0.04em; color: var(--muted);
+}
+.schedule tbody tr:last-child td { border-bottom: 0; }
+/* Библиотека статей */
+.search { display: block; margin-bottom: 12px; }
+.search__input {
+  width: 100%; padding: 12px 14px; border: 1px solid var(--line);
+  border-radius: 12px; font: inherit; background: var(--surface);
+}
+.chips { display: flex; gap: 8px; padding-bottom: 12px; overflow-x: auto; }
+.articles { display: grid; gap: 12px; }
+.article {
+  padding: 14px; background: var(--surface);
+  border-radius: var(--radius); box-shadow: var(--shadow);
+}
+.article__category {
+  display: inline-block; margin-bottom: 6px; font-size: 0.75rem;
+  text-transform: uppercase; letter-spacing: 0.05em; color: var(--accent);
+}
+.article__title { margin: 0 0 6px; font-size: 1.05rem; }
+.article__body p { margin: 0 0 10px; }
+/* Подвал и админка */
+.footer {
+  padding: 18px 14px 26px; color: var(--muted);
+  border-top: 1px solid var(--line);
+}
+.footer__line { margin: 0 0 4px; }
+.admin {
+  padding: 18px 14px; background: var(--surface);
+  border-top: 3px solid var(--accent);
+}
+/* Сообщение о настройке и активный пункт меню */
+.notice {
+  margin: 0; padding: 10px 14px; font-size: 0.9rem;
+  color: #4a3200; background: #ffe9b8; border-bottom: 1px solid #f0d089;
+}
+
+.nav__link--active { color: #ffd166; }
+
+/* Админка */
+.admin__title { margin: 0 0 4px; font-size: 1.2rem; }
+
+.admin__hint {
+  margin: 0 0 10px; font-size: 0.9rem; color: var(--muted);
+}
+
+.admin__error {
+  margin: 0 0 10px; font-size: 0.9rem; color: var(--accent);
+}
+
+.admin__form {
+  display: grid; gap: 10px; margin-bottom: 16px;
+}
+
+.admin__field {
+  display: grid; gap: 4px; font-size: 0.9rem; color: var(--muted);
+}
+
+.admin__field input[type="file"] { font-size: 0.85rem; }
+
+.admin__block {
+  display: grid; gap: 8px; margin-bottom: 14px; padding: 12px;
+  background: var(--bg); border: 1px solid var(--line); border-radius: 12px;
+}
+
+.admin__logo { max-width: 120px; border-radius: 10px; }
+
+.admin__body { display: grid; gap: 10px; margin-top: 12px; }
+
+/* Расширения: планшет */
+@media (min-width: 640px) {
+  .cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .articles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .burger { display: none; }
+  .nav {
+    position: static; display: flex; flex-direction: row; align-items: center;
+    margin-left: auto; padding: 0; background: transparent; border: 0;
+  }
+  .nav__list { display: flex; gap: 18px; }
+  .nav__link { padding: 0; border-bottom: 0; }
+}
+/* Расширения: ноутбук */
+@media (min-width: 1000px) {
+  .section, .footer, .admin { max-width: 1040px; margin: 0 auto; }
+  .cards { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
