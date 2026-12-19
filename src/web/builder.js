@@ -1,5 +1,5 @@
-// ?????????? ???????????: ??????, ?????????????? ? ?????????? ???????.
-// ?????? ??????????? ????? ? views/home.js (????? ???????? TABLES/editRow).
+// Визуальный конструктор: панель, перетаскивание и сохранение порядка.
+// Правка содержимого живёт в views/home.js (общий редактор TABLES/editRow).
 
 import { updateRow, signOut } from "./db.js";
 import { TABLES, editRow, openPages } from "./views/home.js";
@@ -34,10 +34,10 @@ function saveOrder() {
       }
     });
   });
-  if (!jobs.length) { say("??? ?????? ??? ??????????."); return; }
-  say("????????? ????????");
-  Promise.all(jobs).then(() => say("??????? ????????."))
-    .catch((problem) => say(`??????? ?? ????????: ${problem.message}`));
+  if (!jobs.length) { say("Нет блоков для сохранения."); return; }
+  say("Сохраняем порядок…");
+  Promise.all(jobs).then(() => say("Порядок сохранён."))
+    .catch((problem) => say(`Порядок не сохранён: ${problem.message}`));
 }
 
 function setMode(next) {
@@ -45,7 +45,7 @@ function setMode(next) {
   document.body.classList.toggle("builder-on", next);
   const toggle = state.bar && state.bar.querySelector("#builder-toggle");
   if (toggle) {
-    toggle.textContent = `????? ????????????: ${next ? "???" : "????"}`;
+    toggle.textContent = `Режим конструктора: ${next ? "ВКЛ" : "ВЫКЛ"}`;
     toggle.classList.toggle("builder-bar__btn--on", next);
   }
   decorate();
@@ -57,13 +57,13 @@ function makeBar() {
   state.bar = el("div", "builder-bar");
   state.bar.id = "builder-bar";
   state.bar.hidden = true;
-  const toggle = action("????? ????????????: ????",
+  const toggle = action("Режим конструктора: ВЫКЛ",
     () => setMode(!state.mode), "builder-bar__btn");
   toggle.id = "builder-toggle";
   state.bar.append(toggle,
-    action("????????? ???????", saveOrder, "builder-bar__btn"),
-    action("????????", openPages, "builder-bar__btn"),
-    action("?????", async () => { await signOut(); disableBuilder(); }, "builder-bar__btn"));
+    action("Сохранить порядок", saveOrder, "builder-bar__btn"),
+    action("Страницы", openPages, "builder-bar__btn"),
+    action("Выйти", async () => { await signOut(); disableBuilder(); }, "builder-bar__btn"));
   document.body.append(state.bar);
 }
 
@@ -75,11 +75,11 @@ function decorate() {
     const edit = () => editRow(node.dataset.editTable, node.dataset.editId);
     if (node.tagName === "TR") {
       const wrap = el("span", "builder-cell-wrap");
-      wrap.append(action("?", edit, "builder-cell"), el("span", "builder-cell", "?"));
+      wrap.append(action("✎", edit, "builder-cell"), el("span", "builder-cell", "⠿"));
       (node.lastElementChild || node).append(wrap);
       node.dataset.dragId = node.dataset.editId;
     } else {
-      node.append(el("span", "builder-handle", "?"), action("? ????????", edit, "builder-edit"));
+      node.append(el("span", "builder-handle", "⠿"), action("✎ Изменить", edit, "builder-edit"));
     }
   });
   document.querySelectorAll("[data-drag-group]").forEach((group) => {
@@ -89,7 +89,7 @@ function decorate() {
     const table = group.dataset.dragGroup;
     const holder = group.tagName === "TBODY" ? document.createElement("tr")
       : ["UL", "OL"].includes(group.tagName) ? document.createElement("li") : el("div");
-    const add = action(`+ ????????: ${TABLES[table] ? TABLES[table].name : "??????"}`,
+    const add = action(`+ Добавить: ${TABLES[table] ? TABLES[table].name : "запись"}`,
       () => editRow(table), "builder-add");
     add.dataset.builderAdd = "1";
     if (holder.tagName === "TR") {
@@ -161,7 +161,7 @@ export function enableBuilder(email) {
   makeBar();
   wireDrag();
   state.bar.hidden = false;
-  say(email ? `?????????????: ${email}` : "");
+  say(email ? `Администратор: ${email}` : "");
   setMode(true);
 }
 

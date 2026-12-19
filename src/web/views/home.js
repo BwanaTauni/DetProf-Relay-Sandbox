@@ -111,24 +111,24 @@ export async function render({ view, sidebar, state }) {
     sidebar.append(sidebarCard(state));
   }
 }
-// ????? ???????? ????????????: ???? ??????, ???? ? ?????????? (builder.js).
+// Общий редактор конструктора: окно правки, фото и сохранение (builder.js).
 export const TABLES = {
-  menu_items: { name: "????? ????", load: fetchMenu, columns: [
-    ["title", "????????"], ["href", "??????"],
-    ["sort_order", "???????", "number"], ["is_visible", "?????", "check"]] },
-  gyms: { name: "???", load: fetchGyms, columns: [
-    ["name", "????????"], ["address", "?????"], ["description", "????????", "area"],
-    ["photo_url", "????", "photo"], ["sort_order", "???????", "number"]] },
-  schedule: { name: "???????", load: fetchSchedule, columns: [
-    ["day_of_week", "???? (1?7)", "number"], ["time_range", "?????"],
-    ["group_name", "??????"], ["trainer_name", "??????"],
-    ["sort_order", "???????", "number"]] },
-  articles: { name: "??????", load: fetchArticles, columns: [
-    ["title", "?????????"], ["category", "??????"],
-    ["content_html", "????? (HTML)", "area"], ["sort_order", "???????", "number"]] },
-  pages: { name: "????????", load: fetchPages, columns: [
-    ["title", "?????????"], ["section", "??????"],
-    ["content_html", "????? (HTML)", "area"], ["photo", "????", "photo"]] },
+  menu_items: { name: "Пункт меню", load: fetchMenu, columns: [
+    ["title", "Название"], ["href", "Ссылка"],
+    ["sort_order", "Порядок", "number"], ["is_visible", "Виден", "check"]] },
+  gyms: { name: "Зал", load: fetchGyms, columns: [
+    ["name", "Название"], ["address", "Адрес"], ["description", "Описание", "area"],
+    ["photo_url", "Фото", "photo"], ["sort_order", "Порядок", "number"]] },
+  schedule: { name: "Занятие", load: fetchSchedule, columns: [
+    ["day_of_week", "День (1–7)", "number"], ["time_range", "Время"],
+    ["group_name", "Группа"], ["trainer_name", "Тренер"],
+    ["sort_order", "Порядок", "number"]] },
+  articles: { name: "Статья", load: fetchArticles, columns: [
+    ["title", "Заголовок"], ["category", "Раздел"],
+    ["content_html", "Текст (HTML)", "area"], ["sort_order", "Порядок", "number"]] },
+  pages: { name: "Страница", load: fetchPages, columns: [
+    ["title", "Заголовок"], ["section", "Раздел"],
+    ["content_html", "Текст (HTML)", "area"], ["photo", "Фото", "photo"]] },
 };
 function act(caption, onClick, modifier) {
   const node = el("button", modifier || "btn", caption);
@@ -141,7 +141,7 @@ function dialog(title, wide) {
   const panel = el("div", "modal__panel");
   const head = el("div", "modal__head");
   const note = el("p", "modal__status");
-  head.append(el("h2", "modal__title", title), act("???????", () => box.close(), "modal__close"));
+  head.append(el("h2", "modal__title", title), act("Закрыть", () => box.close(), "modal__close"));
   panel.append(head);
   box.append(panel);
   document.body.append(box);
@@ -152,7 +152,7 @@ function dialog(title, wide) {
 }
 function field(name, caption, type, value) {
   const wrap = el("label", "admin__field");
-  wrap.append(el("span", "", type === "photo" ? "????" : caption));
+  wrap.append(el("span", "", type === "photo" ? "Фото" : caption));
   let node = document.createElement("input");
   if (type === "area") {
     node = document.createElement("textarea");
@@ -203,7 +203,7 @@ async function saveRow(table, row, fields, note, box) {
     if (row.id) { await updateRow(table, row.id, values); }
     else { await insertRow(table, values); }
   }
-  note.textContent = "?????????.";
+  note.textContent = "Сохранено.";
   box.close();
   window.dispatchEvent(new Event("hashchange"));
 }
@@ -212,14 +212,14 @@ export async function editRow(table, key) {
   const list = await info.load();
   const row = list.find((item) => String(item.id) === String(key)
     || String(item.slug) === String(key)) || {};
-  const { box, panel, note } = dialog(`${info.name}: ${row.title || row.name || "?????"}`);
+  const { box, panel, note } = dialog(`${info.name}: ${row.title || row.name || "новая"}`);
   const form = el("form", "modal__form");
   const fields = {};
   info.columns.forEach(([name, caption, type]) => {
     fields[name] = field(name, caption, type, row[name]);
     form.append(fields[name]);
   });
-  const submit = el("button", "btn", row.id || row.slug ? "?????????" : "????????");
+  const submit = el("button", "btn", row.id || row.slug ? "Сохранить" : "Добавить");
   submit.type = "submit";
   form.append(submit);
   form.addEventListener("submit", (event) => {
@@ -231,9 +231,10 @@ export async function editRow(table, key) {
   panel.append(form, note);
 }
 export async function openPages() {
-  const { panel } = dialog("???????? ?????", true);
+  const { panel } = dialog("Страницы сайта", true);
   const host = el("div", "admin__body");
   panel.append(host);
   const mod = await import("./admin_pages.js");
   await mod.renderPages({}, host).catch((problem) => { host.textContent = problem.message; });
 }
+
