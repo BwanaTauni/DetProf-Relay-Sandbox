@@ -52,14 +52,21 @@ function photoNode(src) {
   return img;
 }
 
-// Герой: две колонки на десктопе (текст 1.4fr, фото 1fr), одна на мобильном.
+// Возвращает узел в обычный поток сетки: у DaisyUI .hero > * все дети в одной ячейке.
+function place(node) {
+  node.style.gridColumn = "auto";
+  node.style.gridRow = "auto";
+  return node;
+}
+
+// Герой: две колонки (текст и кнопки слева, фото или рисунок справа).
 export function heroSection(page, options) {
   const opts = options || {};
   const box = el("section",
     "hero rounded-box border border-base-300 bg-base-100 shadow-sm");
-  box.classList.add("md:gap-6", "md:grid-cols-[1.4fr_1fr]");
   box.style.justifyItems = "stretch";
   box.style.alignItems = "center";
+  box.style.gridAutoFlow = "row";
   if (opts.editable !== false) {
     box.dataset.editTable = "pages";
     box.dataset.editId = page && page.slug ? page.slug : "hero";
@@ -67,6 +74,7 @@ export function heroSection(page, options) {
   const parts = splitHero(page ? page.content_html : "");
   const info = el("div", "hero__info grid gap-3");
   info.style.minWidth = "0";
+  place(info);
   info.append(el("span", "badge badge-primary badge-outline", "Клуб каратэ"));
   const title = (page && page.title) || FALLBACK_TITLE;
   info.append(el("h1", "hero__title text-3xl font-bold", title));
@@ -79,7 +87,7 @@ export function heroSection(page, options) {
   toArticles.href = "#articles";
   actions.append(toSchedule, toArticles);
   info.append(text, actions);
-  box.append(info, photoNode(parts.src));
+  box.append(info, place(photoNode(parts.src)));
   return box;
 }
 
@@ -179,9 +187,11 @@ export async function render({ view, sidebar, state }) {
     counts(),
     fetchArticles().catch(() => []),
   ]);
+  view.style.gridColumn = "";
   view.append(heroSection(page));
   view.append(extrasSection(numbers, articles));
   if (sidebar) {
+    sidebar.hidden = false;
     sidebar.append(sidebarCard(state));
   }
 }
