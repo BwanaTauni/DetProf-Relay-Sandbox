@@ -114,6 +114,44 @@ a { color: var(--accent-dark); }
   padding: 18px 14px; background: var(--surface);
   border-top: 3px solid var(--accent);
 }
+/* Сообщение о настройке и активный пункт меню */
+.notice {
+  margin: 0; padding: 10px 14px; font-size: 0.9rem;
+  color: #4a3200; background: #ffe9b8; border-bottom: 1px solid #f0d089;
+}
+
+.nav__link--active { color: #ffd166; }
+
+/* Админка */
+.admin__title { margin: 0 0 4px; font-size: 1.2rem; }
+
+.admin__hint {
+  margin: 0 0 10px; font-size: 0.9rem; color: var(--muted);
+}
+
+.admin__error {
+  margin: 0 0 10px; font-size: 0.9rem; color: var(--accent);
+}
+
+.admin__form {
+  display: grid; gap: 10px; margin-bottom: 16px;
+}
+
+.admin__field {
+  display: grid; gap: 4px; font-size: 0.9rem; color: var(--muted);
+}
+
+.admin__field input[type="file"] { font-size: 0.85rem; }
+
+.admin__block {
+  display: grid; gap: 8px; margin-bottom: 14px; padding: 12px;
+  background: var(--bg); border: 1px solid var(--line); border-radius: 12px;
+}
+
+.admin__logo { max-width: 120px; border-radius: 10px; }
+
+.admin__body { display: grid; gap: 10px; margin-top: 12px; }
+
 /* Расширения: планшет */
 @media (min-width: 640px) {
   .cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
