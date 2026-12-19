@@ -126,6 +126,16 @@ def run(data):
     return (report + "\n").encode("utf-8")
 
 
+def write_out(data):
+    """Отчёт в поток байтов: только LF, без замен на CRLF (важно для эталонов)."""
+    stream = getattr(sys.stdout, "buffer", None)
+    if stream is None:
+        sys.stdout.write(data.decode("utf-8"))
+        return
+    stream.write(data)
+    stream.flush()
+
+
 def stdin_asset():
     """Образец ассета, поданный на входной поток (для сборки и эталонов)."""
     stream = getattr(sys.stdin, "buffer", None)
@@ -143,9 +153,9 @@ def main(argv=None):
         try:
             report = run(sample)
         except ValueError as error:
-            print(error)
+            write_out(f"{error}\n".encode("utf-8"))
             return 20
-        print(report.decode("utf-8").rstrip("\n"))
+        write_out(report)
         return 0 if report.startswith(b"OK") else 20
     if not (root / ASSET_DIR).is_dir():
         print(f"site_check: нет каталога {ASSET_DIR}")
