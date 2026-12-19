@@ -135,3 +135,36 @@ export async function uploadMedia(file, prefix) {
   }
   return path;
 }
+
+async function runWrite(query, action) {
+  const { error } = await query;
+  if (error) {
+    throw new Error(`${action}: ${error.message}`);
+  }
+}
+
+export function updateRow(table, id, patch) {
+  const query = getClient().from(table).update(patch).eq("id", id);
+  return runWrite(query, `Сохранение ${table}`);
+}
+
+export function removeRow(table, id) {
+  const query = getClient().from(table).delete().eq("id", id);
+  return runWrite(query, `Удаление ${table}`);
+}
+
+export async function insertRow(table, values) {
+  const { data, error } = await getClient()
+    .from(table)
+    .insert(values)
+    .select()
+    .maybeSingle();
+  if (error) {
+    throw new Error(`Добавление ${table}: ${error.message}`);
+  }
+  return data;
+}
+
+export function updateSettings(patch) {
+  return updateRow("site_settings", 1, patch);
+}
