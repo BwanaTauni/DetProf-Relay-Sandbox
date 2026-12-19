@@ -1,0 +1,78 @@
+/* Магма — конструктор и модальные окна. Светлая палитра, только синие тона. */
+.builder-bar {
+  position: fixed; top: 12px; left: 50%; z-index: 60; display: flex;
+  flex-wrap: wrap; align-items: center; gap: 8px; max-width: calc(100vw - 24px);
+  padding: 8px 10px; background: var(--card); border: 1px solid var(--line);
+  border-radius: 18px; box-shadow: var(--shadow-lg); transform: translateX(-50%);
+}
+.builder-bar[hidden] { display: none; }
+.builder-bar__label { padding-left: 4px; font-size: 0.85rem; color: var(--muted); }
+.builder-bar__btn {
+  padding: 7px 12px; font: inherit; font-size: 0.9rem; color: var(--blue);
+  background: var(--soft); border: 1px solid var(--line); border-radius: 999px;
+  cursor: pointer;
+}
+.builder-bar__btn:hover { border-color: var(--sky); }
+.builder-bar__btn--on { color: #ffffff; background: var(--blue); border-color: var(--blue); }
+.builder-edit, .builder-add, .builder-handle, .builder-cell {
+  font: inherit; font-size: 0.8rem; cursor: pointer; border-radius: 999px;
+}
+.builder-edit {
+  position: absolute; top: 8px; right: 8px; z-index: 6; padding: 4px 10px;
+  color: var(--blue); background: var(--card); border: 1px dashed var(--sky);
+}
+.builder-handle {
+  position: absolute; top: 8px; left: 8px; z-index: 6; padding: 2px 8px;
+  color: var(--blue); background: var(--soft); border: 1px solid var(--line);
+  cursor: grab;
+}
+.builder-add {
+  display: block; width: 100%; margin-top: 8px; padding: 8px;
+  color: var(--blue); background: var(--soft); border: 1px dashed var(--sky);
+}
+body.builder-on [data-edit-table] {
+  position: relative; outline: 1px dashed var(--sky); outline-offset: 2px;
+}
+body.builder-on tr[data-edit-table] { outline: none; }
+.builder-cell-wrap { display: inline-flex; gap: 4px; white-space: nowrap; }
+.builder-cell {
+  padding: 3px 8px; color: var(--blue); background: var(--soft);
+  border: 1px solid var(--line);
+}
+.builder-dragging { opacity: 0.45; }
+.builder-drag-over { outline: 2px solid var(--sky); background: var(--soft); }
+tr.builder-drag-over td { background: var(--soft); }
+.builder-photo { display: block; max-width: 160px; margin-top: 6px; border-radius: 10px; }
+/* Модальные окна: вход и правка содержимого */
+.modal {
+  width: min(560px, calc(100vw - 32px)); max-height: calc(100vh - 48px);
+  padding: 0; color: var(--ink); background: var(--card); overflow: auto;
+  border: 1px solid var(--line); border-radius: 16px; box-shadow: var(--shadow-lg);
+}
+.modal::backdrop { background: rgba(3, 105, 161, 0.22); }
+.modal--wide { width: min(880px, calc(100vw - 32px)); }
+.modal__panel { display: grid; gap: 12px; padding: 18px; }
+.modal__head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.modal__title { margin: 0; font-size: 1.1rem; }
+.modal__close {
+  padding: 4px 10px; font: inherit; font-size: 0.85rem; color: var(--blue);
+  background: var(--soft); border: 1px solid var(--line); border-radius: 999px;
+  cursor: pointer;
+}
+.modal__form { display: grid; gap: 10px; }
+.modal__field { display: grid; gap: 4px; font-size: 0.9rem; color: var(--muted); }
+.modal__field input, .modal__field select, .modal__field textarea {
+  width: 100%; padding: 10px 12px; font: inherit; color: var(--ink);
+  background: var(--card); border: 1px solid var(--line); border-radius: 10px;
+}
+.modal__field textarea { min-height: 140px; resize: vertical; }
+.modal__row { display: flex; flex-wrap: wrap; gap: 8px; }
+.modal__status { margin: 0; min-height: 1.2em; font-size: 0.9rem; color: var(--blue); }
+.modal__hint { margin: 0; font-size: 0.85rem; color: var(--muted); }
+.modal__link {
+  padding: 0; font: inherit; font-size: 0.9rem; color: var(--blue);
+  background: none; border: 0; cursor: pointer; text-align: left;
+}
+@media (max-width: 640px) {
+  .builder-bar { top: 8px; left: 8px; right: 8px; transform: none; }
+}
