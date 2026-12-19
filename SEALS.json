@@ -1,7 +1,7 @@
 {
   "v": 3,
   "project": "DetProf-Relay-Sandbox",
-  "created": "2026-12-19T13:40:26+00:00",
+  "created": "2026-12-19T15:27:07+00:00",
   "algo": "sha256-lf",
   "include": [
     "detprof",
@@ -23,7 +23,7 @@
     ".git"
   ],
   "entries": {
-    ".clinerules": "361739e58f396154dd2e24c2b76723f0379b1628e095fc633664fb3defc3a5ca",
+    ".clinerules": "1b7b5d68258a6b3798934cab846dd718bd5cdbe14bc7bc06f4df46d4de25c8e8",
     "AGENT.md": "1ca1e765605deb1738de5890a1e561eea6011b005c9fce72dc8afac25fadd753",
     "CONSTITUTION.md": "cbadfe6762a4ce853093226a6d5c9821bdf8804a328a45966bdd67823d612b23",
     "detprof/__init__.py": "2c122a7d4d27a4865b61de73e45a2f7dd69be03f9d610b81d9fcc2b51c72a0ce",
@@ -50,6 +50,6 @@
     "detprof/seals.py": "22301ef5b4c977ba8497c6c30cd6791e21cc70872854c9015498d6e2dbf9ea3a",
     "detprof/wavelock.py": "4d950f64e5a74928aaebe85a0b8c1f766958fce9f1c7778ad798cb7caf42fe6b"
   },
-  "digest": "2f3c4c43aaeb34a5e96af62b23a4982fb4e4082f8c8bb4ec5087e354b12dce1f",
-  "seal_id": "2F3C4C43 - Nagamanen - Proteus"
+  "digest": "dffbb4e04f31e0408aa234655ebef457e812d1f7e74237d7a6bf23b0042e38f3",
+  "seal_id": "DFFBB4E0 - Abune - Nestor"
 }
