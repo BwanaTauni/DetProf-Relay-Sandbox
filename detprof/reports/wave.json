@@ -1,9 +1,9 @@
 {
- "wave": "CODE:src/site_check.py,src/site_rules.py,MAP.md",
- "opened": "2026-12-19T13:40:56+00:00",
+ "wave": "CODE:src/web/config.js,src/web/index.html,MAP.md",
+ "opened": "2026-12-19T13:48:14+00:00",
  "allow": [
-  "src/site_check.py",
-  "src/site_rules.py",
+  "src/web/config.js",
+  "src/web/index.html",
   "MAP.md"
  ],
  "snapshot": {
@@ -74,15 +74,31 @@
   "fixtures/_stand/03.json": "b075e117c0832bd938c46c9f04b236f7cbe2c0235e1df977f4fc086b9e33e721",
   "fixtures/_stand/04.json": "f97cd42a00cd42062e92eb4bfe79ad06e0959e2d99f1b900589d613ef661ca3c",
   "fixtures/_stand/05.json": "ef3b6fe422d81a6347550103bb670f9a363bda9ae41ba21ff16e12ed5f5a4377",
+  "fixtures/golden/site_check/01.in": "49b8c1a0fb322a5680a50af9d5ca1c0a31d117995a01ebd747ba5c8bd725d8c3",
+  "fixtures/golden/site_check/01.out": "a12b7cb43c9d9134b5bb1b35e9096b66775d9e92e7611d1cc92b02edd6782a87",
+  "fixtures/golden/site_check/02.in": "d7465ab5e6ec86b4258159fd124047342fcd0687019e4c65e21f7c7ea2993eca",
+  "fixtures/golden/site_check/02.out": "a12b7cb43c9d9134b5bb1b35e9096b66775d9e92e7611d1cc92b02edd6782a87",
+  "fixtures/golden/site_check/03.in": "ec1e1ff78f552728bf466f6d27dc85a3fd8db38354ff48d8374819d9cdc739bf",
+  "fixtures/golden/site_check/03.out": "a12b7cb43c9d9134b5bb1b35e9096b66775d9e92e7611d1cc92b02edd6782a87",
+  "fixtures/golden/site_check/04.in": "5b14f43db0e010c469dfcf1a85dc799059c7b9aaa5b460f6f020c96bafbc577a",
+  "fixtures/golden/site_check/04.out": "a12b7cb43c9d9134b5bb1b35e9096b66775d9e92e7611d1cc92b02edd6782a87",
+  "fixtures/golden/site_check/05.in": "1cab959b177d60e3a17b6dc484340a4edcfe3357240f4991351cad2fc02698ff",
+  "fixtures/golden/site_check/05.out": "e6750926ce6f7c9d820cf41240f2bcc4587e977321c7c3a6cecb5ef30535fc33",
+  "fixtures/golden/site_check/e2e.in": "49b8c1a0fb322a5680a50af9d5ca1c0a31d117995a01ebd747ba5c8bd725d8c3",
+  "fixtures/golden/site_check/e2e.out": "a12b7cb43c9d9134b5bb1b35e9096b66775d9e92e7611d1cc92b02edd6782a87",
+  "fixtures/golden/site_check/manifest.json": "73c44e97771a7ef26d90e076b25c8440d377e982c41ce7f808622f647cffb4ff",
+  "fixtures/poison/site_check/01.in": "fe26c59e91ac8de694b2531dc3bdc1b7faf471d3d7e4e00870af60f5f22897cb",
+  "fixtures/poison/site_check/02.in": "9c46479a94d9a83829651a387c59c48dd8b163a2d91e8bcf9fd140d1fa226a02",
+  "fixtures/poison/site_check/manifest.json": "200458c1c81bbc9f48101e9365d60156e9dacde254f67d7bab7432592e68191c",
   "launch_web.bat": "a33e5866ecb85afd8b847bde3866551fb26a7118a3972ee6b2bf29de5aa35e7d",
-  "MAP.md": "fdfa08e59a1cbbeae056a4da03da867de29af036b7640bed143467ce70ea721b",
+  "MAP.md": "191c07c5e53293195defe4546d3bd2b4200f2391c2977c618f1535b2281e6b90",
   "README.md": "5c52594ffcc8a8bc3228205ba2e5159fec856ab9cfddf7d7b75ff1e0c8c96f1f",
   "src/.gitkeep": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-  "src/site_check.py": "eaa451fa82ca3dee40ca5a71f4c0330be3de0f37454508308089ae5202d4d12a",
+  "src/nodes/site_check.py": "cb7f02296c9fbece089887457d2b40c48e78cc67e71cfbb8cf95d83c14fe486c",
+  "src/site_rules.py": "f0bdc2adbd3df0882a18d15ff27fd936bb0a9d039f43ba32f268813410001257",
   "tests/test_core_regression.py": "33bc3993b46c5835d450797642ad793a60c10df3f061b71b8ce10fae25b41c2f"
  },
  "backed": [
-  "MAP.md",
-  "src/site_check.py"
+  "MAP.md"
  ]
 }
