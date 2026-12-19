@@ -55,8 +55,10 @@ function pickCategory(name, tabsHost, readerHost, listHost) {
 }
 
 function chip(label, active, onPick) {
-  const button = el("button", active ? "chip chip--active" : "chip", label);
+  const button = el("button", active ? "tab tab-active" : "tab", label);
   button.type = "button";
+  button.setAttribute("role", "tab");
+  button.setAttribute("aria-selected", String(active));
   button.addEventListener("click", onPick);
   return button;
 }
@@ -150,7 +152,9 @@ export async function render({ view, sidebar, state }) {
   const layout = el("div", "articles-layout");
   const left = el("div", "content");
   const right = el("div", "content");
-  const tabsHost = el("div", "tabs");
+  const tabsHost = el("div", "tabs tabs-boxed tabs-scroll");
+  tabsHost.setAttribute("role", "tablist");
+  tabsHost.setAttribute("aria-label", "Разделы статей");
   const readerHost = el("div", "content");
   readerHost.id = "articles-reader";
   const listHost = el("div", "article-list");

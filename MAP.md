@@ -25,7 +25,7 @@ U site_check src/nodes/site_check.py - 176 -> raid:off bud:- entry:yes nb:site_r
 U site_rules src/site_rules.py - 173 -> raid:off bud:- entry:no nb:-
 U web_index src/web/index.html - 98 -> raid:off bud:- entry:no nb:-
 U web_styles src/web/styles.css - 244 -> raid:off bud:- entry:no nb:-
-U web_builder_css src/web/builder.css - 114 -> raid:off bud:- entry:no nb:-
+U web_builder_css src/web/builder.css - 2 -> raid:off bud:- entry:no nb:-
 U web_login src/web/login.js - 249 -> raid:off bud:- entry:no nb:-
 U web_admin src/web/admin.js - 81 -> raid:off bud:- entry:no nb:-
 U web_app src/web/app.js - 156 -> raid:off bud:- entry:no nb:-
@@ -38,4 +38,4 @@ U web_admin_data src/web/admin_data.js - 189 -> raid:off bud:- entry:no nb:-
 U web_admin_settings src/web/admin_settings.js - 91 -> raid:off bud:- entry:no nb:-
 U web_home src/web/views/home.js - 240 -> raid:off bud:- entry:no nb:-
 U web_schedule src/web/views/schedule.js - 187 -> raid:off bud:- entry:no nb:-
-U web_articles src/web/views/articles.js - 173 -> raid:off bud:- entry:no nb:-
+U web_articles src/web/views/articles.js - 177 -> raid:off bud:- entry:no nb:-
