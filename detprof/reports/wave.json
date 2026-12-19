@@ -1,14 +1,15 @@
 {
- "wave": "CODE:src/nodes/site_check.py,MAP.md",
- "opened": "2026-12-19T14:06:27+00:00",
+ "wave": "CODE:src/web/styles.css,src/web/index.html,MAP.md",
+ "opened": "2026-12-19T15:17:46+00:00",
  "allow": [
-  "src/nodes/site_check.py",
+  "src/web/styles.css",
+  "src/web/index.html",
   "MAP.md"
  ],
  "snapshot": {
-  ".clinerules": "361739e58f396154dd2e24c2b76723f0379b1628e095fc633664fb3defc3a5ca",
+  ".clinerules": "1b7b5d68258a6b3798934cab846dd718bd5cdbe14bc7bc06f4df46d4de25c8e8",
   ".gitattributes": "1a1dbe176bc233b499d35a57db7513f2941c99ab9759f177830c9149be99005b",
-  ".gitignore": "b3775ae33698825cd16f935ded25613ab2526692be555383c78700a285a760ee",
+  ".gitignore": "775312f82e0da0ae786fcfc6e57083e7945c4796cb0ddc859898ceb53078496f",
   "AGENT.md": "1ca1e765605deb1738de5890a1e561eea6011b005c9fce72dc8afac25fadd753",
   "CONSTITUTION.md": "cbadfe6762a4ce853093226a6d5c9821bdf8804a328a45966bdd67823d612b23",
   "contracts/REGISTRY.json": "b3db3e60a72e3f5c6bbf5f7f7b3d5ff2a88f7753842a4bb37353046a5cf483c0",
@@ -92,10 +93,10 @@
   "fixtures/poison/site_check/02.in": "9c46479a94d9a83829651a387c59c48dd8b163a2d91e8bcf9fd140d1fa226a02",
   "fixtures/poison/site_check/manifest.json": "200458c1c81bbc9f48101e9365d60156e9dacde254f67d7bab7432592e68191c",
   "launch_web.bat": "a33e5866ecb85afd8b847bde3866551fb26a7118a3972ee6b2bf29de5aa35e7d",
-  "MAP.md": "9d1c28e2441784a576735eb5b1227ba2d3d46bc9af40c4563aeaaa46b9306d6f",
+  "MAP.md": "28ec1ad89cd0b07655af53d83b9545819b22c7f26ff62fe17910e80e17d75f3d",
   "README.md": "5c52594ffcc8a8bc3228205ba2e5159fec856ab9cfddf7d7b75ff1e0c8c96f1f",
   "src/.gitkeep": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-  "src/nodes/site_check.py": "282d3321f1e80dc33cb5c0d2e901655d5a7c77c63a9f8172a9236fe3a8322daa",
+  "src/nodes/site_check.py": "70eb43a8922f4e860249684193b4d4b6c22aadae3367c8add4a5bb7cd56497c4",
   "src/site_rules.py": "f0bdc2adbd3df0882a18d15ff27fd936bb0a9d039f43ba32f268813410001257",
   "src/web/admin.js": "e6a1c071a21d0b8c54e4f72ff73aafed63666d5d8ada10336507d35dfe5f3b88",
   "src/web/admin_articles.js": "4c93efada3b18344c179c20ed0c59deb7cff03e20b2aef3b25254c8e76dbae5b",
@@ -106,17 +107,19 @@
   "src/web/admin_settings.js": "51f077fd3fea83c2c9cb0cd06bf0f5b85b9f8986320d31b459b80977cdc826da",
   "src/web/app.js": "f1f59b7096a4840db4c99c0e5990bc5b0d83ad751bb699c3ee4b21e2127934a2",
   "src/web/articles.js": "bc5c4d8a50b83fc3642726f9610847f9b27b4504c6cbea7e6d97e316c7b3513e",
-  "src/web/config.js": "7ca46c57b52cc4fdaa9a7812b8c8b95d3cdaf9cd24a07115984a3fb81f3ec017",
+  "src/web/config.js": "049fd6e3a0516310bf9dab850b31653a158e8ec3d1ee97a879624ca06c349795",
+  "src/web/config.local.js": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
   "src/web/db.js": "ea0de9fcd1e181c1b6a3c90d8bda579effe4f644400b63c854930768fbfdb273",
   "src/web/gyms.js": "2601a260609b5616042d085c29fe32b35bedac494fe7c261943f812062066396",
   "src/web/header.js": "34b2b7cbcb88c4f8b0106c4f1632993c41231db940147c9cff95ecd589cc6156",
-  "src/web/index.html": "e3938f2fd049d180362faa1a0b860c5717cbc3924460a4590a5cd346f01e7ad7",
+  "src/web/index.html": "caa91b107f64aa3dd9a47ab4523b24d8309e95b9386a0609f7612743f89dfd6c",
   "src/web/schedule.js": "7862bea786785156670768c1dbb552df725c52c3ff7c3d6edac13126d32e1964",
   "src/web/styles.css": "9a081efdc7e19e0f05b741456839ff3d670f40fd312d720a8c26fa1586fa7b09",
   "tests/test_core_regression.py": "33bc3993b46c5835d450797642ad793a60c10df3f061b71b8ce10fae25b41c2f"
  },
  "backed": [
   "MAP.md",
-  "src/nodes/site_check.py"
+  "src/web/index.html",
+  "src/web/styles.css"
  ]
 }
