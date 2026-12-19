@@ -24,7 +24,7 @@ U gate_util detprof/gate_util.py - 153 -> raid:off bud:- entry:no nb:config,prob
 U site_check src/nodes/site_check.py - 176 -> raid:off bud:- entry:yes nb:site_rules
 U site_rules src/site_rules.py - 173 -> raid:off bud:- entry:no nb:-
 U web_index src/web/index.html - 98 -> raid:off bud:- entry:no nb:-
-U web_styles src/web/styles.css - 244 -> raid:off bud:- entry:no nb:-
+U web_styles src/web/styles.css - 246 -> raid:off bud:- entry:no nb:-
 U web_builder_css src/web/builder.css - 2 -> raid:off bud:- entry:no nb:-
 U web_login src/web/login.js - 249 -> raid:off bud:- entry:no nb:-
 U web_admin src/web/admin.js - 81 -> raid:off bud:- entry:no nb:-

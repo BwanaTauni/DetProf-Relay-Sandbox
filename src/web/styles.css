@@ -16,6 +16,8 @@
   --bc: 20.7% 0.033 264.4;
 }
 * { box-sizing: border-box; }
+/* Скрытие атрибутом hidden сильнее классов кнопок (DaisyUI/Tailwind). */
+[hidden] { display: none !important; }
 body {
   margin: 0; font-size: 16px; line-height: 1.55; color: var(--ink);
   background: var(--bg); -webkit-text-size-adjust: 100%;
