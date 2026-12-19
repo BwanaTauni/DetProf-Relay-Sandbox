@@ -1,9 +1,9 @@
 {
- "wave": "CODE:src/web/db.js,src/web/app.js,MAP.md",
- "opened": "2026-12-19T13:52:52+00:00",
+ "wave": "CODE:src/web/header.js,src/web/gyms.js,MAP.md",
+ "opened": "2026-12-19T13:53:38+00:00",
  "allow": [
-  "src/web/db.js",
-  "src/web/app.js",
+  "src/web/header.js",
+  "src/web/gyms.js",
   "MAP.md"
  ],
  "snapshot": {
@@ -96,7 +96,9 @@
   "src/.gitkeep": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
   "src/nodes/site_check.py": "cb7f02296c9fbece089887457d2b40c48e78cc67e71cfbb8cf95d83c14fe486c",
   "src/site_rules.py": "f0bdc2adbd3df0882a18d15ff27fd936bb0a9d039f43ba32f268813410001257",
+  "src/web/app.js": "aefb5a37abb1461f9a205c51b568f7a7b65ade5edbd7a61ad3e9fbafa129b296",
   "src/web/config.js": "7ca46c57b52cc4fdaa9a7812b8c8b95d3cdaf9cd24a07115984a3fb81f3ec017",
+  "src/web/db.js": "3e1da73388ffdecebb3bc2943dd677c1ed11454dec594ef645ec1cfa751bf47c",
   "src/web/index.html": "6c666268f0d1eae5fa3f53592228ec6fdea570862aece515f0365f91329eca3b",
   "src/web/styles.css": "01cffd3c85e698973c0c3bce19b196f410d7f7e479a368e9c7edb5c0dc89ba6b",
   "tests/test_core_regression.py": "33bc3993b46c5835d450797642ad793a60c10df3f061b71b8ce10fae25b41c2f"
