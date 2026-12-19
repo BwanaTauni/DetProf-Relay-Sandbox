@@ -126,9 +126,27 @@ def run(data):
     return (report + "\n").encode("utf-8")
 
 
+def stdin_asset():
+    """Образец ассета, поданный на входной поток (для сборки и эталонов)."""
+    stream = getattr(sys.stdin, "buffer", None)
+    if stream is None or sys.stdin.isatty():
+        return None
+    data = stream.read()
+    return data or None
+
+
 def main(argv=None):
-    """Точка входа: 0 — чисто, 10 — замечания, 20 — нарушения."""
+    """Точка входа: образец из потока или обход src/web."""
     root = parse_args(sys.argv[1:] if argv is None else argv)
+    sample = stdin_asset()
+    if sample:
+        try:
+            report = run(sample)
+        except ValueError as error:
+            print(error)
+            return 20
+        print(report.decode("utf-8").rstrip("\n"))
+        return 0 if report.startswith(b"OK") else 20
     if not (root / ASSET_DIR).is_dir():
         print(f"site_check: нет каталога {ASSET_DIR}")
         return 20

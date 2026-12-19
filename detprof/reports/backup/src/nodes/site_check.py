@@ -1,0 +1,147 @@
+"""site_check — проверка ассетов сайта «Магма» (только стандартная библиотека).
+
+Узел стенда: run(данные) -> отчёт по одному ассету; обход src/web; кодировка
+UTF-8, переводы строк LF, лимиты строк и ширины; правила HTML/JS/CSS —
+в src/nodes/site_rules.py.
+
+Запуск: python src/nodes/site_check.py [--root <путь>]
+Коды выхода: 0 — чисто, 10 — замечания, 20 — нарушения (КРАСНЫЙ).
+"""
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent.parent))
+from src.site_rules import check_asset
+
+ASSET_DIR = "src/web"
+ASSET_EXT = (".html", ".css", ".js")
+FILE_MAX_LINES = 250
+FILE_MAX_COLS = 100
+TAB_SIZE = 4
+
+
+def parse_args(argv):
+    """Разобрать аргументы: --root <путь>; иначе текущий каталог."""
+    root = Path(".")
+    rest = list(argv)
+    while rest:
+        item = rest.pop(0)
+        if item == "--root" and rest:
+            root = Path(rest.pop(0))
+        elif item in ("-h", "--help"):
+            print(__doc__)
+            raise SystemExit(0)
+        else:
+            print(f"site_check: неизвестный аргумент {item}")
+            raise SystemExit(20)
+    return root.resolve()
+
+
+def text_width(line):
+    """Ширина строки в символах; табуляция считается как TAB_SIZE."""
+    return len(line.replace("\t", " " * TAB_SIZE))
+
+
+def asset_paths(root):
+    """Список ассетов сайта: файлы ASSET_EXT внутри ASSET_DIR, по алфавиту."""
+    base = root / ASSET_DIR
+    if not base.is_dir():
+        return []
+    return sorted(p for p in base.rglob("*")
+                  if p.is_file() and p.suffix.lower() in ASSET_EXT)
+
+
+def inspect_file(path, root):
+    """Проверить файл: кодировка, LF, финальный перевод, лимиты строк и ширины."""
+    rel = path.relative_to(root).as_posix()
+    data = path.read_bytes()
+    issues, notes = [], []
+    if b"\r" in data:
+        issues.append("переводы строк не LF (найден CR)")
+    try:
+        text = data.decode("utf-8")
+    except UnicodeDecodeError as err:
+        issues.append(f"не UTF-8: байт {err.start}")
+        return {"rel": rel, "loc": 0, "issues": issues, "notes": notes}
+    if text and not text.endswith("\n"):
+        issues.append("нет перевода строки в конце файла")
+    lines = text.splitlines()
+    loc = len(lines)
+    if loc == 0:
+        notes.append("пустой файл")
+    if loc > FILE_MAX_LINES:
+        issues.append(f"строк {loc} > {FILE_MAX_LINES}")
+    for num, line in enumerate(lines, 1):
+        width = text_width(line)
+        if width > FILE_MAX_COLS:
+            issues.append(f"строка {num}: ширина {width} > {FILE_MAX_COLS}")
+    issues.extend(check_asset(rel, text))
+    return {"rel": rel, "loc": loc, "issues": issues, "notes": notes}
+
+
+def scan(root):
+    """Проверить все ассеты сайта: список результатов по файлам."""
+    return [inspect_file(path, root) for path in asset_paths(root)]
+
+
+def totals(results):
+    """Суммарные числа: (файлов, строк, нарушений, замечаний)."""
+    files = len(results)
+    loc = sum(item["loc"] for item in results)
+    bad = sum(len(item["issues"]) for item in results)
+    notes = sum(len(item["notes"]) for item in results)
+    return files, loc, bad, notes
+
+
+def format_report(results):
+    """Текстовый отчёт: строка на файл плюс итог."""
+    out = []
+    for item in results:
+        mark = "OK " if not item["issues"] else "BAD"
+        out.append(f"{mark} {item['rel']} loc={item['loc']}")
+        out.extend(f"     - {msg}" for msg in item["issues"])
+        out.extend(f"     ~ {msg}" for msg in item["notes"])
+    files, loc, bad, notes = totals(results)
+    out.append(f"ИТОГ: файлов {files}, строк {loc}, "
+               f"нарушений {bad}, замечаний {notes}")
+    return "\n".join(out)
+
+
+def run(data):
+    """Эталонный вход: первая строка «# <путь>», далее текст ассета -> отчёт.
+
+    Отчёт: «OK» или по строке на нарушение, байты UTF-8.
+    Негодный вход — ValueError (для отравленных проб).
+    """
+    try:
+        text = data.decode("utf-8") if isinstance(data, bytes) else str(data)
+    except UnicodeDecodeError:
+        raise ValueError("site_check: вход не UTF-8")
+    head, sep, body = text.partition("\n")
+    rel = head.strip().lstrip("#").strip()
+    if not sep or not rel:
+        raise ValueError("site_check: нет пути файла в первой строке")
+    issues = check_asset(rel, body)
+    report = "OK" if not issues else "\n".join(issues)
+    return (report + "\n").encode("utf-8")
+
+
+def main(argv=None):
+    """Точка входа: 0 — чисто, 10 — замечания, 20 — нарушения."""
+    root = parse_args(sys.argv[1:] if argv is None else argv)
+    if not (root / ASSET_DIR).is_dir():
+        print(f"site_check: нет каталога {ASSET_DIR}")
+        return 20
+    results = scan(root)
+    print(format_report(results))
+    _files, _loc, bad, notes = totals(results)
+    if bad:
+        return 20
+    if not results:
+        print(f"site_check: в {ASSET_DIR} нет ассетов")
+        return 10
+    return 10 if notes else 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
