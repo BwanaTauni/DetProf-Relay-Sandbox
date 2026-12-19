@@ -21,8 +21,8 @@ U build detprof/build.py - 248 -> raid:off bud:- entry:no nb:bench,config,fixtur
 U brief detprof/brief.py - 99 -> raid:off bud:- entry:no nb:config,seals,wavelock
 U wavelock detprof/wavelock.py - 220 -> raid:off bud:- entry:no nb:config,seals
 U gate_util detprof/gate_util.py - 153 -> raid:off bud:- entry:no nb:config,probe,heatmap,fixtures
-U site_check src/nodes/site_check.py - 177 -> raid:off bud:- entry:yes nb:site_rules
-U site_rules src/site_rules.py - 136 -> raid:off bud:- entry:no nb:-
+U site_check src/nodes/site_check.py - 176 -> raid:off bud:- entry:yes nb:site_rules
+U site_rules src/site_rules.py - 173 -> raid:off bud:- entry:no nb:-
 U web_index src/web/index.html - 66 -> raid:off bud:- entry:no nb:-
 U web_styles src/web/styles.css - 240 -> raid:off bud:- entry:no nb:-
 U web_builder_css src/web/builder.css - 114 -> raid:off bud:- entry:no nb:-

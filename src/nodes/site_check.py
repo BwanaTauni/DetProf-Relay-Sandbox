@@ -1,8 +1,8 @@
 """site_check — проверка ассетов сайта «Магма» (только стандартная библиотека).
 
 Узел стенда: run(данные) -> отчёт по одному ассету; обход src/web; кодировка
-UTF-8, переводы строк LF, лимиты строк и ширины; правила HTML/JS/CSS —
-в src/nodes/site_rules.py.
+UTF-8, переводы строк LF, лимиты строк и ширины (по расширению — limits_for);
+правила HTML/JS/CSS — в src/site_rules.py.
 
 Запуск: python src/nodes/site_check.py [--root <путь>]
 Коды выхода: 0 — чисто, 10 — замечания, 20 — нарушения (КРАСНЫЙ).
@@ -11,13 +11,11 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent.parent))
-from src.site_rules import check_asset
+from src.site_rules import check_asset, limits_for
 
 ASSET_DIR = "src/web"
 ASSET_EXT = (".html", ".css", ".js")
 SKIP_NAMES = ("config.local.js",)
-FILE_MAX_LINES = 250
-FILE_MAX_COLS = 100
 TAB_SIZE = 4
 
 
@@ -69,14 +67,15 @@ def inspect_file(path, root):
         issues.append("нет перевода строки в конце файла")
     lines = text.splitlines()
     loc = len(lines)
+    max_lines, max_cols = limits_for(rel)
     if loc == 0:
         notes.append("пустой файл")
-    if loc > FILE_MAX_LINES:
-        issues.append(f"строк {loc} > {FILE_MAX_LINES}")
+    if loc > max_lines:
+        issues.append(f"строк {loc} > {max_lines}")
     for num, line in enumerate(lines, 1):
         width = text_width(line)
-        if width > FILE_MAX_COLS:
-            issues.append(f"строка {num}: ширина {width} > {FILE_MAX_COLS}")
+        if width > max_cols:
+            issues.append(f"строка {num}: ширина {width} > {max_cols}")
     issues.extend(check_asset(rel, text))
     return {"rel": rel, "loc": loc, "issues": issues, "notes": notes}
 
