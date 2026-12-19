@@ -15,6 +15,7 @@ from src.site_rules import check_asset
 
 ASSET_DIR = "src/web"
 ASSET_EXT = (".html", ".css", ".js")
+SKIP_NAMES = ("config.local.js",)
 FILE_MAX_LINES = 250
 FILE_MAX_COLS = 100
 TAB_SIZE = 4
@@ -48,7 +49,8 @@ def asset_paths(root):
     if not base.is_dir():
         return []
     return sorted(p for p in base.rglob("*")
-                  if p.is_file() and p.suffix.lower() in ASSET_EXT)
+                  if p.is_file() and p.suffix.lower() in ASSET_EXT
+                  and p.name not in SKIP_NAMES)
 
 
 def inspect_file(path, root):

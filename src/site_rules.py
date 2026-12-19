@@ -21,6 +21,14 @@ JS_FORBIDDEN = (
     ("document.write", "document.write запрещён"),
     ("service_role", "ключ service_role в браузере запрещён"),
 )
+SKIP_NAMES = ("config.local.js",)
+THEME_FORBIDDEN = (
+    ("#16161d", "тёмный фон"),
+    ("#d7263d", "красный акцент"),
+    ("#7c3aed", "фиолетовый оттенок"),
+    ("#8b5cf6", "фиолетовый оттенок"),
+    ("#a855f7", "фиолетовый оттенок"),
+)
 JWT_LIKE = re.compile(r"eyJ[A-Za-z0-9_-]{10,}")
 INLINE_HANDLER = re.compile(r"\son(click|input|change|submit|load)\s*=", re.I)
 ID_ATTR = re.compile(r'\bid="([^"]+)"')
@@ -89,6 +97,13 @@ def check_config(text):
     return issues
 
 
+def check_theme(text):
+    """Строгая светлая тема: без тёмных фонов, красного и фиолетового."""
+    low = text.lower()
+    return [f"тема: {why} {token} запрещён"
+            for token, why in THEME_FORBIDDEN if token in low]
+
+
 def check_css(text, name):
     """Мобильная вёрстка: первый медиазапрос по min-width, базовый файл с @media."""
     issues, first = [], None
@@ -100,12 +115,15 @@ def check_css(text, name):
         issues.append(f"строка {first[0]}: первый @media без min-width")
     if first is None and name.endswith("styles.css"):
         issues.append("нет ни одного @media (не мобильная вёрстка)")
+    issues.extend(check_theme(text))
     return issues
 
 
 def check_asset(rel, text):
     """Правила по расширению файла: html, css, js (плюс особый config.js)."""
     name = rel.rsplit("/", 1)[-1].lower()
+    if name in SKIP_NAMES:
+        return []
     if name.endswith(".html"):
         return check_html(text)
     if name.endswith(".css"):

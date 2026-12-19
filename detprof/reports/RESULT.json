@@ -1,17 +1,11 @@
 {
-  "cmd": "run",
-  "ts": "2026-12-19T15:34:13+00:00",
+  "cmd": "relay",
+  "ts": "2026-12-19T15:35:39+00:00",
   "seal_id": "DFFBB4E0 - Abune - Nestor",
-  "gates": {
-    "G1": "ok",
-    "G2": "ok",
-    "G3b": "ok",
-    "G4": "skip",
-    "G5": "ok"
-  },
-  "color": "YELLOW",
+  "gates": {},
+  "color": "GREEN",
   "status": "OK",
-  "next": "см. статусы рубежей в gates",
+  "next": "можно коммитить",
   "warnings": [],
-  "wall_ms": 3733
+  "wall_ms": 103
 }
