@@ -1,10 +1,11 @@
-// Визуальный конструктор: панель, перетаскивание и сохранение порядка.
+// Визуальный конструктор: панель, шапки блоков, перетаскивание и сохранение порядка.
 // Правка содержимого живёт в views/home.js (общий редактор TABLES/editRow).
 
-import { updateRow, signOut } from "./db.js";
+import { updateRow, insertRow, signOut } from "./db.js";
 import { TABLES, editRow, openPages } from "./views/home.js";
+import { decorateBlocks, iconButton } from "./blocks.js";
 
-const state = { mode: false, bar: null, observer: null, dragged: null };
+const state = { mode: false, bar: null, observer: null, dragged: null, wired: false };
 
 function el(tag, className, text) {
   const node = document.createElement(tag);
@@ -12,32 +13,53 @@ function el(tag, className, text) {
   if (text !== undefined) { node.textContent = text; }
   return node;
 }
+
 function action(caption, onClick, modifier) {
   const node = el("button", modifier || "btn", caption);
   node.type = "button";
   node.addEventListener("click", onClick);
   return node;
 }
-function say(text) {
-  const box = document.getElementById("site-notice");
-  if (box) { box.textContent = text; box.hidden = false; }
+
+function status(text) {
+  const box = state.bar && state.bar.querySelector(".builder-bar__status");
+  if (box) { box.textContent = text; }
+}
+
+function routeName() {
+  const raw = (window.location.hash || "#home").replace(/^#/, "");
+  const name = raw.split("/")[0] || "home";
+  return name === "admin" ? "home" : name;
+}
+
+async function addBlock() {
+  await insertRow("page_blocks", {
+    route: routeName(),
+    module: "rich_text",
+    title: "Новый блок",
+    content_html: "<p>Заполните текст блока.</p>",
+    sort_order: 9999,
+    is_visible: true,
+  });
+  status("Блок добавлен.");
+  window.dispatchEvent(new Event("hashchange"));
 }
 
 function saveOrder() {
   const jobs = [];
   document.querySelectorAll("[data-drag-group]").forEach((group) => {
     const table = group.dataset.dragGroup;
-    if (!TABLES[table] || table === "pages") { return; }
+    if (table === "pages" || (!TABLES[table] && table !== "page_blocks")) { return; }
     group.querySelectorAll("[data-drag-id]").forEach((item, index) => {
       if (item.dataset.dragId) {
         jobs.push(updateRow(table, item.dataset.dragId, { sort_order: (index + 1) * 10 }));
       }
     });
   });
-  if (!jobs.length) { say("Нет блоков для сохранения."); return; }
-  say("Сохраняем порядок…");
-  Promise.all(jobs).then(() => say("Порядок сохранён."))
-    .catch((problem) => say(`Порядок не сохранён: ${problem.message}`));
+  if (!jobs.length) { status("Нет блоков для сохранения."); return; }
+  status("Сохраняем порядок…");
+  Promise.all(jobs).then(() => status("Порядок сохранён."))
+    .catch((problem) => status(`Порядок не сохранён: ${problem.message}`));
 }
 
 function setMode(next) {
@@ -45,7 +67,7 @@ function setMode(next) {
   document.body.classList.toggle("builder-on", next);
   const toggle = state.bar && state.bar.querySelector("#builder-toggle");
   if (toggle) {
-    toggle.textContent = `Режим конструктора: ${next ? "ВКЛ" : "ВЫКЛ"}`;
+    toggle.textContent = next ? "Режим: ВКЛ" : "Режим: ВЫКЛ";
     toggle.classList.toggle("builder-bar__btn--on", next);
   }
   decorate();
@@ -57,40 +79,63 @@ function makeBar() {
   state.bar = el("div", "builder-bar");
   state.bar.id = "builder-bar";
   state.bar.hidden = true;
-  const toggle = action("Режим конструктора: ВЫКЛ",
-    () => setMode(!state.mode), "builder-bar__btn");
+  const toggle = action("Режим: ВЫКЛ", () => setMode(!state.mode), "builder-bar__btn");
   toggle.id = "builder-toggle";
-  state.bar.append(toggle,
+  const add = action("＋ Блок", () => addBlock().catch((problem) => status(problem.message)),
+    "builder-bar__btn");
+  add.title = "Добавить блок текста на страницу";
+  state.bar.append(toggle, add,
     action("Сохранить порядок", saveOrder, "builder-bar__btn"),
     action("Страницы", openPages, "builder-bar__btn"),
-    action("Выйти", async () => { await signOut(); disableBuilder(); }, "builder-bar__btn"));
+    action("Выйти", async () => { await signOut(); disableBuilder(); }, "builder-bar__btn"),
+    el("span", "builder-bar__status", ""));
   document.body.append(state.bar);
 }
+function cardHead(node, onEdit) {
+  const head = el("div", "block-head");
+  head.dataset.legacyHead = "1";
+  const actions = el("div", "block__actions");
+  const drag = el("span", "icon-btn icon-btn--drag", "⠿");
+  drag.title = "Перетащить";
+  actions.append(drag, iconButton("✎", "Изменить", onEdit));
+  head.append(actions);
+  node.prepend(head);
+}
 
-function decorate() {
-  if (!state.mode) { return; }
+function decorateCards() {
   document.querySelectorAll("[data-edit-table]").forEach((node) => {
+    if (node.tagName === "TR" || node.dataset.decorated) { return; }
+    node.dataset.decorated = "1";
+    cardHead(node, () => editRow(node.dataset.editTable, node.dataset.editId));
+  });
+}
+
+function decorateRows() {
+  document.querySelectorAll("tr[data-edit-table]").forEach((node) => {
     if (node.dataset.decorated) { return; }
     node.dataset.decorated = "1";
-    const edit = () => editRow(node.dataset.editTable, node.dataset.editId);
-    if (node.tagName === "TR") {
-      const wrap = el("span", "builder-cell-wrap");
-      wrap.append(action("✎", edit, "builder-cell"), el("span", "builder-cell", "⠿"));
-      (node.lastElementChild || node).append(wrap);
-      node.dataset.dragId = node.dataset.editId;
-    } else {
-      node.append(el("span", "builder-handle", "⠿"), action("✎ Изменить", edit, "builder-edit"));
-    }
+    const wrap = el("span", "builder-cell-wrap");
+    wrap.append(
+      iconButton("✎", "Изменить", () => editRow(node.dataset.editTable, node.dataset.editId)),
+      el("span", "builder-cell", "⠿"),
+    );
+    (node.lastElementChild || node).append(wrap);
+    node.dataset.dragId = node.dataset.editId;
   });
+}
+
+function decorateGroups() {
   document.querySelectorAll("[data-drag-group]").forEach((group) => {
     if (group.dataset.decorated) { return; }
     group.dataset.decorated = "1";
     group.querySelectorAll("[data-drag-id]").forEach((item) => { item.draggable = true; });
     const table = group.dataset.dragGroup;
+    if (table === "page_blocks") { return; }
     const holder = group.tagName === "TBODY" ? document.createElement("tr")
       : ["UL", "OL"].includes(group.tagName) ? document.createElement("li") : el("div");
-    const add = action(`+ Добавить: ${TABLES[table] ? TABLES[table].name : "запись"}`,
-      () => editRow(table), "builder-add");
+    const add = action("＋", () => editRow(table), "builder-add");
+    add.title = `Добавить: ${TABLES[table] ? TABLES[table].name : "запись"}`;
+    add.setAttribute("aria-label", add.title);
     add.dataset.builderAdd = "1";
     if (holder.tagName === "TR") {
       const cell = document.createElement("td");
@@ -101,6 +146,15 @@ function decorate() {
     holder.dataset.builderAdd = "1";
     group.append(holder);
   });
+}
+
+function decorate() {
+  if (!state.mode) { return; }
+  decorateCards();
+  decorateRows();
+  decorateGroups();
+  const view = document.getElementById("view");
+  if (view) { decorateBlocks(view); }
 }
 
 function watch(on) {
@@ -120,10 +174,16 @@ function watch(on) {
 function cleanup() {
   watch(false);
   document.querySelectorAll("[data-builder-add]").forEach((node) => node.remove());
-  document.querySelectorAll(".builder-cell-wrap").forEach((wrap) => {
-    (wrap.closest("td") || wrap).remove();
+  document.querySelectorAll("[data-legacy-head]").forEach((node) => node.remove());
+  document.querySelectorAll(".builder-cell-wrap").forEach((wrap) => wrap.remove());
+  document.querySelectorAll("[data-block-actions]").forEach((box) => { box.textContent = ""; });
+  document.querySelectorAll("[data-block-id] .block-head").forEach((head) => {
+    head.hidden = true;
   });
-  document.querySelectorAll(".builder-edit, .builder-handle").forEach((node) => node.remove());
+  document.querySelectorAll("[data-block-decorated]").forEach((box) => {
+    delete box.dataset.blockDecorated;
+    box.draggable = false;
+  });
   document.querySelectorAll("[data-decorated]").forEach((node) => {
     delete node.dataset.decorated;
     node.draggable = false;
@@ -159,9 +219,9 @@ function wireDrag() {
 
 export function enableBuilder(email) {
   makeBar();
-  wireDrag();
+  if (!state.wired) { wireDrag(); state.wired = true; }
   state.bar.hidden = false;
-  say(email ? `Администратор: ${email}` : "");
+  status(email ? `Администратор: ${email}` : "");
   setMode(true);
 }
 
@@ -170,3 +230,4 @@ export function disableBuilder() {
   if (state.bar) { state.bar.hidden = true; }
   cleanup();
 }
+
