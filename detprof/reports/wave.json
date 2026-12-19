@@ -1,9 +1,9 @@
 {
- "wave": "CODE:src/web/admin_form.js,src/web/admin_menu.js,MAP.md",
- "opened": "2026-12-19T13:59:47+00:00",
+ "wave": "CODE:src/web/admin_gyms.js,src/web/admin_schedule.js,MAP.md",
+ "opened": "2026-12-19T14:00:31+00:00",
  "allow": [
-  "src/web/admin_form.js",
-  "src/web/admin_menu.js",
+  "src/web/admin_gyms.js",
+  "src/web/admin_schedule.js",
   "MAP.md"
  ],
  "snapshot": {
@@ -97,6 +97,8 @@
   "src/nodes/site_check.py": "cb7f02296c9fbece089887457d2b40c48e78cc67e71cfbb8cf95d83c14fe486c",
   "src/site_rules.py": "f0bdc2adbd3df0882a18d15ff27fd936bb0a9d039f43ba32f268813410001257",
   "src/web/admin.js": "e6a1c071a21d0b8c54e4f72ff73aafed63666d5d8ada10336507d35dfe5f3b88",
+  "src/web/admin_form.js": "03698aca2a9a9c98bd49fd8a300c27ee6e75389c8a9e6933d4263b943d4fe1f2",
+  "src/web/admin_menu.js": "24dbaf885afa80db4f146566944c1f6a84cd3c34dc2f9890e352dce6f275773c",
   "src/web/admin_settings.js": "51f077fd3fea83c2c9cb0cd06bf0f5b85b9f8986320d31b459b80977cdc826da",
   "src/web/app.js": "f1f59b7096a4840db4c99c0e5990bc5b0d83ad751bb699c3ee4b21e2127934a2",
   "src/web/articles.js": "bc5c4d8a50b83fc3642726f9610847f9b27b4504c6cbea7e6d97e316c7b3513e",
