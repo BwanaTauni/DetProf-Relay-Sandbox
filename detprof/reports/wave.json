@@ -1,8 +1,9 @@
 {
- "wave": "CODE:src/web/admin_pages.js,MAP.md",
- "opened": "2026-12-19T18:54:34+00:00",
+ "wave": "CODE:src/web/views/home.js,src/web/blocks.js,MAP.md",
+ "opened": "2026-12-19T18:58:42+00:00",
  "allow": [
-  "src/web/admin_pages.js",
+  "src/web/views/home.js",
+  "src/web/blocks.js",
   "MAP.md"
  ],
  "snapshot": {
@@ -92,7 +93,7 @@
   "fixtures/poison/site_check/02.in": "9c46479a94d9a83829651a387c59c48dd8b163a2d91e8bcf9fd140d1fa226a02",
   "fixtures/poison/site_check/manifest.json": "200458c1c81bbc9f48101e9365d60156e9dacde254f67d7bab7432592e68191c",
   "launch_web.bat": "a33e5866ecb85afd8b847bde3866551fb26a7118a3972ee6b2bf29de5aa35e7d",
-  "MAP.md": "6df427a33c65ed42345dfb61a1ed851f2c7006dd06a5eba587c1eadc90be86de",
+  "MAP.md": "1c3f68856235d82e1cf6c5ecdbe9c30997b2d8090707a3212ddc497850d3413d",
   "README.md": "5c52594ffcc8a8bc3228205ba2e5159fec856ab9cfddf7d7b75ff1e0c8c96f1f",
   "src/.gitkeep": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
   "src/nodes/site_check.py": "aca9d8eab9c1dcec54b42c03dcc6fe319d9dfa85c9fbb2c78b7195fc0cf07b7a",
@@ -101,7 +102,7 @@
   "src/web/admin_articles.js": "b6c6d1f0713022921a76d6d72921dabfcfa1f640f5f82bb0f21cd5cc6ba49c58",
   "src/web/admin_data.js": "080f877d0ad4403ddf44f001f7e38d2b87b59f15b93058aef1557132bc29882a",
   "src/web/admin_form.js": "03698aca2a9a9c98bd49fd8a300c27ee6e75389c8a9e6933d4263b943d4fe1f2",
-  "src/web/admin_pages.js": "1cde7ef3b3803f5481612a020f8a82bd183ccfe4cabaab47cc150873b5efd584",
+  "src/web/admin_pages.js": "850f0b65b5b53fa355288f6deef797f03bfa5fcb5fab6bf8a8674db175d01280",
   "src/web/admin_settings.js": "30f4be0bb17a28edaddcf6f394a815dea6ee6443d9c1dedc34cd4511a5a5109a",
   "src/web/app.js": "08378174771fbba0ce56b193cf80a159c1400851a8a3858127b4f35a8a453dfd",
   "src/web/blocks.js": "a472d12e79dcecc9671eb11091541d7b424f92941d4a5d37b58b0b16646998b1",
@@ -125,6 +126,7 @@
  },
  "backed": [
   "MAP.md",
-  "src/web/admin_pages.js"
+  "src/web/blocks.js",
+  "src/web/views/home.js"
  ]
 }

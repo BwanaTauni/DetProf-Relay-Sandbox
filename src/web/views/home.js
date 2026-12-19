@@ -1,14 +1,22 @@
-// Главная: герой с фото каратиста, краткая статистика и быстрые ссылки.
+// Главная: DaisyUI-герой, статистика клуба и свежие статьи.
 import {
   fetchPage, fetchPages, fetchGyms, fetchArticles, fetchMenu, fetchSchedule,
   updateRow, insertRow, upsertPage, uploadMedia, publicUrl,
 } from "../db.js";
-const QUICK = [
-  ["#schedule", "Расписание занятий"],
-  ["#trainers", "Наши тренеры"],
-  ["#articles", "Статьи и советы"],
-  ["#club/vstup", "Как записаться"],
-];
+
+const FALLBACK_TITLE = "Клуб каратэ «Магма»";
+const FALLBACK_TEXT = "Каратэ для детей и взрослых в Красноярске: залы, тренеры, " +
+  "расписание занятий и статьи клуба.";
+const KARATE_ART = [
+  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300">',
+  '<rect width="400" height="300" fill="#e0f2fe"/>',
+  '<circle cx="200" cy="84" r="26" fill="#0284c7"/>',
+  '<path d="M200 112 L200 196 M200 132 L146 170 M200 132 L254 170 ',
+  'M200 196 L162 252 M200 196 L238 252" stroke="#0284c7" ',
+  'stroke-width="14" stroke-linecap="round" fill="none"/>',
+  "</svg>",
+].join("");
+
 function el(tag, className, text) {
   const node = document.createElement(tag);
   if (className) {
@@ -19,6 +27,7 @@ function el(tag, className, text) {
   }
   return node;
 }
+
 function splitHero(html) {
   const box = document.createElement("div");
   box.innerHTML = html || "";
@@ -30,70 +39,121 @@ function splitHero(html) {
   }
   return { src: src, html: box.innerHTML };
 }
+
 function photoNode(src) {
   const img = document.createElement("img");
-  img.className = "hero__photo";
+  img.className = "hero__photo max-w-sm rounded-box shadow";
   img.alt = "Каратист клуба «Магма»";
   img.loading = "lazy";
-  if (src) {
-    img.src = src.startsWith("http") ? src : publicUrl(src);
-  }
+  img.src = src
+    ? (src.startsWith("http") ? src : publicUrl(src))
+    : `data:image/svg+xml;charset=utf-8,${encodeURIComponent(KARATE_ART)}`;
   return img;
 }
-function heroBlock(page) {
-  const box = el("section", "hero");
-  box.dataset.editTable = "pages";
-  box.dataset.editId = page && page.slug ? page.slug : "hero";
+
+export function heroSection(page, options) {
+  const opts = options || {};
+  const box = el("section",
+    "hero rounded-box border border-base-300 bg-base-100 shadow-sm");
+  if (opts.editable !== false) {
+    box.dataset.editTable = "pages";
+    box.dataset.editId = page && page.slug ? page.slug : "hero";
+  }
   const parts = splitHero(page ? page.content_html : "");
-  const info = el("div", "hero__info");
-  const title = page && page.title ? page.title : "Клуб каратэ «Магма»";
-  info.append(el("h1", "hero__title", title));
+  const info = el("div", "hero__info grid gap-3");
+  info.append(el("span", "badge badge-primary badge-outline", "Клуб каратэ"));
+  const title = (page && page.title) || FALLBACK_TITLE;
+  info.append(el("h1", "hero__title text-3xl font-bold", title));
   const text = el("div", "hero__text");
-  text.innerHTML = parts.html || "<p>Каратэ для детей и взрослых в Красноярске.</p>";
-  const cta = el("a", "btn", "Смотреть расписание");
-  cta.href = "#schedule";
-  info.append(text, cta);
-  box.append(info, photoNode(parts.src));
+  text.innerHTML = parts.html || `<p>${FALLBACK_TEXT}</p>`;
+  const actions = el("div", "admin__row");
+  const toSchedule = el("a", "btn btn-primary", "Смотреть расписание");
+  toSchedule.href = "#schedule";
+  const toArticles = el("a", "btn btn-outline", "Статьи клуба");
+  toArticles.href = "#articles";
+  actions.append(toSchedule, toArticles);
+  info.append(text, actions);
+  const content = el("div", "hero-content flex-col lg:flex-row gap-6");
+  content.append(info, photoNode(parts.src));
+  box.append(content);
   return box;
 }
+
 function statCard(value, label) {
   const box = el("div", "stat");
   box.append(el("span", "stat__value", String(value)));
   box.append(el("span", "stat__label", label));
   return box;
 }
-function statsBlock(counts) {
-  const box = el("section", "stats");
-  box.append(statCard(counts.gyms, "залов"));
-  box.append(statCard(counts.trainers, "тренеров"));
-  box.append(statCard(counts.articles, "статей"));
-  box.append(statCard(7, "дней в неделю"));
+
+function statsSection(numbers) {
+  const box = el("section",
+    "stats rounded-box border border-base-300 bg-base-100 p-1");
+  box.append(statCard(numbers.gyms, "залов"));
+  box.append(statCard(numbers.trainers, "тренеров"));
+  box.append(statCard(numbers.articles, "статей в базе"));
+  box.append(statCard(numbers.schedule, "занятий в расписании"));
   return box;
 }
-function linksBlock() {
-  const box = el("section", "card");
-  box.append(el("h2", "panel__title", "С чего начать"));
-  const list = el("div", "links");
-  QUICK.forEach(([href, label]) => {
-    const link = el("a", "link-card", label);
-    link.href = href;
-    list.append(link);
+
+function plain(html) {
+  const box = document.createElement("div");
+  box.innerHTML = html || "";
+  return (box.textContent || "").replace(/\s+/g, " ").trim();
+}
+
+function latestRows(rows) {
+  const sorted = rows.slice().sort((left, right) => {
+    const order = (Number(right.sort_order) || 0) - (Number(left.sort_order) || 0);
+    return order || String(left.title || "").localeCompare(String(right.title || ""));
   });
-  box.append(list);
+  return sorted.slice(0, 3);
+}
+
+function articleCard(row) {
+  const card = el("article", "card");
+  card.append(el("span", "badge badge-primary badge-outline",
+    row.category || "Статья"));
+  const link = el("a", "panel__title", row.title || "Статья");
+  link.href = "#articles";
+  card.append(link);
+  const teaser = plain(row.content_html).slice(0, 120);
+  card.append(el("p", "muted", teaser ? `${teaser}…` : "Читать статью"));
+  return card;
+}
+
+function latestSection(rows) {
+  const box = el("section", "card");
+  const head = el("div", "admin__row");
+  head.append(el("h2", "panel__title", "Свежие статьи"));
+  const more = el("a", "", "Все статьи →");
+  more.href = "#articles";
+  head.append(more);
+  box.append(head);
+  if (!rows.length) {
+    box.append(el("p", "muted", "Статьи скоро появятся."));
+    return box;
+  }
+  const grid = el("div", "grid gap-3 md:grid-cols-3");
+  latestRows(rows).forEach((row) => grid.append(articleCard(row)));
+  box.append(grid);
   return box;
 }
 async function counts() {
-  const [gyms, articles, trainers] = await Promise.all([
+  const [gyms, articles, trainers, schedule] = await Promise.all([
     fetchGyms().catch(() => []),
     fetchArticles().catch(() => []),
     fetchPages("Тренеры").catch(() => []),
+    fetchSchedule().catch(() => []),
   ]);
   return {
     gyms: gyms.length,
     articles: articles.length,
     trainers: trainers.length,
+    schedule: schedule.length,
   };
 }
+
 function sidebarCard(state) {
   const card = el("section", "panel");
   card.append(el("h2", "panel__title", "Клуб «Магма»"));
@@ -101,12 +161,16 @@ function sidebarCard(state) {
   card.append(el("p", "muted", state.settings.phone || "Телефон уточняется"));
   return card;
 }
+
 export async function render({ view, sidebar, state }) {
-  const page = await fetchPage("hero").catch(() => null);
-  const numbers = await counts();
-  view.append(heroBlock(page));
-  view.append(statsBlock(numbers));
-  view.append(linksBlock());
+  const [page, numbers, articles] = await Promise.all([
+    fetchPage("hero").catch(() => null),
+    counts(),
+    fetchArticles().catch(() => []),
+  ]);
+  view.append(heroSection(page));
+  view.append(statsSection(numbers));
+  view.append(latestSection(articles));
   if (sidebar) {
     sidebar.append(sidebarCard(state));
   }
