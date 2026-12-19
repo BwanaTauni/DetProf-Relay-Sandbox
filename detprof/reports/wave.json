@@ -1,9 +1,9 @@
 {
- "wave": "CODE:src/web/styles.css,src/web/index.html,MAP.md",
- "opened": "2026-12-19T15:17:46+00:00",
+ "wave": "CODE:src/web/router.js,src/web/app.js,MAP.md",
+ "opened": "2026-12-19T15:21:26+00:00",
  "allow": [
-  "src/web/styles.css",
-  "src/web/index.html",
+  "src/web/router.js",
+  "src/web/app.js",
   "MAP.md"
  ],
  "snapshot": {
@@ -112,14 +112,13 @@
   "src/web/db.js": "ea0de9fcd1e181c1b6a3c90d8bda579effe4f644400b63c854930768fbfdb273",
   "src/web/gyms.js": "2601a260609b5616042d085c29fe32b35bedac494fe7c261943f812062066396",
   "src/web/header.js": "34b2b7cbcb88c4f8b0106c4f1632993c41231db940147c9cff95ecd589cc6156",
-  "src/web/index.html": "caa91b107f64aa3dd9a47ab4523b24d8309e95b9386a0609f7612743f89dfd6c",
+  "src/web/index.html": "a377be2c69eb3837c5c8b05a581b996301a4574f02829542d532f0c253fda219",
   "src/web/schedule.js": "7862bea786785156670768c1dbb552df725c52c3ff7c3d6edac13126d32e1964",
-  "src/web/styles.css": "9a081efdc7e19e0f05b741456839ff3d670f40fd312d720a8c26fa1586fa7b09",
+  "src/web/styles.css": "bf9f497a2f6b782a9ed0cde346996c41beecc1360309eeaae086b38301452a3f",
   "tests/test_core_regression.py": "33bc3993b46c5835d450797642ad793a60c10df3f061b71b8ce10fae25b41c2f"
  },
  "backed": [
   "MAP.md",
-  "src/web/index.html",
-  "src/web/styles.css"
+  "src/web/app.js"
  ]
 }
