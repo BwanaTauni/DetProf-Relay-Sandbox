@@ -1,4 +1,4 @@
-# MAP v3 | project=DetProf-stand | entry=src/nodes/site_check.py | loc=40/80
+# MAP v3 | project=DetProf-stand | entry=src/nodes/site_check.py | loc=41/80
 # legend: U=node E=edge A=asset | col2: *=под пломбой -=живой | col5: -> = без договорных стыков (техзона) | bud:- = бюджета нет
 U config detprof/config.py - 101 -> raid:off bud:- entry:no nb:seals,cli
 U relay detprof/relay.py - 185 -> raid:off bud:- entry:no nb:config,seals
@@ -32,9 +32,10 @@ U web_app src/web/app.js - 156 -> raid:off bud:- entry:no nb:-
 U web_db src/web/db.js - 216 -> raid:off bud:- entry:no nb:-
 U web_blocks src/web/blocks.js - 230 -> raid:off bud:- entry:no nb:-
 U web_router src/web/router.js - 136 -> raid:off bud:- entry:no nb:-
-U web_builder src/web/builder.js - 233 -> raid:off bud:- entry:no nb:-
+U web_builder src/web/builder.js - 124 -> raid:off bud:- entry:no nb:-
 U web_admin_articles src/web/admin_articles.js - 175 -> raid:off bud:- entry:no nb:-
 U web_admin_data src/web/admin_data.js - 189 -> raid:off bud:- entry:no nb:-
+U web_admin_settings src/web/admin_settings.js - 91 -> raid:off bud:- entry:no nb:-
 U web_home src/web/views/home.js - 240 -> raid:off bud:- entry:no nb:-
 U web_schedule src/web/views/schedule.js - 187 -> raid:off bud:- entry:no nb:-
 U web_articles src/web/views/articles.js - 173 -> raid:off bud:- entry:no nb:-
