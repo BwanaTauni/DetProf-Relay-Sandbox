@@ -1,9 +1,9 @@
 {
- "wave": "CODE:src/web/views/home.js,src/web/blocks.js,MAP.md",
- "opened": "2026-12-19T18:58:42+00:00",
+ "wave": "CODE:src/web/styles.css,src/web/views/articles.js,MAP.md",
+ "opened": "2026-12-19T19:02:46+00:00",
  "allow": [
-  "src/web/views/home.js",
-  "src/web/blocks.js",
+  "src/web/styles.css",
+  "src/web/views/articles.js",
   "MAP.md"
  ],
  "snapshot": {
@@ -93,7 +93,7 @@
   "fixtures/poison/site_check/02.in": "9c46479a94d9a83829651a387c59c48dd8b163a2d91e8bcf9fd140d1fa226a02",
   "fixtures/poison/site_check/manifest.json": "200458c1c81bbc9f48101e9365d60156e9dacde254f67d7bab7432592e68191c",
   "launch_web.bat": "a33e5866ecb85afd8b847bde3866551fb26a7118a3972ee6b2bf29de5aa35e7d",
-  "MAP.md": "1c3f68856235d82e1cf6c5ecdbe9c30997b2d8090707a3212ddc497850d3413d",
+  "MAP.md": "60e81ff8552890ff5b7fcaca11f7119ed3c4afb38736fbc7cc0f2b5587175065",
   "README.md": "5c52594ffcc8a8bc3228205ba2e5159fec856ab9cfddf7d7b75ff1e0c8c96f1f",
   "src/.gitkeep": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
   "src/nodes/site_check.py": "aca9d8eab9c1dcec54b42c03dcc6fe319d9dfa85c9fbb2c78b7195fc0cf07b7a",
@@ -105,7 +105,7 @@
   "src/web/admin_pages.js": "850f0b65b5b53fa355288f6deef797f03bfa5fcb5fab6bf8a8674db175d01280",
   "src/web/admin_settings.js": "30f4be0bb17a28edaddcf6f394a815dea6ee6443d9c1dedc34cd4511a5a5109a",
   "src/web/app.js": "08378174771fbba0ce56b193cf80a159c1400851a8a3858127b4f35a8a453dfd",
-  "src/web/blocks.js": "a472d12e79dcecc9671eb11091541d7b424f92941d4a5d37b58b0b16646998b1",
+  "src/web/blocks.js": "2c0a704cf3e92aad9038c202761c93632f165a618ab9b5a6d07261f415183f18",
   "src/web/builder.css": "c6cb196db434bcef2cdff371204f69e671d38a7fa5997f21b8fce77aa7a9c182",
   "src/web/builder.js": "c35227058621b579d2fe1180d2be2eb913c2ce8e9d6dfb02b4e9967ded32ca7a",
   "src/web/config.js": "142f145e6401404b60d9a5afdbb5b8a1c8dd8e32e171fabc1cdcd3ad878600c9",
@@ -119,14 +119,14 @@
   "src/web/styles.css": "0d7d9d596038df5aad5cbf11dc2dd4b547a1cf7313236cbaf42fb5283bf1c4aa",
   "src/web/views/articles.js": "5449dd533e5bc6fd6da7b7bd90fd957a8effa7ced697523de928bc02d958f823",
   "src/web/views/club.js": "40e1adc2dacd58b3744108470b36e335a80e118fab1135adda210e34d82e3b8a",
-  "src/web/views/home.js": "1e04cf7ff5341926911be2c8e4e34b45cdb16dfce7b80c3536a3ea93fb02312b",
+  "src/web/views/home.js": "3441253aba611b18aea85599d1f84ba47a454aa30d4235f8a0f53aa54a34afe8",
   "src/web/views/schedule.js": "5da2f0aa582623bb647ff1abb37a87638230ceb84ddd5df4b220d1441145eec7",
   "src/web/views/trainers.js": "478e65f98f480fc82819d19e11e5b48842fbd36c436f9e427f45ca9896383f8e",
   "tests/test_core_regression.py": "33bc3993b46c5835d450797642ad793a60c10df3f061b71b8ce10fae25b41c2f"
  },
  "backed": [
   "MAP.md",
-  "src/web/blocks.js",
-  "src/web/views/home.js"
+  "src/web/styles.css",
+  "src/web/views/articles.js"
  ]
 }

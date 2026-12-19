@@ -3,11 +3,13 @@
 import {
   fetchAllPageBlocks, fetchSchedule, fetchGyms, updateRow, removeRow, publicUrl,
 } from "./db.js";
+import { heroSection } from "./views/home.js";
 
 const DAYS = ["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс"];
 
 export const PRESETS = {
   rich_text: "Текст",
+  hero: "Герой (главная)",
   schedule_table: "Расписание: таблица",
   schedule_compact: "Расписание: список",
   gyms_grid: "Залы",
@@ -99,6 +101,7 @@ function gymsGrid(data) {
 }
 
 function bodyFor(block, data) {
+  if (block.module === "hero") { return heroSection(block, { editable: false }); }
   if (block.module === "schedule_table") { return scheduleTable(data); }
   if (block.module === "schedule_compact") { return scheduleCompact(data); }
   if (block.module === "gyms_grid") { return gymsGrid(data); }
