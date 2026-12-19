@@ -8,40 +8,43 @@
         content="Клуб «Магма»: залы, расписание, тренеры и статьи для учеников.">
   <meta name="theme-color" content="#0369a1">
   <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="builder.css">
 </head>
 <body>
   <a class="skip-link" href="#view">Перейти к содержанию</a>
   <p class="notice" id="site-notice" role="status" aria-live="polite" hidden></p>
 
   <header class="header" id="top">
-    <a class="logo" href="#home" aria-label="Магма, на главную">
-      <img class="logo__img" id="club-logo" alt="Логотип клуба"
-           width="36" height="36" hidden>
-      <span class="logo__name" id="club-name">Магма</span>
-    </a>
-    <button class="burger" id="burger" type="button" aria-label="Открыть меню"
-            aria-expanded="false" aria-controls="main-nav">
-      <span class="burger__bar"></span>
-      <span class="burger__bar"></span>
-      <span class="burger__bar"></span>
-    </button>
-    <nav class="nav" id="main-nav" aria-label="Основное меню">
-      <a class="nav__link" href="#home">Главная</a>
-      <div class="dropdown" id="club-dropdown">
-        <button class="nav__link nav__link--button" id="club-toggle" type="button"
-                aria-expanded="false" aria-controls="club-submenu">Клуб ▾</button>
-        <ul class="dropdown__list" id="club-submenu" hidden>
-          <li><a class="dropdown__link" href="#club/vstup">Информация для вступления</a></li>
-          <li><a class="dropdown__link" href="#club/mission">Миссия и цели</a></li>
-          <li><a class="dropdown__link" href="#club/structure">Структура и устав</a></li>
-        </ul>
-      </div>
-      <a class="nav__link" href="#schedule">Расписание</a>
-      <a class="nav__link" href="#trainers">Тренеры</a>
-      <a class="nav__link" href="#articles">Статьи</a>
-      <ul class="nav__list" id="menu-list"></ul>
-      <button class="btn btn--ghost" id="login-button" type="button">Вход</button>
-    </nav>
+    <div class="header__inner">
+      <a class="logo" href="#home" aria-label="Магма, на главную">
+        <img class="logo__img" id="club-logo" alt="Логотип клуба"
+             width="36" height="36" hidden>
+        <span class="logo__name" id="club-name">Магма</span>
+      </a>
+      <button class="burger" id="burger" type="button" aria-label="Открыть меню"
+              aria-expanded="false" aria-controls="main-nav">
+        <span class="burger__bar"></span>
+        <span class="burger__bar"></span>
+        <span class="burger__bar"></span>
+      </button>
+      <nav class="nav" id="main-nav" aria-label="Основное меню">
+        <a class="nav__link" href="#home">Главная</a>
+        <div class="dropdown" id="club-dropdown">
+          <button class="nav__link nav__link--button" id="club-toggle" type="button"
+                  aria-expanded="false" aria-controls="club-submenu">Клуб ▾</button>
+          <ul class="dropdown__list" id="club-submenu" hidden>
+            <li><a class="dropdown__link" href="#club/vstup">Информация для вступления</a></li>
+            <li><a class="dropdown__link" href="#club/mission">Миссия и цели</a></li>
+            <li><a class="dropdown__link" href="#club/structure">Структура и устав</a></li>
+          </ul>
+        </div>
+        <a class="nav__link" href="#schedule">Расписание</a>
+        <a class="nav__link" href="#trainers">Тренеры</a>
+        <a class="nav__link" href="#articles">Статьи</a>
+        <ul class="nav__list" id="menu-list"></ul>
+        <button class="btn btn--ghost" id="login-button" type="button">Вход</button>
+      </nav>
+    </div>
   </header>
 
   <main class="layout">
@@ -50,11 +53,11 @@
   </main>
 
   <footer class="footer">
-    <p class="footer__line" id="footer-phone">Телефон уточняется</p>
-    <p class="footer__line" id="footer-city">Красноярск</p>
+    <div class="footer__inner">
+      <p class="footer__line" id="footer-phone">Телефон уточняется</p>
+      <p class="footer__line" id="footer-city">Красноярск</p>
+    </div>
   </footer>
-
-  <section class="admin" id="admin-root" hidden aria-label="Админка клуба"></section>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="./config.local.js" onerror=""></script>
