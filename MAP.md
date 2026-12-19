@@ -37,6 +37,6 @@ U web_admin_articles src/web/admin_articles.js - 175 -> raid:off bud:- entry:no 
 U web_admin_data src/web/admin_data.js - 189 -> raid:off bud:- entry:no nb:-
 U web_admin_settings src/web/admin_settings.js - 91 -> raid:off bud:- entry:no nb:-
 U web_admin_pages src/web/admin_pages.js - 243 -> raid:off bud:- entry:no nb:-
-U web_home src/web/views/home.js - 304 -> raid:off bud:- entry:no nb:-
+U web_home src/web/views/home.js - 314 -> raid:off bud:- entry:no nb:-
 U web_schedule src/web/views/schedule.js - 187 -> raid:off bud:- entry:no nb:-
 U web_articles src/web/views/articles.js - 200 -> raid:off bud:- entry:no nb:-

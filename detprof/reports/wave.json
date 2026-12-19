@@ -1,9 +1,8 @@
 {
- "wave": "CODE:src/web/views/articles.js,src/web/styles.css,MAP.md",
- "opened": "2026-12-19T19:16:59+00:00",
+ "wave": "CODE:src/web/views/home.js,MAP.md",
+ "opened": "2026-12-19T19:18:57+00:00",
  "allow": [
-  "src/web/views/articles.js",
-  "src/web/styles.css",
+  "src/web/views/home.js",
   "MAP.md"
  ],
  "snapshot": {
@@ -93,7 +92,7 @@
   "fixtures/poison/site_check/02.in": "9c46479a94d9a83829651a387c59c48dd8b163a2d91e8bcf9fd140d1fa226a02",
   "fixtures/poison/site_check/manifest.json": "200458c1c81bbc9f48101e9365d60156e9dacde254f67d7bab7432592e68191c",
   "launch_web.bat": "a33e5866ecb85afd8b847bde3866551fb26a7118a3972ee6b2bf29de5aa35e7d",
-  "MAP.md": "f10cf1de7660a153b2154c6e5f4e428809ddbd25c3925db17a198f1a45d69c1c",
+  "MAP.md": "a5b532097a60a48d47ec43a62c62563086c98413806e28cd4336c01495b459ed",
   "README.md": "5c52594ffcc8a8bc3228205ba2e5159fec856ab9cfddf7d7b75ff1e0c8c96f1f",
   "src/.gitkeep": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
   "src/nodes/site_check.py": "aca9d8eab9c1dcec54b42c03dcc6fe319d9dfa85c9fbb2c78b7195fc0cf07b7a",
@@ -114,8 +113,8 @@
   "src/web/index.html": "6a41699fa6ae96359d17c7eba7288321c2aa2ed4a805888a365d1ae5d7f9bbff",
   "src/web/login.js": "0e7de1b8382b6750a08942158ec90acdbffb0c7174eb519e27b1ce365082ff7b",
   "src/web/router.js": "6186028cbbedaae224f5831f5a7277e3fc116564b76f4c56fa27a75c6e16518a",
-  "src/web/styles.css": "105195794027708a1838d3a5122b1676917621b7c2c86010d2d49eb28e3128d9",
-  "src/web/views/articles.js": "f36ed23b06739b2fa771b0202ae13cf55fc440f52d30e24d8875aa06494f1043",
+  "src/web/styles.css": "69e1d6e8db2616a84978c66916d3d7acc8a757f1760bcb9d18166a1ae56f7dca",
+  "src/web/views/articles.js": "acc75be7edd5e1068fd1a6f39cf770c592beccda96765d8021c6e6173e9a08bf",
   "src/web/views/club.js": "40e1adc2dacd58b3744108470b36e335a80e118fab1135adda210e34d82e3b8a",
   "src/web/views/home.js": "3441253aba611b18aea85599d1f84ba47a454aa30d4235f8a0f53aa54a34afe8",
   "src/web/views/schedule.js": "5da2f0aa582623bb647ff1abb37a87638230ceb84ddd5df4b220d1441145eec7",
@@ -124,7 +123,6 @@
  },
  "backed": [
   "MAP.md",
-  "src/web/styles.css",
-  "src/web/views/articles.js"
+  "src/web/views/home.js"
  ]
 }
