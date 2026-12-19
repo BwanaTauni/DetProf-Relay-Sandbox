@@ -42,25 +42,31 @@ function splitHero(html) {
 
 function photoNode(src) {
   const img = document.createElement("img");
-  img.className = "hero__photo max-w-sm rounded-box shadow";
+  img.className = "hero__photo rounded-box shadow";
   img.alt = "Каратист клуба «Магма»";
   img.loading = "lazy";
+  img.style.maxHeight = "240px";
   img.src = src
     ? (src.startsWith("http") ? src : publicUrl(src))
     : `data:image/svg+xml;charset=utf-8,${encodeURIComponent(KARATE_ART)}`;
   return img;
 }
 
+// Герой: две колонки на десктопе (текст 1.4fr, фото 1fr), одна на мобильном.
 export function heroSection(page, options) {
   const opts = options || {};
   const box = el("section",
     "hero rounded-box border border-base-300 bg-base-100 shadow-sm");
+  box.classList.add("md:gap-6", "md:grid-cols-[1.4fr_1fr]");
+  box.style.justifyItems = "stretch";
+  box.style.alignItems = "center";
   if (opts.editable !== false) {
     box.dataset.editTable = "pages";
     box.dataset.editId = page && page.slug ? page.slug : "hero";
   }
   const parts = splitHero(page ? page.content_html : "");
   const info = el("div", "hero__info grid gap-3");
+  info.style.minWidth = "0";
   info.append(el("span", "badge badge-primary badge-outline", "Клуб каратэ"));
   const title = (page && page.title) || FALLBACK_TITLE;
   info.append(el("h1", "hero__title text-3xl font-bold", title));
@@ -73,9 +79,7 @@ export function heroSection(page, options) {
   toArticles.href = "#articles";
   actions.append(toSchedule, toArticles);
   info.append(text, actions);
-  const content = el("div", "hero-content flex-col lg:flex-row gap-6");
-  content.append(info, photoNode(parts.src));
-  box.append(content);
+  box.append(info, photoNode(parts.src));
   return box;
 }
 
@@ -162,6 +166,13 @@ function sidebarCard(state) {
   return card;
 }
 
+// Статистика клуба и «Свежие статьи»: один блок ниже верхней части Главной.
+export function extrasSection(numbers, articles) {
+  const wrap = el("div", "content");
+  wrap.append(statsSection(numbers), latestSection(articles));
+  return wrap;
+}
+
 export async function render({ view, sidebar, state }) {
   const [page, numbers, articles] = await Promise.all([
     fetchPage("hero").catch(() => null),
@@ -169,8 +180,7 @@ export async function render({ view, sidebar, state }) {
     fetchArticles().catch(() => []),
   ]);
   view.append(heroSection(page));
-  view.append(statsSection(numbers));
-  view.append(latestSection(articles));
+  view.append(extrasSection(numbers, articles));
   if (sidebar) {
     sidebar.append(sidebarCard(state));
   }

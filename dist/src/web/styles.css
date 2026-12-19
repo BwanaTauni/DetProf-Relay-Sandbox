@@ -22,6 +22,7 @@ body {
   margin: 0; font-size: 16px; line-height: 1.55; color: var(--ink);
   background: var(--bg); -webkit-text-size-adjust: 100%;
   font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+  min-height: 100vh; display: flex; flex-direction: column;
 }
 img { max-width: 100%; height: auto; }
 a { color: var(--accent); text-decoration: none; }
@@ -93,10 +94,13 @@ a:hover { text-decoration: underline; }
 /* Сетка: контент слева, липкая колонка справа */
 .layout {
   display: grid; gap: 16px; max-width: 1200px; margin: 0 auto;
-  padding: 16px 16px 28px;
+  padding: 16px 16px 28px; flex: 1; width: 100%; align-items: start;
 }
 .content { display: grid; gap: 14px; min-width: 0; }
-.sidebar { display: grid; gap: 12px; align-content: start; min-width: 0; }
+.sidebar {
+  display: grid; gap: 12px; align-content: start; align-self: start;
+  position: sticky; top: 76px; min-width: 0;
+}
 .card, .panel {
   padding: 14px; background: var(--card); border: 1px solid var(--line);
   border-radius: var(--radius); box-shadow: var(--shadow);
@@ -145,11 +149,12 @@ a:hover { text-decoration: underline; }
   color: var(--ink);
 }
 .link-card:hover { border-color: var(--accent); color: var(--accent); text-decoration: none; }
-/* Фильтры и пилюли категорий: одна строка с прокруткой */
+/* Фильтры и пилюли категорий: пилюли переносятся на новую строку */
 .filters, .chips, .tabs-scroll {
   display: flex; flex-wrap: nowrap; gap: 6px; padding-bottom: 8px;
   overflow-x: auto; overflow-y: hidden; min-width: 0;
 }
+.tabs-scroll { flex-wrap: wrap; overflow: visible; }
 .chip {
   flex: 0 0 auto; padding: 6px 14px; font: inherit; cursor: pointer;
   color: var(--ink); background: var(--card);
@@ -173,8 +178,8 @@ a:hover { text-decoration: underline; }
   display: block; width: 100%; aspect-ratio: 16 / 10; object-fit: cover;
   border-radius: 8px; background: var(--bg);
 }
-/* Статьи: две колонки */
-.articles-layout { display: grid; gap: 14px; min-width: 0; }
+/* Статьи: заголовок раздела и текст выбранной статьи */
+.article-head { display: grid; gap: 6px; min-width: 0; }
 .reader { padding: 16px; background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); }
 .reader__title { margin: 0 0 8px; font-size: 1.2rem; }
 .reader__body p { margin: 0 0 8px; }
@@ -230,12 +235,10 @@ a:hover { text-decoration: underline; }
     background: transparent; border: 0; min-width: 0;
   }
   .nav__list { display: flex; flex-wrap: wrap; gap: 8px; }
-  .articles-layout { grid-template-columns: 1.4fr 1fr; }
 }
 /* Расширения: ноутбук */
 @media (min-width: 1000px) {
   .layout { grid-template-columns: minmax(0, 1fr) 300px; padding: 24px 24px 36px; }
-  .sidebar { position: sticky; top: 72px; }
   .gyms { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 /* Меньше движения — без анимации */
