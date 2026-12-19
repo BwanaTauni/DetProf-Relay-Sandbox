@@ -1,6 +1,6 @@
 {
   "cmd": "run",
-  "ts": "2026-12-19T15:28:11+00:00",
+  "ts": "2026-12-19T15:29:11+00:00",
   "seal_id": "DFFBB4E0 - Abune - Nestor",
   "gates": {
     "G1": "ok",
@@ -13,5 +13,5 @@
   "status": "OK",
   "next": "см. статусы рубежей в gates",
   "warnings": [],
-  "wall_ms": 2058
+  "wall_ms": 1944
 }
