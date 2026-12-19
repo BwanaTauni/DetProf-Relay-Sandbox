@@ -3,6 +3,7 @@
 import { fetchSettings, fetchMenu, isConfigured } from "./db.js";
 import { CLUB_FALLBACK } from "./config.js";
 import { startAdmin } from "./admin.js";
+import { openLogin } from "./login.js";
 import { start as startRouter } from "./router.js";
 
 const state = { clubName: CLUB_FALLBACK, settings: {}, menu: [] };
@@ -53,6 +54,7 @@ function renderMenu(items) {
     return;
   }
   list.textContent = "";
+  list.dataset.dragGroup = "menu_items";
   externalItems(items).forEach((item) => {
     const li = document.createElement("li");
     const link = document.createElement("a");
@@ -60,6 +62,9 @@ function renderMenu(items) {
     link.href = item.href;
     link.rel = "noopener";
     link.textContent = item.title || "Ссылка";
+    li.dataset.editTable = "menu_items";
+    li.dataset.editId = String(item.id);
+    li.dataset.dragId = String(item.id);
     li.append(link);
     list.append(li);
   });
@@ -109,6 +114,13 @@ function setupDropdown() {
   });
 }
 
+function setupLogin() {
+  const login = byId("login-button");
+  if (login) {
+    login.addEventListener("click", openLogin);
+  }
+}
+
 async function loadData() {
   const [settings, menu] = await Promise.all([fetchSettings(), fetchMenu()]);
   state.settings = settings;
@@ -120,6 +132,7 @@ async function loadData() {
 async function bootstrap() {
   setupBurger();
   setupDropdown();
+  setupLogin();
   startAdmin();
   window.addEventListener("hashchange", closeMenus);
   document.addEventListener("keydown", (event) => {
