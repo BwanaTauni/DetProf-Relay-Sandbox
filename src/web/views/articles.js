@@ -1,6 +1,10 @@
-// «Статьи»: две колонки — вкладки категорий и чтение слева, поиск и список справа.
+// «Статьи»: слева заголовок раздела и текст статьи, справа поиск, разделы и список.
 
-import { fetchArticles } from "../db.js";
+import { fetchArticles, fetchPage } from "../db.js";
+
+const HEADER_SLUG = "articles-header";
+const DEFAULT_TITLE = "Статьи";
+const DEFAULT_LEAD = "Советы тренеров и материалы клуба.";
 
 const ui = { rows: [], category: "", query: "", active: "" };
 
@@ -19,6 +23,26 @@ function plain(html) {
   const box = document.createElement("div");
   box.innerHTML = html || "";
   return (box.textContent || "").toLowerCase();
+}
+
+function textOf(html) {
+  const box = document.createElement("div");
+  box.innerHTML = html || "";
+  return (box.textContent || "").replace(/\s+/g, " ").trim();
+}
+
+function headerText(page) {
+  const title = ((page && page.title) || "").trim() || DEFAULT_TITLE;
+  const lead = page ? textOf(page.content_html) : "";
+  return { title: title, lead: lead || DEFAULT_LEAD };
+}
+
+function headerBlock(page) {
+  const parts = headerText(page);
+  const box = el("section", "article-head");
+  box.append(el("h1", "page-title", parts.title));
+  box.append(el("p", "page-lead", parts.lead));
+  return box;
 }
 
 function categories() {
@@ -141,17 +165,20 @@ function searchNode(listHost) {
 }
 
 export async function render({ view, sidebar, state }) {
+  let page = null;
   try {
-    ui.rows = await fetchArticles();
+    const [rows, header] = await Promise.all([
+      fetchArticles(),
+      fetchPage(HEADER_SLUG).catch(() => null),
+    ]);
+    ui.rows = rows;
+    page = header;
     state.articles = ui.rows;
   } catch (error) {
     view.append(el("p", "muted", "Не удалось загрузить статьи."));
     console.warn("Магма: статьи", error);
     return;
   }
-  const layout = el("div", "articles-layout");
-  const left = el("div", "content");
-  const right = el("div", "content");
   const tabsHost = el("div", "tabs tabs-boxed tabs-scroll");
   tabsHost.setAttribute("role", "tablist");
   tabsHost.setAttribute("aria-label", "Разделы статей");
@@ -159,21 +186,15 @@ export async function render({ view, sidebar, state }) {
   readerHost.id = "articles-reader";
   const listHost = el("div", "article-list");
   listHost.dataset.dragGroup = "articles";
-  listHost.style.maxHeight = "68vh";
+  listHost.style.maxHeight = "56vh";
   listHost.style.overflowY = "auto";
-  left.append(tabsHost, readerHost);
-  right.append(searchNode(listHost), listHost);
-  layout.append(left, right);
-  view.append(el("h1", "page-title", "Статьи"));
-  view.append(el("p", "page-lead", "Советы тренеров и материалы клуба."));
-  view.append(layout);
+  view.append(headerBlock(page), readerHost);
+  if (sidebar) {
+    sidebar.append(searchNode(listHost), tabsHost, listHost);
+  } else {
+    view.append(searchNode(listHost), tabsHost, listHost);
+  }
   drawTabs(tabsHost, readerHost, listHost);
   drawReader(readerHost, listHost);
   drawList(listHost);
-  if (sidebar) {
-    const card = el("section", "panel");
-    card.append(el("h2", "panel__title", "Всего статей"));
-    card.append(el("p", "muted", String(ui.rows.length)));
-    sidebar.append(card);
-  }
 }

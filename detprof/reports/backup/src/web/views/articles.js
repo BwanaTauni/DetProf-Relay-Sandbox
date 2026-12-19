@@ -159,6 +159,8 @@ export async function render({ view, sidebar, state }) {
   readerHost.id = "articles-reader";
   const listHost = el("div", "article-list");
   listHost.dataset.dragGroup = "articles";
+  listHost.style.maxHeight = "68vh";
+  listHost.style.overflowY = "auto";
   left.append(tabsHost, readerHost);
   right.append(searchNode(listHost), listHost);
   layout.append(left, right);
