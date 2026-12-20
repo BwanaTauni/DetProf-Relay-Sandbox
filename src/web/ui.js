@@ -39,10 +39,6 @@ export function swap(container, node) {
   container.replaceChildren(node);
 }
 
-export function chip(text, kind) {
-  return el("span", { class: "chip" + (kind ? " chip--" + kind : ""), text });
-}
-
 export function demoChip() {
   return el("span", { class: "chip text-xs", text: "демо-данные" });
 }

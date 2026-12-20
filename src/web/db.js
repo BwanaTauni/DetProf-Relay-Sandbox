@@ -30,10 +30,6 @@ export function initClient() {
   return client;
 }
 
-export function dbUp() {
-  return Boolean(initClient());
-}
-
 export function invalidate(prefix) {
   for (const key of [...cache.keys()]) {
     if (!prefix || key.startsWith(prefix)) cache.delete(key);
