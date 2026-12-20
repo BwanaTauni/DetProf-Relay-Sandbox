@@ -28,10 +28,10 @@ U web_styles src/web/styles.css - 252 -> raid:off bud:- entry:no nb:-
 U web_builder_css src/web/builder.css - 2 -> raid:off bud:- entry:no nb:-
 U web_login src/web/login.js - 249 -> raid:off bud:- entry:no nb:-
 U web_admin src/web/admin.js - 81 -> raid:off bud:- entry:no nb:-
-U web_app src/web/app.js - 156 -> raid:off bud:- entry:no nb:-
+U web_app src/web/app.js - 161 -> raid:off bud:- entry:no nb:-
 U web_db src/web/db.js - 264 -> raid:off bud:- entry:no nb:-
 U web_blocks src/web/blocks.js - 298 -> raid:off bud:- entry:no nb:-
-U web_router src/web/router.js - 136 -> raid:off bud:- entry:no nb:-
+U web_router src/web/router.js - 124 -> raid:off bud:- entry:no nb:-
 U web_builder src/web/builder.js - 323 -> raid:off bud:- entry:no nb:-
 U web_admin_articles src/web/admin_articles.js - 175 -> raid:off bud:- entry:no nb:-
 U web_admin_data src/web/admin_data.js - 189 -> raid:off bud:- entry:no nb:-
