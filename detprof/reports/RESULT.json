@@ -1,11 +1,11 @@
 {
-  "cmd": "build",
-  "ts": "2026-12-19T19:20:15+00:00",
+  "cmd": "relay",
+  "ts": "2026-12-20T14:36:31+00:00",
   "seal_id": "DFFBB4E0 - Abune - Nestor",
   "gates": {},
   "color": "GREEN",
   "status": "OK",
-  "next": "см. dist/ и BUILDINFO.txt",
+  "next": "можно коммитить",
   "warnings": [],
-  "wall_ms": 1687
+  "wall_ms": 8
 }
