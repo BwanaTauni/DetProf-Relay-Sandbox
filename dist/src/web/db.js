@@ -1,13 +1,13 @@
-// Доступ к данным клуба через Supabase с кэшем stale-while-revalidate:
-// свежий ответ отдаётся сразу, устаревший — сразу и тихо обновляется.
-// Поля show_title, title_color, settings, slot и другие новые колонки
-// page_blocks добираются по умолчанию: база без них сайт не роняет.
+// Слой данных клуба «Магма» через Supabase: кэш в памяти (stale-while-revalidate),
+// чтение статей, залов, расписания (с join названий залов), страниц и блоков,
+// загрузка медиа в бакет. Схема schedule (time_range, group_name, trainer_name,
+// gym_name) добирается по умолчанию: база без новых колонок сайт не роняет.
 
 import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, MEDIA_BUCKET } from "./config.js";
 
+const TTL_MS = 30000;
 let client = null;
 const cache = new Map();
-const TTL_MS = 30000;
 
 export function isConfigured() {
   const urlReady = SUPABASE_URL.startsWith("https://")
@@ -65,8 +65,47 @@ function selectAll(table, order) {
 
 export const fetchMenu = () => selectAll("menu_items", "sort_order");
 export const fetchGyms = () => selectAll("gyms", "sort_order");
-export const fetchSchedule = () => selectAll("schedule", "day_of_week");
 export const fetchArticles = () => selectAll("articles", "title");
+
+function isMissingTable(error) {
+  const text = `${error.code || ""} ${error.message || ""}`.toLowerCase();
+  return text.includes("42p01") || text.includes("pgrst205")
+    || text.includes("does not exist") || text.includes("schema cache");
+}
+
+// Приводим строку расписания к единому виду: к both schema-колонкам
+// (time_range, group_name, trainer_name, gym_name) и alias-полям для визуала.
+function normalizeSchedule(row) {
+  const item = row || {};
+  const timeRange = item.time_range || item.time || "";
+  const group = item.group_name || item.class_name || "";
+  const trainer = item.trainer_name || item.trainer || "";
+  const gymName = item.gym_name
+    || (item.gyms && item.gyms.name) || item.gym || "";
+  return {
+    ...item,
+    time_range: timeRange, group_name: group,
+    trainer_name: trainer, gym_name: gymName,
+    time: timeRange, class_name: group, trainer: trainer, gym: gymName,
+  };
+}
+
+export function fetchSchedule() {
+  return remember("schedule:day_of_week", async () => {
+    // join названий залов: gym_id -> gyms.name; alias-поля для отрисовки.
+    const { data, error } = await getClient().from("schedule")
+      .select("*, gyms(name)")
+      .order("day_of_week");
+    if (error) {
+      if (isMissingTable(error)) {
+        console.warn("Магма: таблица schedule ещё не создана");
+        return [];
+      }
+      throw new Error(`Расписание: ${error.message}`);
+    }
+    return (data || []).map(normalizeSchedule);
+  });
+}
 
 export function fetchSettings() {
   return remember("settings:1", async () => {
@@ -232,12 +271,6 @@ export async function upsertPage(values) {
 export function deletePage(slug) {
   const query = getClient().from("pages").delete().eq("slug", slug);
   return runWrite(query, "Удаление страницы");
-}
-
-function isMissingTable(error) {
-  const text = `${error.code || ""} ${error.message || ""}`.toLowerCase();
-  return text.includes("42p01") || text.includes("pgrst205")
-    || text.includes("does not exist") || text.includes("schema cache");
 }
 
 export function fetchPageBlocks(route, all) {

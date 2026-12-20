@@ -4,17 +4,18 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="light">
-  <title>Магма — клуб каратэ в Красноярске</title>
-  <meta name="description"
-        content="Клуб «Магма»: залы, расписание, тренеры и статьи для учеников.">
   <meta name="theme-color" content="#0284c7">
+  <title>Магма — спортивный клуб</title>
+  <meta name="description"
+        content="Клуб «Магма»: современные залы, расписание, тренеры и статьи для каждого.">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/daisyui@4.12.24/dist/full.min.css">
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/quill@2.0.3/dist/quill.snow.css">
   <script src="https://cdn.jsdelivr.net/npm/quill@2.0.3/dist/quill.js"></script>
   <link rel="stylesheet" href="styles.css">
+  <style>html{scroll-behavior:smooth}</style>
 </head>
-<body>
+<body class="bg-slate-50 text-slate-900">
   <a class="skip-link" href="#view">Перейти к содержанию</a>
   <noscript><p class="notice">Для работы сайта нужен JavaScript.</p></noscript>
   <p class="notice" id="site-notice" role="status" aria-live="polite" hidden></p>
@@ -52,7 +53,7 @@
     </div>
   </header>
 
-  <main class="layout">
+  <main class="layout" id="main">
     <div class="content" id="view" aria-live="polite"></div>
     <aside class="sidebar" id="sidebar" aria-label="Дополнительно"></aside>
   </main>
@@ -60,11 +61,12 @@
   <footer class="footer">
     <div class="footer__inner">
       <p class="footer__line" id="footer-phone">Телефон уточняется</p>
-      <p class="footer__line" id="footer-city">Красноярск</p>
+      <p class="footer__line" id="footer-city">Москва</p>
     </div>
   </footer>
+
   <dialog class="modal" id="admin-modal">
-    <div class="modal-box max-w-4xl">
+    <div class="modal-box max-w-4xl bg-white shadow-2xl border border-slate-200">
       <div class="admin__head">
         <h2 class="admin__title">Управление сайтом</h2>
         <form method="dialog">

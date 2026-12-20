@@ -1,14 +1,14 @@
-// Запуск SPA: автосев контента, настройки клуба, меню, мобильная навигация,
-// вход и панель управления; роутер меняет виды без мигания.
+// Главный контроллер клуба «Магма»: загрузка настроек и меню, навигация,
+// выпадающее меню «Клуб», мобильное бургер-меню, вход и старт админки.
+// Роутер меняет виды без мигания; админка открывается по хэшу #admin.
 
 import { fetchSettings, fetchMenu, isConfigured } from "./db.js";
 import { CLUB_FALLBACK } from "./config.js";
 import { seedIfEmpty } from "./seed.js";
 import { startAdmin } from "./admin.js";
-import { openLogin } from "./login.js";
+import { openLogin } from "./auth.js";
 import { start as startRouter } from "./router.js";
-import "./modules/core_widgets.js";
-import "./modules/content_widgets.js";
+import "./widgets.js";
 
 const state = { clubName: CLUB_FALLBACK, settings: {}, menu: [] };
 
@@ -45,33 +45,26 @@ function applySettings(settings) {
   }
 }
 
-function externalItems(items) {
-  return items
-    .filter((item) => item.is_visible !== false)
-    .filter((item) => /^https?:\/\//i.test(item.href || ""))
-    .sort((left, right) => (left.sort_order || 0) - (right.sort_order || 0));
-}
-
 function renderMenu(items) {
   const list = byId("menu-list");
   if (!list) {
     return;
   }
   list.textContent = "";
-  list.dataset.dragGroup = "menu_items";
-  externalItems(items).forEach((item) => {
+  const external = (items || [])
+    .filter((item) => item.is_visible !== false)
+    .filter((item) => /^https?:\/\//i.test(item.href || ""))
+    .sort((a, b) => (a.sort_order || 0) - (b.sort_order || 0));
+  for (const item of external) {
     const li = document.createElement("li");
     const link = document.createElement("a");
     link.className = "nav__link";
     link.href = item.href;
     link.rel = "noopener";
     link.textContent = item.title || "Ссылка";
-    li.dataset.editTable = "menu_items";
-    li.dataset.editId = String(item.id);
-    li.dataset.dragId = String(item.id);
     li.append(link);
     list.append(li);
-  });
+  }
 }
 
 function closeMenus() {

@@ -1,7 +1,8 @@
 // Модуль seed.js — автосев контента клуба «Магма»: богатые плейсхолдеры
-// (тренеры, достижения, расписание, блоки главной) и генератор SQL-миграции.
-// Пустая база или сбой сети не роняют сайт: плейсхолдеры подставляются
-// автоматически, а миграция собирается из тех же данных без дублей.
+// (тренеры, достижения/новости, расписание по схеме schedule, блоки главной)
+// и генератор SQL-миграции. Пустая база или сбой сети не роняют сайт:
+// плейсхолдеры подставляются автоматически, а миграция собирается из тех
+// же данных без дублей.
 
 import { getClient, isConfigured } from "./db.js";
 
@@ -56,14 +57,37 @@ export const PLACEHOLDER_ACHIEVEMENTS = [
   },
 ];
 
+// Расписание по реальной схеме: time_range, group_name, trainer_name, gym_id.
+// Поле gym — название зала для отрисовки (fallback, без join).
 export const PLACEHOLDER_SCHEDULE = [
-  { id: "sch-mon", day_of_week: 1, time: "07:30", class_name: "Утренний ОФП", trainer: "Марина Волкова", gym: "Зал №1" },
-  { id: "sch-mon2", day_of_week: 1, time: "18:30", class_name: "Каратэ, средняя группа", trainer: "Алексей Морозов", gym: "Зал №2" },
-  { id: "sch-wed", day_of_week: 3, time: "07:30", class_name: "Растяжка", trainer: "Марина Волкова", gym: "Зал №1" },
-  { id: "sch-wed2", day_of_week: 3, time: "19:00", class_name: "Функциональный тренинг", trainer: "Игорь Савельев", gym: "Зал №3" },
-  { id: "sch-fri", day_of_week: 5, time: "18:30", class_name: "Единоборства", trainer: "Дарья Ким", gym: "Зал №2" },
-  { id: "sch-sat", day_of_week: 6, time: "11:00", class_name: "Силовая подготовка", trainer: "Сергей Панов", gym: "Зал №1" },
+  { id: "sch-mon", gym_id: "gym-1", day_of_week: 1, time_range: "07:30",
+    group_name: "Утренний ОФП", trainer_name: "Марина Волкова", gym: "Зал №1" },
+  { id: "sch-mon2", gym_id: "gym-1", day_of_week: 1, time_range: "18:30",
+    group_name: "Каратэ, средняя группа", trainer_name: "Алексей Морозов", gym: "Зал №2" },
+  { id: "sch-wed", gym_id: "gym-1", day_of_week: 3, time_range: "07:30",
+    group_name: "Растяжка", trainer_name: "Марина Волкова", gym: "Зал №1" },
+  { id: "sch-wed2", gym_id: "gym-2", day_of_week: 3, time_range: "19:00",
+    group_name: "Функциональный тренинг", trainer_name: "Игорь Савельев", gym: "Зал №3" },
+  { id: "sch-fri", gym_id: "gym-2", day_of_week: 5, time_range: "18:30",
+    group_name: "Единоборства", trainer_name: "Дарья Ким", gym: "Зал №2" },
+  { id: "sch-sat", gym_id: "gym-1", day_of_week: 6, time_range: "11:00",
+    group_name: "Силовая подготовка", trainer_name: "Сергей Панов", gym: "Зал №1" },
 ];
+
+// Приводим строку расписания к alias-полям, которые читает визуал
+// (time, class_name, trainer, gym) — как в нормализаторе db.js.
+function toDisplaySchedule(row) {
+  const item = row || {};
+  const timeRange = item.time_range || item.time || "";
+  const group = item.group_name || item.class_name || "";
+  const trainer = item.trainer_name || item.trainer || "";
+  const gym = item.gym || item.gym_name || "";
+  return {
+    ...item,
+    time: timeRange, class_name: group,
+    trainer: trainer, gym: gym,
+  };
+}
 
 export const SEED_PAGES = [
   { id: "page-home", slug: "home", title: "Главная", sort_order: 0, is_visible: true },
@@ -121,8 +145,8 @@ export const SEED_BLOCKS = [
     sort_order: 4, is_visible: true, settings: {},
     content_html:
       "<p>Ждём вас ежедневно с 7:00 до 23:00.</p>" +
-      "<p><strong>Адрес:</strong> ул. Спортивная, 12, Красноярск<br>" +
-      "<strong>Телефон:</strong> +7 (391) 000-00-00<br>" +
+      "<p><strong>Адрес:</strong> ул. Спортивная, 12, Москва<br>" +
+      "<strong>Телефон:</strong> +7 (495) 000-00-00<br>" +
       "<strong>Почта:</strong> info@magma-club.ru</p>" +
       "<p>Записаться на пробное занятие можно по телефону или через форму на сайте.</p>",
   },
@@ -188,7 +212,9 @@ const PLACEHOLDERS = {
 
 export function withFallback(kind, rows) {
   const list = Array.isArray(rows) ? rows : [];
-  return list.length ? list : (PLACEHOLDERS[kind] || []);
+  if (list.length) { return list; }
+  const picked = PLACEHOLDERS[kind] || [];
+  return kind === "schedule" ? picked.map(toDisplaySchedule) : picked;
 }
 
 let memory = null;

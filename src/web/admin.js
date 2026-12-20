@@ -2,9 +2,9 @@
 // Вкладки: Статьи (Quill), Залы и расписание, Настройки клуба, Блоки.
 
 import { isConfigured, currentSession, isAdmin, signOut, onAuthChange } from "./db.js";
-import { openLogin } from "./login.js";
+import { openLogin } from "./auth.js";
 import { renderBlocksTab } from "./admin_blocks.js";
-import { renderArticlesTab, renderGymsScheduleTab, renderSettingsTab } from "./admin_content.js";
+import { renderArticlesTab, renderGymsScheduleTab, renderSettingsTab } from "./admin_editors.js";
 import { ADMIN_HASH } from "./config.js";
 
 const TABS = [
@@ -127,7 +127,8 @@ export function startAdmin() {
   wireTabs();
   const opener = byId("admin-open");
   if (opener) {
-    opener.addEventListener("click", () => {
+    opener.addEventListener("click", async () => {
+      await refresh();
       if (state.allowed) {
         openAdmin();
       } else {
