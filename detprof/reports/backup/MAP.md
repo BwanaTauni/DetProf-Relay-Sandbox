@@ -1,4 +1,4 @@
-# MAP v3 | project=DetProf-stand | entry=src/nodes/site_check.py | loc=51/80
+# MAP v3 | project=DetProf-stand | entry=src/nodes/site_check.py | loc=54/80
 # legend: U=node E=edge A=asset | col2: *=под пломбой -=живой | col5: -> = без договорных стыков (техзона) | bud:- = бюджета нет
 U config detprof/config.py - 101 -> raid:off bud:- entry:no nb:seals,cli
 U relay detprof/relay.py - 185 -> raid:off bud:- entry:no nb:config,seals
@@ -27,7 +27,7 @@ U web_index src/web/index.html - 104 -> raid:off bud:- entry:no nb:-
 U web_styles src/web/styles.css - 390 -> raid:off bud:- entry:no nb:-
 U web_builder_css src/web/builder.css - 2 -> raid:off bud:- entry:no nb:-
 U web_login src/web/login.js - 249 -> raid:off bud:- entry:no nb:-
-U web_admin src/web/admin.js - 157 -> raid:off bud:- entry:no nb:-
+U web_admin src/web/admin.js - 158 -> raid:off bud:- entry:no nb:-
 U web_auth src/web/auth.js - 219 -> raid:off bud:- entry:no nb:-
 U web_app src/web/app.js - 154 -> raid:off bud:- entry:no nb:-
 U web_db src/web/db.js - 297 -> raid:off bud:- entry:no nb:-

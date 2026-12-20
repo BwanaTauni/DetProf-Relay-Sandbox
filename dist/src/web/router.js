@@ -1,12 +1,12 @@
-// Плавный hash-роутер SPA: строит новый вид в DocumentFragment и меняет
-// содержимое одним шагом — старый вид держится на экране, пока новый не готов.
-// Блоки страниц рисуют модули-виджеты из реестра core_widgets.
+// Плавный hash-роутер SPA «Магма»: строит новый вид в DocumentFragment и
+// меняет содержимое одним шагом — старый вид держится на экране, пока новый
+// не готов (без мерцания). Блоки страниц рисуют модули-виджеты из widgets.js.
 
 import {
   fetchPageBlocks, fetchGyms, fetchSchedule, fetchArticles, publicUrl,
 } from "./db.js";
-import { renderBlocks } from "./modules/core_widgets.js";
-import { SEED_BLOCKS, withFallback } from "./seed.js";
+import { renderBlocks } from "./widgets.js";
+import { SEED_BLOCKS } from "./seed.js";
 
 const TITLES = {
   home: "Главная",
@@ -53,8 +53,8 @@ function swap(container, fragment) {
   container.replaceChildren(fragment);
 }
 
-function failureView(title, problem) {
-  console.warn(`Магма: раздел «${title}» не отрисовался`, problem);
+function failureView(title) {
+  console.warn("Магма: раздел «" + title + "» не отрисовался");
   const frag = document.createDocumentFragment();
   const box = document.createElement("section");
   box.className = "card";
@@ -82,7 +82,7 @@ async function loadContext(state) {
       gyms: gyms,
       schedule: schedule,
       articles: articles,
-      trainers: withFallback("trainers", []),
+      trainers: [],
     },
   };
 }
@@ -109,7 +109,7 @@ export async function render(hash, state) {
     notice("");
     fade(view);
   } catch (error) {
-    swap(view, failureView(TITLES[route.name], error));
+    swap(view, failureView(TITLES[route.name]));
     if (sidebar) { swap(sidebar, document.createDocumentFragment()); }
     notice(`Раздел «${TITLES[route.name]}» не загрузился: ${error.message}`);
   }
