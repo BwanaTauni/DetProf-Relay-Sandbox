@@ -1,6 +1,7 @@
-// Доступ к данным клуба через Supabase.
-// Чтение открыто всем, запись разрешают только политики безопасности базы.
-// Кэш: свежий ответ отдаётся сразу, устаревший — сразу и тихо обновляется.
+// Доступ к данным клуба через Supabase с кэшем stale-while-revalidate:
+// свежий ответ отдаётся сразу, устаревший — сразу и тихо обновляется.
+// Поля show_title, title_color, settings, slot и другие новые колонки
+// page_blocks добираются по умолчанию: база без них сайт не роняет.
 
 import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, MEDIA_BUCKET } from "./config.js";
 
@@ -128,6 +129,7 @@ export async function uploadMedia(file, prefix) {
   if (error) { throw new Error(`Загрузка файла: ${error.message}`); }
   return path;
 }
+
 async function runWrite(query, action) {
   const { error } = await query;
   if (error) { throw new Error(`${action}: ${error.message}`); }
@@ -156,13 +158,57 @@ export function updateSettings(patch) {
   return updateRow("site_settings", 1, patch);
 }
 
+function parseSettings(value) {
+  if (!value) { return {}; }
+  if (typeof value === "object") { return value; }
+  try {
+    return JSON.parse(value);
+  } catch (_problem) {
+    return {};
+  }
+}
+
+function normalizePage(row) {
+  const page = row || {};
+  return {
+    ...page,
+    id: page.id || page.slug || "",
+    slug: page.slug || "",
+    title: page.title || "",
+    section: page.section || "",
+    sort_order: Number.isFinite(page.sort_order) ? page.sort_order : 0,
+    is_visible: page.is_visible !== false,
+  };
+}
+
+function normalizeBlock(row) {
+  const block = row || {};
+  return {
+    ...block,
+    id: block.id || "",
+    route: block.route || "",
+    page_id: block.page_id || "",
+    slot: block.slot || "main",
+    module: block.module || "rich_text",
+    title: block.title || "",
+    show_title: block.show_title !== false,
+    title_color: block.title_color || "#0284c7",
+    bg_tone: block.bg_tone || "white",
+    content_html: block.content_html || "",
+    settings: parseSettings(block.settings),
+    sort_order: Number.isFinite(block.sort_order) ? block.sort_order : 0,
+    is_visible: block.is_visible !== false,
+  };
+}
+
 export function fetchPages(section) {
   return remember(`pages:${section || "all"}`, async () => {
-    const base = getClient().from("pages").select("*").order("sort_order");
-    const query = section ? base.eq("section", section) : base;
-    const { data, error } = await query;
+    const { data, error } = await getClient().from("pages")
+      .select("*").order("sort_order");
     if (error) { throw new Error(`Страницы: ${error.message}`); }
-    return data || [];
+    const pages = (data || []).map(normalizePage);
+    if (!section) { return pages; }
+    return pages.filter((page) => !page.section || page.section === section);
   });
 }
 
@@ -171,7 +217,7 @@ export function fetchPage(slug) {
     const { data, error } = await getClient().from("pages")
       .select("*").eq("slug", slug).maybeSingle();
     if (error) { throw new Error(`Страница ${slug}: ${error.message}`); }
-    return data || null;
+    return data ? normalizePage(data) : null;
   });
 }
 
@@ -196,9 +242,8 @@ function isMissingTable(error) {
 
 export function fetchPageBlocks(route, all) {
   return remember(`blocks:${route || ""}:${all ? "all" : "public"}`, async () => {
-    let query = getClient().from("page_blocks").select("*").order("sort_order");
-    if (!all && route) { query = query.eq("route", route); }
-    const { data, error } = await query;
+    const { data, error } = await getClient().from("page_blocks")
+      .select("*").order("sort_order");
     if (error) {
       if (isMissingTable(error)) {
         console.warn("Магма: таблица page_blocks ещё не создана");
@@ -206,11 +251,14 @@ export function fetchPageBlocks(route, all) {
       }
       throw new Error(`Блоки страницы: ${error.message}`);
     }
-    return data || [];
+    const blocks = (data || []).map(normalizeBlock);
+    if (all || !route) { return blocks; }
+    const short = route.replace(/^page-/, "");
+    return blocks.filter((block) => block.route === route
+      || block.page_id === route || block.page_id === `page-${short}`);
   });
 }
 
 export function fetchAllPageBlocks() {
   return fetchPageBlocks("", true);
 }
-
