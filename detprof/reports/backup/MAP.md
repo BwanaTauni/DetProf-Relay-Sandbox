@@ -48,6 +48,7 @@ U core_tests tests/test_core_regression.py - 51 -> raid:off bud:- entry:no nb:si
 U web_seed src/web/seed.js - 339 -> raid:off bud:- entry:no nb:-
 U web_mod_core src/web/modules/core_widgets.js - 206 -> raid:off bud:- entry:no nb:-
 U web_mod_content src/web/modules/content_widgets.js - 189 -> raid:off bud:- entry:no nb:-
-U web_admin_blocks src/web/admin_blocks.js - 263 -> [renderBlocksTab → pagePicker, addForm, blockCard → cardSettings → settingNode; patch, move, removeBlock] | nb:-
+U web_admin_editors src/web/admin_editors.js - 272 -> raid:off bud:- entry:no nb:-
+U web_admin_blocks src/web/admin_blocks.js - 210 -> [renderBlocksTab → pagePicker, addForm, blockCard → cardSettings → settingNode; patch, move, removeBlock] | nb:-
 U web_admin_content src/web/admin_content.js - 274 -> [renderArticlesTab, renderGymsScheduleTab, renderSettingsTab → buildEditor; loadQuill; photoField] | nb:-
 U web_migration_v2 src/web/supabase_migration_v2.sql - 160 -> [create if not exists pages, page_blocks; alter page_blocks (show_title, title_color, settings, slot); демо-данные on conflict do nothing] | nb:-
