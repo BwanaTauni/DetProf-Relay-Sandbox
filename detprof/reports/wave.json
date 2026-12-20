@@ -1,8 +1,8 @@
 {
- "wave": "CODE:demo/MAP.md,MAP.md",
- "opened": "2026-12-20T14:50:13+00:00",
+ "wave": "CODE:tests/test_core_regression.py,MAP.md",
+ "opened": "2026-12-20T15:14:51+00:00",
  "allow": [
-  "demo/MAP.md",
+  "tests/test_core_regression.py",
   "MAP.md"
  ],
  "snapshot": {
@@ -15,7 +15,7 @@
   "MAP.md": "aa98d634701d5115b4902d42305455f05886beb605a2606728626e743ec14a07",
   "README.md": "5c52594ffcc8a8bc3228205ba2e5159fec856ab9cfddf7d7b75ff1e0c8c96f1f",
   "contracts/REGISTRY.json": "b3db3e60a72e3f5c6bbf5f7f7b3d5ff2a88f7753842a4bb37353046a5cf483c0",
-  "demo/MAP.md": "fe291c088be149774ba9a98a2b976ba60de97011ef02628da143989bf8a9ee8b",
+  "demo/MAP.md": "5679fb0a690888f5009c02c17261f0c22ed540309bbf76ef566af48161ef7d18",
   "demo/contracts/REGISTRY.json": "d6d1f6315cb88b2087752ca5a247d53b24184498cca506a715afab89d3aba4d4",
   "demo/fixtures/_stand/01.json": "32294f7623762713b7f2688ea03f56b87af32cd615f4a10e0be5e3b692fec2b9",
   "demo/fixtures/golden/_e2e/e2e.in": "e49c81e2d2f84e259d40e2fb8192f3bcd198b355184845d76d8f58807d0d78ee",
@@ -125,6 +125,6 @@
  },
  "backed": [
   "MAP.md",
-  "demo/MAP.md"
+  "tests/test_core_regression.py"
  ]
 }
