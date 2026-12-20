@@ -1,9 +1,9 @@
 {
- "wave": "CODE:src/web/app.js,src/web/auth.js,MAP.md",
- "opened": "2026-12-20T17:00:24+00:00",
+ "wave": "CODE:src/web/admin_blocks.js,src/web/admin_editors.js,MAP.md",
+ "opened": "2026-12-20T17:03:48+00:00",
  "allow": [
-  "src/web/app.js",
-  "src/web/auth.js",
+  "src/web/admin_blocks.js",
+  "src/web/admin_editors.js",
   "MAP.md"
  ],
  "snapshot": {
@@ -134,7 +134,6 @@
  },
  "backed": [
   "MAP.md",
-  "src/web/app.js",
-  "src/web/auth.js"
+  "src/web/admin_blocks.js"
  ]
 }
