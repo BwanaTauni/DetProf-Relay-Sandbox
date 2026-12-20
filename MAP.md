@@ -1,4 +1,4 @@
-# MAP v3 | project=DetProf-stand | entry=src/nodes/site_check.py | loc=30/80
+# MAP v3 | project=DetProf-stand | entry=src/nodes/site_check.py | loc=32/80
 # legend: U=node E=edge A=asset | col2: *=под пломбой -=живой | col5: -> = без договорных стыков (техзона) | bud:- = бюджета нет
 U config detprof/config.py - 101 -> raid:off bud:- entry:no nb:seals,cli
 U relay detprof/relay.py - 185 -> raid:off bud:- entry:no nb:config,seals
@@ -25,6 +25,8 @@ U site_check src/nodes/site_check.py - 176 -> raid:off bud:- entry:yes nb:site_r
 U site_rules src/site_rules.py - 173 -> raid:off bud:- entry:no nb:-
 U web_index src/web/index.html - 61 -> raid:off bud:- entry:no nb:-
 U web_styles src/web/styles.css - 345 -> raid:off bud:- entry:no nb:-
+U web_ui src/web/ui.js - 181 -> raid:off bud:- entry:no nb:-
+U web_db src/web/db.js - 246 -> raid:off bud:- entry:no nb:-
 U pages_sql supabase/migrations/001_pages_blocks.sql - 138 -> raid:off bud:- entry:no nb:-
 U core_tests tests/test_core_regression.py - 51 -> raid:off bud:- entry:no nb:site_check
 U web_migration_v2 src/web/supabase_migration_v2.sql - 160 -> [create if not exists pages, page_blocks; alter page_blocks (show_title, title_color, settings, slot); демо-данные on conflict do nothing] | nb:-
