@@ -4,8 +4,8 @@ import { FALLBACK } from "./db.js";
 export const DAY_NAMES = ["", "Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс"];
 
 function svg(name) {
-  const words = String(name || "?").trim().split(/\s+/);
-  const initials = words.map((w) => w[0]).slice(0, 2).join("").toUpperCase();
+  const words = String(name || "?").trim().split(/\s+/).filter((w) => /[A-Za-zА-Яа-яЁё]/.test(w));
+  const initials = (words.map((w) => w[0]).slice(0, 2).join("") || "?").toUpperCase();
   const parts = [
     "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 96 96'>",
     "<defs><linearGradient id='g' x1='0' y1='0' x2='1' y2='1'>",
