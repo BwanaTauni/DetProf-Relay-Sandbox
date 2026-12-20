@@ -19,6 +19,12 @@ jobs:
           export const SUPABASE_PUBLISHABLE_KEY = "${{ secrets.SUPABASE_PUBLISHABLE_KEY }}";
           export const MEDIA_BUCKET = "media";
           export const ADMIN_HASH = "#admin";
+          export const CLUB_FALLBACK = {
+            club_name: "Магма",
+            logo_url: "",
+            phone: "Телефон уточняется",
+            city: "Красноярск"
+          };
           EOF
       - name: Push to magma-site repo
         run: |
