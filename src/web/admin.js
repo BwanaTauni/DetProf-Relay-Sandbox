@@ -1,6 +1,6 @@
 /* admin.js — модалка «Управление»: блоки страниц, вкладки, живое превью */
 import { el, btn, field, toast, openModal, confirmDialog, emptyState, skeleton } from "./ui.js";
-import { updateRow, insertRow, deleteRow, loadPages, signOut } from "./db.js";
+import { updateRow, insertRow, deleteRow, signOut } from "./db.js";
 import { DAY_NAMES } from "./seed.js";
 
 const MODULES = [
@@ -178,6 +178,31 @@ function statsItemsEditor(block, opts) {
   });
 }
 
+function scheduleSettings(block, opts, add) {
+  const s = block.settings || {};
+  const data = opts.getData();
+  const gymSelect = el("select", { class: "select" },
+    el("option", { text: "Все залы", attrs: { value: "" } }),
+    ...(data.gyms || []).map((g) => el("option", { text: g.name, attrs: { value: g.id } })));
+  gymSelect.value = String(s.gymFilter || "");
+  gymSelect.addEventListener("change", () => saveSetting(block, "gymFilter", gymSelect.value, opts));
+  add("Фильтр по залу", gymSelect);
+  const daysBox = el("div", { class: "chips" });
+  const chosen = Array.isArray(s.days) ? s.days.map(Number) : [];
+  for (let d = 1; d <= 7; d += 1) {
+    const check = el("input", { attrs: { type: "checkbox" } });
+    check.checked = !chosen.length || chosen.includes(d);
+    check.addEventListener("change", () => {
+      const picked = [...daysBox.querySelectorAll("input")]
+        .map((box, i) => (box.checked ? i + 1 : 0))
+        .filter(Boolean);
+      saveSetting(block, "days", picked, opts);
+    });
+    daysBox.append(el("label", { class: "check" }, check, DAY_NAMES[d]));
+  }
+  add("Дни недели", daysBox);
+}
+
 function settingsFields(block, opts) {
   const s = block.settings || {};
   const fields = [];
@@ -196,6 +221,7 @@ function settingsFields(block, opts) {
   }
   if (block.module === "stats") add("Показатели «значение | подпись»", statsItemsEditor(block, opts));
   if (block.module === "gyms_grid") text("note", "Подпись под залами");
+  if (block.module === "schedule_table") scheduleSettings(block, opts, add);
   if (block.module === "schedule_cards") text("limit", "Максимум карточек");
   if (block.module === "articles_reader") {
     lines("categories", "Рубрики (по одной в строке)");

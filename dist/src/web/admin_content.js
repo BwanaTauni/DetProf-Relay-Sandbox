@@ -1,274 +1,256 @@
-// Вкладки «Статьи (Quill)», «Залы и расписание» и «Настройки клуба» админки.
-// Фото уходит в бакет media через uploadMedia; текст статей правится в Quill.
+/* admin_content.js — вкладки «Статьи» (Quill) и «Настройки клуба» */
+import { el, btn, field, toast, openModal, confirmDialog, emptyState } from "./ui.js";
+import { insertRow, updateRow, deleteRow, uploadMedia } from "./db.js";
 
-import {
-  fetchArticles, fetchGyms, fetchSchedule, fetchSettings,
-  insertRow, updateRow, removeRow, updateSettings, uploadMedia,
-} from "./db.js";
-import { el } from "./modules/core_widgets.js";
-
-const HIDDEN_KEYS = ["id", "created_at", "updated_at"];
-
-const PHOTO_KEYS = ["cover_url", "photo_url", "image_url", "logo_url", "photo", "cover", "logo"];
-
-const LABELS = {
-  title: "Заголовок", category: "Категория", content_html: "Текст статьи",
-  cover_url: "Обложка", photo_url: "Фото", image_url: "Фото", logo_url: "Логотип",
-  name: "Название", address: "Адрес", phone: "Телефон", day_of_week: "День недели (1-7)",
-  time: "Время", class_name: "Занятие", trainer: "Тренер", gym: "Зал",
-  sort_order: "Порядок", club_name: "Название клуба", city: "Город",
-};
-
-const DEFAULTS = {
-  articles: { title: "", category: "", content_html: "" },
-  gyms: { name: "", address: "", phone: "", sort_order: 0 },
-  schedule: { day_of_week: 1, time: "18:30", class_name: "", trainer: "", gym: "" },
-  settings: { club_name: "", city: "", phone: "", logo_url: "" },
-};
-
-function field(label, node) {
-  const wrap = el("label", "modal__field");
-  wrap.append(el("span", "", label), node);
-  return wrap;
-}
-
-function hint(text) {
-  return el("p", "admin__hint", text);
-}
-
-function actionButton(label, onClick, ghost) {
-  const btn = el("button", ghost ? "btn btn-ghost btn-sm" : "btn btn-primary btn-sm", label);
-  btn.type = "button";
-  btn.addEventListener("click", onClick);
-  return btn;
-}
-
-let quillLoader = null;
+const QUILL_JS = "https://cdn.jsdelivr.net/npm/quill@2.0.3/dist/quill.js";
+const QUILL_CSS = "https://cdn.jsdelivr.net/npm/quill@2.0.3/dist/quill.snow.css";
 
 function loadQuill() {
-  if (!quillLoader) {
-    quillLoader = new Promise((resolve, reject) => {
-      const script = document.createElement("script");
-      script.src = "https://cdn.jsdelivr.net/npm/quill@1.3.7/dist/quill.min.js";
-      script.onload = () => resolve(window.Quill || null);
-      script.onerror = () => reject(new Error("Quill не загрузился с CDN"));
-      document.head.append(script);
-    });
-  }
-  return quillLoader;
-}
-
-async function mountEditor(host, html, attach) {
-  const area = el("textarea", "");
-  area.value = html || "";
-  area.rows = 12;
-  host.append(area);
-  attach(() => area.value);
-  try {
-    const Quill = await loadQuill();
-    host.textContent = "";
-    const holder = el("div", "");
-    host.append(holder);
-    const editor = new Quill(holder, { theme: "snow", placeholder: "Текст статьи" });
-    editor.root.innerHTML = html || "";
-    attach(() => editor.root.innerHTML);
-  } catch (error) {
-    host.prepend(hint(`Запасное поле вместо Quill: ${error.message}`));
-  }
-}
-
-function keysOf(row, table) {
-  const keys = Object.keys(row).filter((key) => !HIDDEN_KEYS.includes(key) && key.charAt(0) !== "_");
-  return keys.length ? keys : Object.keys(DEFAULTS[table] || {});
-}
-
-function valueOf(row, key) {
-  const value = row[key];
-  return value === null || value === undefined ? "" : String(value);
-}
-
-function fieldInput(draft, key, prefix) {
-  if (PHOTO_KEYS.includes(key)) {
-    return photoField(draft, key, prefix);
-  }
-  const node = el("input", "");
-  node.value = valueOf(draft, key);
-  node.addEventListener("change", () => {
-    draft[key] = /^\d+$/.test(node.value) ? Number(node.value) : node.value.trim();
-  });
-  return field(LABELS[key] || key, node);
-}
-
-function photoField(draft, key, prefix) {
-  const wrap = el("div", "");
-  const note = hint(draft[key] ? `Файл: ${draft[key]}` : "Файл не выбран");
-  const node = el("input", "");
-  node.type = "file";
-  node.accept = "image/*";
-  node.addEventListener("change", async () => {
-    const file = node.files && node.files[0];
-    if (!file) {
+  return new Promise((resolve, reject) => {
+    if (window.Quill) {
+      resolve(window.Quill);
       return;
     }
-    try {
-      const path = await uploadMedia(file, prefix);
-      draft[key] = path;
-      note.textContent = `Загружено: ${path}`;
-    } catch (error) {
-      note.textContent = `Ошибка загрузки: ${error.message}`;
-    }
+    const link = document.createElement("link");
+    link.rel = "stylesheet";
+    link.href = QUILL_CSS;
+    document.head.append(link);
+    const script = document.createElement("script");
+    script.src = QUILL_JS;
+    script.addEventListener("load", () => {
+      if (window.Quill) resolve(window.Quill);
+      else reject(new Error("редактор не загрузился"));
+    });
+    script.addEventListener("error", () => reject(new Error("редактор не загрузился")));
+    document.head.append(script);
   });
-  wrap.append(field(LABELS[key] || key, note), node);
-  return wrap;
 }
 
-async function saveRow(table, draft, isNew, note, setStatus) {
-  try {
-    const payload = { ...draft };
-    if (table === "settings") {
-      delete payload.id;
-      await updateSettings(payload);
-    } else if (isNew) {
-      payload.id = payload.id || `${table}-${Date.now().toString(36)}`;
-      await insertRow(table, payload);
-    } else {
-      await updateRow(table, draft.id, payload);
-    }
-    note.textContent = "Сохранено.";
-    setStatus("Сохранено.");
-  } catch (error) {
-    note.textContent = `Ошибка сохранения: ${error.message}`;
-  }
-}
-
-async function deleteRow(table, row, render, root, setStatus) {
-  if (!window.confirm("Удалить запись?")) {
-    return;
-  }
-  try {
-    await removeRow(table, row.id);
-    setStatus("Запись удалена.");
-    render(root, setStatus);
-  } catch (error) {
-    setStatus(`Не удалось удалить: ${error.message}`);
-  }
-}
-
-function buildEditor(root, setStatus, spec, row) {
-  const draft = { ...row };
-  const readText = { get: () => draft.content_html || "" };
-  const wrap = el("div", "");
-  wrap.append(actionButton("Назад к списку", () => spec.render(root, setStatus), true));
-  keysOf(draft, spec.table).forEach((key) => {
-    if (key === "content_html") {
-      const host = el("div", "");
-      wrap.append(field(LABELS[key] || key, host));
-      mountEditor(host, draft.content_html, (get) => {
-        readText.get = get;
-      });
+function pickImage(quill) {
+  const input = el("input", { attrs: { type: "file", accept: "image/*" } });
+  input.addEventListener("change", async () => {
+    const file = input.files && input.files[0];
+    if (!file) return;
+    const res = await uploadMedia(file, "articles");
+    if (res.error) {
+      toast(res.error, "warn");
       return;
     }
-    wrap.append(fieldInput(draft, key, spec.table));
+    const range = quill.getSelection(true);
+    quill.insertEmbed(range ? range.index : 0, "image", res.data.url, "user");
+    toast("Изображение загружено", "ok");
   });
-  const note = hint("");
-  wrap.append(actionButton(spec.saveLabel || "Сохранить", async () => {
-    if ("content_html" in draft) {
-      draft.content_html = readText.get();
-    }
-    await saveRow(spec.table, draft, spec.isNew, note, setStatus);
-    if (note.textContent.indexOf("Ошибка") !== 0) {
-      spec.render(root, setStatus);
-    }
-  }));
-  if (!spec.isNew && spec.canDelete !== false) {
-    wrap.append(actionButton("Удалить", () => deleteRow(spec.table, draft, spec.render, root, setStatus), true));
-  }
-  wrap.append(note);
-  root.textContent = "";
-  root.append(wrap);
+  input.click();
 }
 
-async function renderPicker(root, setStatus, spec, fetchRows, onNew) {
-  root.textContent = "";
-  root.append(actionButton("Добавить", () => onNew()));
-  const list = el("div", "");
-  root.append(list);
-  try {
-    const rows = await fetchRows();
-    if (!rows.length) {
-      list.append(hint(spec.empty));
-    }
-    rows.forEach((row) => {
-      const btn = actionButton(spec.label(row), () => buildEditor(root, setStatus, spec, row), true);
-      list.append(btn);
-    });
-  } catch (error) {
-    setStatus(`Список не загрузился: ${error.message}`);
-  }
-}
-
-export async function renderArticlesTab(root, setStatus) {
-  const spec = {
-    table: "articles",
-    render: renderArticlesTab,
-    isNew: false,
-    label: (row) => row.title || "статья без названия",
-    empty: "Статей пока нет.",
+function contentEditor(article) {
+  const box = el("div", { class: "preview-frame" });
+  const area = el("textarea", { class: "textarea", text: article.content_html || "" });
+  box.append(area);
+  const state = { quill: null, area };
+  loadQuill().then((Quill) => {
+    area.remove();
+    state.quill = new Quill(box, { theme: "snow", placeholder: "Текст статьи…" });
+    state.quill.root.innerHTML = article.content_html || "";
+    state.quill.getModule("toolbar").addHandler("image", () => pickImage(state.quill));
+  }).catch(() => {
+    area.placeholder = "Редактор недоступен — текст сохранится как есть.";
+  });
+  return {
+    node: box,
+    read: () => (state.quill ? state.quill.root.innerHTML : area.value),
   };
-  await renderPicker(root, setStatus, spec, fetchArticles, () => {
-    buildEditor(root, setStatus, { ...spec, isNew: true }, { ...DEFAULTS.articles });
+}
+
+async function saveArticle(article, values, opts) {
+  if (article.__demo) {
+    Object.assign(article, values);
+    await opts.refresh();
+    return { data: article };
+  }
+  const res = article.id
+    ? await updateRow("articles", article.id, values)
+    : await insertRow("articles", values);
+  if (!res.error) await opts.refresh();
+  return res;
+}
+
+function articleEditor(article, opts, done) {
+  const titleInput = el("input", { class: "input", attrs: { value: article.title || "" } });
+  const catInput = el("input", { class: "input", attrs: { value: article.category || "" } });
+  const sortInput = el("input", {
+    class: "input", attrs: { type: "number", value: String(article.sort_order || 1) },
+  });
+  const editor = contentEditor(article);
+  const saveBtn = btn("Сохранить", "primary", async () => {
+    const values = {
+      title: titleInput.value.trim() || "Без названия",
+      category: catInput.value.trim() || "Новости",
+      content_html: editor.read(),
+      sort_order: Number(sortInput.value) || 1,
+    };
+    const res = await saveArticle(article, values, opts);
+    if (res.error) {
+      toast(res.error, "warn");
+      return;
+    }
+    toast("Статья сохранена", "ok");
+    modal.close();
+    done();
+  });
+  const previewBtn = btn("Предпросмотр", "ghost", () => {
+    openModal({
+      title: titleInput.value.trim() || "Предпросмотр",
+      content: el("div", { class: "article-body", html: editor.read() || "<p>Пусто.</p>" }),
+    });
+  });
+  const content = el("div", { class: "stack" },
+    field("Заголовок", titleInput),
+    el("div", { class: "grid-2" }, field("Рубрика", catInput), field("Порядок", sortInput)),
+    editor.node,
+    el("div", { class: "row" }, saveBtn, previewBtn));
+  const modal = openModal({
+    title: article.id ? "Редактирование статьи" : "Новая статья",
+    content,
   });
 }
 
-export async function renderGymsScheduleTab(root, setStatus) {
-  root.textContent = "";
-  root.append(el("h3", "", "Залы"));
-  root.append(await tableSection(root, "gyms", fetchGyms, setStatus));
-  root.append(el("h3", "", "Расписание"));
-  root.append(await tableSection(root, "schedule", fetchSchedule, setStatus));
-}
-
-async function tableSection(root, table, fetchRows, setStatus) {
-  const wrap = el("div", "");
-  const spec = {
-    table: table,
-    render: renderGymsScheduleTab,
-    isNew: false,
-    label: (row) => row.name || row.class_name || row.title || `запись ${row.id}`,
-    empty: "Записей пока нет.",
-  };
-  wrap.append(actionButton("Добавить запись", () => {
-    buildEditor(root, setStatus, { ...spec, isNew: true }, { ...DEFAULTS[table] });
-  }));
-  try {
-    const rows = await fetchRows();
-    if (!rows.length) {
-      wrap.append(hint(spec.empty));
-    }
-    rows.forEach((row) => {
-      wrap.append(actionButton(spec.label(row), () => buildEditor(root, setStatus, spec, row), true));
+function articleRow(article, opts, paint) {
+  const editBtn = btn("Изменить", "ghost", () => articleEditor(article, opts, paint));
+  const delBtn = btn("Удалить", "warn", () => {
+    confirmDialog("Удалить статью «" + article.title + "»?", {
+      danger: true, okText: "Удалить", title: "Удаление статьи",
+    }).then(async (ok) => {
+      if (!ok) return;
+      if (article.__demo) {
+        const data = opts.getData();
+        data.articles.splice(data.articles.indexOf(article), 1);
+        toast("Демо-статья удалена", "ok");
+      } else {
+        const res = await deleteRow("articles", article.id);
+        if (res.error) {
+          toast(res.error, "warn");
+          return;
+        }
+        toast("Статья удалена", "ok");
+      }
+      await opts.refresh();
+      paint();
     });
-  } catch (error) {
-    wrap.append(hint(`Список не загрузился: ${error.message}`));
-  }
-  return wrap;
+  });
+  return el("div", { class: "card" },
+    el("div", { class: "card__head" },
+      el("h3", { class: "card__title", text: article.title }),
+      article.category ? el("span", { class: "tag", text: article.category }) : null,
+      el("span", { class: "muted text-sm grow", text: "порядок " + (article.sort_order || 0) })),
+    el("div", { class: "row" }, editBtn, delBtn));
 }
 
-export async function renderSettingsTab(root, setStatus) {
-  let data = {};
-  try {
-    data = (await fetchSettings()) || {};
-  } catch (error) {
-    setStatus(`Настройки не загрузились: ${error.message}`);
-  }
-  const spec = {
-    table: "settings",
-    render: renderSettingsTab,
-    isNew: false,
-    canDelete: false,
-    saveLabel: "Сохранить настройки",
-    label: () => "настройки клуба",
-    empty: "Настроек пока нет.",
+function articlesToolbar(opts, state, paint) {
+  const data = opts.getData();
+  const search = el("input", {
+    class: "input", attrs: { type: "search", placeholder: "Поиск по названию" },
+  });
+  search.addEventListener("input", () => {
+    state.query = search.value.trim().toLowerCase();
+    paint();
+  });
+  const cats = [...new Set((data.articles || []).map((a) => a.category).filter(Boolean))];
+  const catSelect = el("select", { class: "select" },
+    el("option", { text: "Все рубрики", attrs: { value: "" } }),
+    ...cats.map((c) => el("option", { text: c, attrs: { value: c } })));
+  catSelect.addEventListener("change", () => {
+    state.category = catSelect.value;
+    paint();
+  });
+  const addBtn = btn("Новая статья", "primary", () => {
+    const max = Math.max(0, ...(data.articles || []).map((a) => Number(a.sort_order) || 0));
+    articleEditor({
+      title: "", category: "Новости", content_html: "", sort_order: max + 10,
+    }, opts, paint);
+  });
+  return el("div", { class: "row" }, search, catSelect, addBtn);
+}
+
+export function renderArticlesTab(opts) {
+  const data = opts.getData();
+  const state = { query: "", category: "" };
+  const listBox = el("div", { class: "stack" });
+  const paint = () => {
+    listBox.replaceChildren();
+    const rows = (data.articles || []).filter((a) => {
+      if (state.category && a.category !== state.category) return false;
+      if (state.query && !String(a.title || "").toLowerCase().includes(state.query)) return false;
+      return true;
+    });
+    if (!rows.length) {
+      listBox.append(emptyState({
+        title: "Статей не найдено",
+        text: "Измените фильтр или создайте новую статью.",
+      }));
+    }
+    for (const article of rows) listBox.append(articleRow(article, opts, paint));
   };
-  buildEditor(root, setStatus, spec, { ...DEFAULTS.settings, ...data });
+  paint();
+  return el("div", { class: "stack" }, articlesToolbar(opts, state, paint), listBox);
+}
+
+async function saveSettings(patch, opts) {
+  const data = opts.getData();
+  if (data.settings && data.settings.__demo) {
+    Object.assign(data.settings, patch);
+    await opts.refresh();
+    return { data: data.settings };
+  }
+  const res = await updateRow("site_settings", 1, patch);
+  if (!res.error) await opts.refresh();
+  return res;
+}
+
+function logoEditor(settings, opts) {
+  const logoImg = el("img", { class: "avatar", attrs: { src: settings.logo_url || "", alt: "Логотип" } });
+  if (!settings.logo_url) logoImg.setAttribute("hidden", "");
+  const logoBtn = btn("Загрузить логотип", "ghost", () => {
+    const input = el("input", { attrs: { type: "file", accept: "image/*" } });
+    input.addEventListener("change", async () => {
+      const file = input.files && input.files[0];
+      if (!file) return;
+      const res = await uploadMedia(file, "brand");
+      if (res.error) {
+        toast(res.error, "warn");
+        return;
+      }
+      const saved = await saveSettings({ logo_url: res.data.url }, opts);
+      if (saved.error) {
+        toast(saved.error, "warn");
+        return;
+      }
+      logoImg.src = res.data.url;
+      logoImg.removeAttribute("hidden");
+      toast("Логотип обновлён", "ok");
+    });
+    input.click();
+  });
+  return el("div", { class: "row" }, logoImg, logoBtn);
+}
+
+export function renderSettingsTab(opts) {
+  const data = opts.getData();
+  const settings = data.settings || {};
+  const make = (key, label) => {
+    const input = el("input", { class: "input", attrs: { value: settings[key] || "" } });
+    input.addEventListener("change", async () => {
+      const res = await saveSettings({ [key]: input.value.trim() }, opts);
+      if (res.error) toast(res.error, "warn");
+      else toast("Сохранено", "ok");
+    });
+    return field(label, input);
+  };
+  return el("div", { class: "stack" },
+    el("h3", { text: "Настройки клуба" }),
+    logoEditor(settings, opts),
+    make("club_name", "Название клуба"),
+    make("phone", "Телефон"),
+    make("city", "Город"),
+    el("div", { class: "row" }, btn("Обновить превью", "ghost", () => opts.refresh())));
 }
