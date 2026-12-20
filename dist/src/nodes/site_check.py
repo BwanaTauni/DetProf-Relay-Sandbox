@@ -14,7 +14,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent.parent))
 from src.site_rules import check_asset, limits_for
 
 ASSET_DIR = "src/web"
-ASSET_EXT = (".html", ".css", ".js")
+ASSET_EXT = (".html", ".css", ".js", ".sql")
 SKIP_NAMES = ("config.local.js",)
 TAB_SIZE = 4
 

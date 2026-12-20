@@ -115,6 +115,9 @@ a:hover { text-decoration: underline; }
   border-radius: var(--radius); box-shadow: var(--shadow); min-width: 0;
 }
 .block__title { margin: 0 0 8px; font-size: 1.05rem; }
+.block--hidden { display: none !important; }
+.block[data-bg-tone="white"] { background: var(--card); }
+.block[data-bg-tone="slate-50"] { background: var(--bg); }
 .block-head, .block__actions, .block__preset { display: flex; align-items: center; gap: 6px; }
 .block-head { justify-content: flex-end; margin-bottom: 6px; }
 .icon-btn {

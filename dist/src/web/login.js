@@ -183,12 +183,12 @@ async function signedIn(panel, note, session) {
     note.textContent = problem.message;
   }
   if (allowed) {
-    panel.append(button("Открыть конструктор", () => {
+    panel.append(button("Открыть управление сайтом", () => {
       window.location.hash = "#admin";
       close();
     }, "btn btn--wide"));
   } else {
-    panel.append(el("p", "modal__hint", "Конструктор доступен администраторам клуба."));
+    panel.append(el("p", "modal__hint", "Управление сайтом доступно администраторам клуба."));
   }
   panel.append(button("Выйти", async () => {
     await signOut();

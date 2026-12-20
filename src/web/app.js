@@ -1,10 +1,14 @@
-// Запуск SPA: настройки клуба, внешние пункты меню, мобильное меню и роутер.
+// Запуск SPA: автосев контента, настройки клуба, меню, мобильная навигация,
+// вход и панель управления; роутер меняет виды без мигания.
 
 import { fetchSettings, fetchMenu, isConfigured } from "./db.js";
 import { CLUB_FALLBACK } from "./config.js";
+import { seedIfEmpty } from "./seed.js";
 import { startAdmin } from "./admin.js";
 import { openLogin } from "./login.js";
 import { start as startRouter } from "./router.js";
+import "./modules/core_widgets.js";
+import "./modules/content_widgets.js";
 
 const state = { clubName: CLUB_FALLBACK, settings: {}, menu: [] };
 
@@ -140,6 +144,7 @@ async function bootstrap() {
       closeMenus();
     }
   });
+  await seedIfEmpty().catch(() => {});
   if (!isConfigured()) {
     showNotice("Заполните src/web/config.js: адрес проекта и публичный ключ.");
     await startRouter(state);
