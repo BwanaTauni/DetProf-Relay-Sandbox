@@ -1,4 +1,4 @@
-# MAP v3 | project=DetProf-stand | entry=src/nodes/site_check.py | loc=50/80
+# MAP v3 | project=DetProf-stand | entry=src/nodes/site_check.py | loc=51/80
 # legend: U=node E=edge A=asset | col2: *=под пломбой -=живой | col5: -> = без договорных стыков (техзона) | bud:- = бюджета нет
 U config detprof/config.py - 101 -> raid:off bud:- entry:no nb:seals,cli
 U relay detprof/relay.py - 185 -> raid:off bud:- entry:no nb:config,seals
@@ -48,3 +48,4 @@ U web_mod_core src/web/modules/core_widgets.js - 206 -> raid:off bud:- entry:no 
 U web_mod_content src/web/modules/content_widgets.js - 189 -> raid:off bud:- entry:no nb:-
 U web_admin_blocks src/web/admin_blocks.js - 263 -> [renderBlocksTab → pagePicker, addForm, blockCard → cardSettings → settingNode; patch, move, removeBlock] | nb:-
 U web_admin_content src/web/admin_content.js - 274 -> [renderArticlesTab, renderGymsScheduleTab, renderSettingsTab → buildEditor; loadQuill; photoField] | nb:-
+U web_migration_v2 src/web/supabase_migration_v2.sql - 160 -> [create if not exists pages, page_blocks; alter page_blocks (show_title, title_color, settings, slot); демо-данные on conflict do nothing] | nb:-
