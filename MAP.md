@@ -29,7 +29,7 @@ U web_builder_css src/web/builder.css - 2 -> raid:off bud:- entry:no nb:-
 U web_login src/web/login.js - 249 -> raid:off bud:- entry:no nb:-
 U web_admin src/web/admin.js - 157 -> raid:off bud:- entry:no nb:-
 U web_app src/web/app.js - 161 -> raid:off bud:- entry:no nb:-
-U web_db src/web/db.js - 264 -> raid:off bud:- entry:no nb:-
+U web_db src/web/db.js - 297 -> raid:off bud:- entry:no nb:-
 U web_blocks src/web/blocks.js - 298 -> raid:off bud:- entry:no nb:-
 U web_router src/web/router.js - 124 -> raid:off bud:- entry:no nb:-
 U web_builder src/web/builder.js - 323 -> raid:off bud:- entry:no nb:-
@@ -43,7 +43,7 @@ U web_articles src/web/views/articles.js - 200 -> raid:off bud:- entry:no nb:-
 U web_seeder src/web/seeder.js - 163 -> raid:off bud:- entry:no nb:-
 U pages_sql supabase/migrations/001_pages_blocks.sql - 138 -> raid:off bud:- entry:no nb:-
 U core_tests tests/test_core_regression.py - 51 -> raid:off bud:- entry:no nb:site_check
-U web_seed src/web/seed.js - 313 -> raid:off bud:- entry:no nb:-
+U web_seed src/web/seed.js - 339 -> raid:off bud:- entry:no nb:-
 U web_mod_core src/web/modules/core_widgets.js - 206 -> raid:off bud:- entry:no nb:-
 U web_mod_content src/web/modules/content_widgets.js - 189 -> raid:off bud:- entry:no nb:-
 U web_admin_blocks src/web/admin_blocks.js - 263 -> [renderBlocksTab → pagePicker, addForm, blockCard → cardSettings → settingNode; patch, move, removeBlock] | nb:-
