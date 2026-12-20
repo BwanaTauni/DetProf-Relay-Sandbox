@@ -1,18 +1,20 @@
 // Блоки страницы (page_blocks): рендер пресетов и правка в конструкторе.
 
 import {
-  fetchAllPageBlocks, fetchSchedule, fetchGyms, updateRow, removeRow, publicUrl,
+  fetchAllPageBlocks, fetchSchedule, fetchGyms, fetchArticles, fetchPages,
+  updateRow, removeRow, publicUrl,
 } from "./db.js";
-import { heroSection } from "./views/home.js";
+import { heroSection, extrasSection } from "./views/home.js";
 
 const DAYS = ["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс"];
 
 export const PRESETS = {
-  rich_text: "Текст",
-  hero: "Герой (главная)",
-  schedule_table: "Расписание: таблица",
-  schedule_compact: "Расписание: список",
+  rich_text: "Текст с фото",
+  hero: "Герой",
   gyms_grid: "Залы",
+  schedule_table: "Расписание таблица",
+  schedule_compact: "Расписание карточки",
+  articles: "Статьи",
 };
 
 function el(tag, className, text) {
@@ -100,21 +102,42 @@ function gymsGrid(data) {
   return grid;
 }
 
+function articlesList(data) {
+  const list = el("div", "links");
+  const rows = (data.articles || []).slice()
+    .sort((left, right) => String(left.title || "")
+      .localeCompare(String(right.title || "")))
+    .slice(0, 5);
+  rows.forEach((row) => {
+    const card = el("a", "link-card");
+    card.href = "#articles";
+    card.append(el("span", "", row.title || "Статья"));
+    card.append(el("span", "muted", row.category || "Статья"));
+    list.append(card);
+  });
+  if (!rows.length) { list.append(el("p", "muted", "Статьи скоро появятся.")); }
+  return list;
+}
+
 function bodyFor(block, data) {
   if (block.module === "hero") { return heroSection(block, { editable: false }); }
   if (block.module === "schedule_table") { return scheduleTable(data); }
   if (block.module === "schedule_compact") { return scheduleCompact(data); }
   if (block.module === "gyms_grid") { return gymsGrid(data); }
+  if (block.module === "articles") { return articlesList(data); }
   const body = el("div", "reader__body");
   body.innerHTML = block.content_html || "<p>Текст блока пока не заполнен.</p>";
   return body;
 }
 
+// Пресет «герой» уже карточка: второй рамки вокруг него быть не должно.
 function blockNode(block, data) {
-  const box = el("section", "block");
+  const body = bodyFor(block, data);
+  const box = block.module === "hero" ? body : el("section", "block");
   box.dataset.blockId = String(block.id);
   box.dataset.blockModule = block.module || "rich_text";
   box.dataset.blockRoute = block.route || "";
+  box.dataset.blockSlot = block.slot === "sidebar" ? "sidebar" : "main";
   box.dataset.blockVisible = block.is_visible === false ? "0" : "1";
   box.dataset.dragId = String(block.id);
   if (block.is_visible === false) { box.classList.add("block--hidden"); }
@@ -123,31 +146,73 @@ function blockNode(block, data) {
   const actions = el("div", "block__actions");
   actions.dataset.blockActions = "1";
   head.append(actions);
-  box.append(head, bodyFor(block, data));
+  if (box === body) { box.prepend(head); } else { box.append(head, body); }
   return box;
 }
 
-export function renderBlocks(view, sidebar, blocks, context) {
-  const data = context.data || {};
-  const frag = document.createDocumentFragment();
-  blocks.forEach((block) => {
-    if (!context.builder && block.is_visible === false) { return; }
-    frag.append(blockNode(block, data));
-  });
-  view.replaceChildren(frag);
-  view.dataset.dragGroup = "page_blocks";
-  if (sidebar) { sidebar.replaceChildren(); }
+function extrasFor(data) {
+  const numbers = {
+    gyms: (data.gyms || []).length,
+    trainers: (data.trainers || []).length,
+    schedule: (data.rows || []).length,
+    articles: (data.articles || []).length,
+  };
+  return extrasSection(numbers, data.articles || []);
 }
 
+// Колонка slot: 'main' — в #view, 'sidebar' — в правую колонку #sidebar.
+export function renderBlocks(view, sidebar, blocks, context) {
+  const data = context.data || {};
+  const main = document.createDocumentFragment();
+  const side = document.createDocumentFragment();
+  let sideCount = 0;
+  blocks.forEach((block) => {
+    if (!context.builder && block.is_visible === false) { return; }
+    const node = blockNode(block, data);
+    if (block.slot === "sidebar") {
+      side.append(node);
+      sideCount += 1;
+    } else {
+      main.append(node);
+    }
+  });
+  if ((data.route || "") === "home") { main.append(extrasFor(data)); }
+  view.replaceChildren(main);
+  view.dataset.dragGroup = "page_blocks";
+  view.style.gridColumn = sideCount ? "" : "1 / -1";
+  if (sidebar) {
+    sidebar.replaceChildren(side);
+    sidebar.hidden = sideCount === 0;
+  }
+}
+
+// Пустой #sidebar скрыт: при переходе на другой маршрут возвращаем обычную сетку.
+function resetLayout() {
+  const view = document.getElementById("view");
+  const sidebar = document.getElementById("sidebar");
+  if (view) { view.style.gridColumn = ""; }
+  if (sidebar) { sidebar.hidden = false; }
+}
+
+window.addEventListener("hashchange", resetLayout);
+
 export async function loadRouteData(route) {
+  const articles = await fetchArticles().catch(() => []);
   if (route === "schedule") {
     const [rows, gyms] = await Promise.all([fetchSchedule(), fetchGyms()]);
-    return { rows: rows, gyms: gyms };
+    return { route: route, rows: rows, gyms: gyms, articles: articles };
   }
   if (route === "home") {
-    return { gyms: await fetchGyms().catch(() => []) };
+    const [gyms, trainers, rows] = await Promise.all([
+      fetchGyms().catch(() => []),
+      fetchPages("Тренеры").catch(() => []),
+      fetchSchedule().catch(() => []),
+    ]);
+    return {
+      route: route, gyms: gyms, trainers: trainers, rows: rows, articles: articles,
+    };
   }
-  return {};
+  return { route: route, articles: articles };
 }
 export function iconButton(label, title, onClick) {
   const node = el("button", "icon-btn", label);
