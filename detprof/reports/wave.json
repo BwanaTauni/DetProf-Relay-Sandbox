@@ -1,9 +1,9 @@
 {
- "wave": "CODE:src/web/seed.js,src/web/blocks.js,MAP.md",
- "opened": "2026-12-20T18:52:41+00:00",
+ "wave": "CODE:src/web/app.js,src/web/admin.js,MAP.md",
+ "opened": "2026-12-20T18:58:34+00:00",
  "allow": [
-  "src/web/seed.js",
-  "src/web/blocks.js",
+  "src/web/app.js",
+  "src/web/admin.js",
   "MAP.md"
  ],
  "snapshot": {
@@ -107,7 +107,7 @@
   "src/web/config.js": "7ca46c57b52cc4fdaa9a7812b8c8b95d3cdaf9cd24a07115984a3fb81f3ec017",
   "src/web/db.js": "d8f541f2c3cf348294f5a8ef95038326f151dd8f8d882245012af4da95e8d5a9",
   "src/web/index.html": "a3687c86e3c3173e93521aae0479d66809100f2f6a31a61a3add167f3194eb83",
-  "src/web/seed.js": "2d5c5520126c85abdbe9c8a77c709cba4c537c006c8707d226ec8fa7259d3f29",
+  "src/web/seed.js": "bc60f0c142e3215406e8ad889380f8bd497285d94c96b01df9e98237ba63d8df",
   "src/web/styles.css": "e8eef64f23718978cf46dbd87b391618167056eb4c4f9e10b4a8a866d8ffb200",
   "src/web/supabase_migration_v2.sql": "360b321f6795658ea396e3708c17bb5d73994ebc5f850aff04ff4f376a6122d4",
   "src/web/ui.js": "2ab21a8d97b8a08b0b6275fa606ee2818b94206fc61b9bf08ffc302c55d4df21",
@@ -116,7 +116,7 @@
  },
  "backed": [
   "MAP.md",
-  "src/web/blocks.js",
-  "src/web/seed.js"
+  "src/web/admin.js",
+  "src/web/app.js"
  ]
 }

@@ -269,6 +269,8 @@ function wireHeader() {
     if (event.target.closest("a")) {
       nav.classList.remove("is-open");
       burger.setAttribute("aria-expanded", "false");
+      drop.classList.remove("is-open");
+      btnClub.setAttribute("aria-expanded", "false");
     }
   });
   document.getElementById("btn-admin").addEventListener("click", openAdminFlow);
