@@ -1,9 +1,9 @@
 {
- "wave": "CODE:src/web/index.html,src/web/styles.css,MAP.md",
- "opened": "2026-12-20T15:35:36+00:00",
+ "wave": "CODE:src/web/modules/core_widgets.js,src/web/modules/content_widgets.js,MAP.md",
+ "opened": "2026-12-20T15:45:04+00:00",
  "allow": [
-  "src/web/index.html",
-  "src/web/styles.css",
+  "src/web/modules/core_widgets.js",
+  "src/web/modules/content_widgets.js",
   "MAP.md"
  ],
  "snapshot": {
@@ -13,7 +13,7 @@
   ".gitignore": "b008856a07c59b23d2d32b6ce8d100609fef3f075b7edb0d2d4396f5ebcf8596",
   "AGENT.md": "1ca1e765605deb1738de5890a1e561eea6011b005c9fce72dc8afac25fadd753",
   "CONSTITUTION.md": "cbadfe6762a4ce853093226a6d5c9821bdf8804a328a45966bdd67823d612b23",
-  "MAP.md": "1b13431810e1ec1341aa345a76a2d3e8a3071e9039a2e8a95b455098991abd83",
+  "MAP.md": "207d9b7e4932c6b452522d7f07b5dff0e3ac2e444c473ce281361576767e5efb",
   "README.md": "5c52594ffcc8a8bc3228205ba2e5159fec856ab9cfddf7d7b75ff1e0c8c96f1f",
   "contracts/REGISTRY.json": "b3db3e60a72e3f5c6bbf5f7f7b3d5ff2a88f7753842a4bb37353046a5cf483c0",
   "demo/MAP.md": "5679fb0a690888f5009c02c17261f0c22ed540309bbf76ef566af48161ef7d18",
@@ -111,12 +111,12 @@
   "src/web/builder.js": "53394a0c0207584d0f79b450d4f6a0518012dcc8e29f288ab3cfda67ee66a3cd",
   "src/web/config.js": "7ca46c57b52cc4fdaa9a7812b8c8b95d3cdaf9cd24a07115984a3fb81f3ec017",
   "src/web/db.js": "643410db99c0207fa1261cb6cb754bd0f4954d1286bb0c889c660a2423d28191",
-  "src/web/index.html": "8c8beacbc178dcd19f4a3aede5669acd5a4d0830f7071d2b10d8e5e467dc726f",
+  "src/web/index.html": "97ae8f125f5aee3e0e72a587bb3ac33276293ff05a2e96e861eee3c3cdd707a9",
   "src/web/login.js": "0e7de1b8382b6750a08942158ec90acdbffb0c7174eb519e27b1ce365082ff7b",
   "src/web/router.js": "6186028cbbedaae224f5831f5a7277e3fc116564b76f4c56fa27a75c6e16518a",
   "src/web/seed.js": "faeeccec805120068d1706202f1fd2de8c158c896db71951ad8274dc97737e42",
   "src/web/seeder.js": "bc400ecb75f3aa339404bb435a2377158413845c0a8ececfbc53a5b9f7a054db",
-  "src/web/styles.css": "69e1d6e8db2616a84978c66916d3d7acc8a757f1760bcb9d18166a1ae56f7dca",
+  "src/web/styles.css": "b5407db652ed7cec7ae4de9e3e24beb79f1a700019755065aaa163f83e5e5f9c",
   "src/web/views/articles.js": "acc75be7edd5e1068fd1a6f39cf770c592beccda96765d8021c6e6173e9a08bf",
   "src/web/views/club.js": "40e1adc2dacd58b3744108470b36e335a80e118fab1135adda210e34d82e3b8a",
   "src/web/views/home.js": "a424a1472acf96a41496a578f1a790103f1e51878bc796ba57c1acf43694455a",
@@ -126,8 +126,6 @@
   "tests/test_core_regression.py": "02f6b8e3899c1b125a022e71c2d2810d4d88637fb8d07cfcd55faa05945668d1"
  },
  "backed": [
-  "MAP.md",
-  "src/web/index.html",
-  "src/web/styles.css"
+  "MAP.md"
  ]
 }

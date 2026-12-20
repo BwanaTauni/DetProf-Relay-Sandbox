@@ -2,24 +2,24 @@
 
 ## META
 - сессия: Otsasai-Flycatcher | ветка: arena/a3958d1c-detprof-relay-sandbox | база: 006eace
-- протокол: DetProf v3.3 | этап: волны W50–W51 закрыты (2026-12-20T15:38Z)
+- протокол: DetProf v3.3 | этап: волна W52 закрыта (2026-12-20T15:46Z), W53 в работе
 - SEAL-ID: DFFBB4E0 - Abune - Nestor | пломбы: не перепечатаны
 
 ## FILE_MAP
-- MAP.md: 46 строк (44 узла), дрейфа нет
-- W50: web_db 264 (SWR + нормализация page_blocks), web_seed 313 (плейсхолдеры + генератор миграции)
-- W51: web_index 101 (чистый каркас), web_styles 252 (светлая тема + зазоры блоков)
+- MAP.md: 48 строк (46 узлов), дрейфа нет
+- web_mod_core src/web/modules/core_widgets.js (206): реестр виджетов, hero (фото/силуэт каратиста), stats, schedule_table, schedule_cards
+- web_mod_content src/web/modules/content_widgets.js (189): gyms_grid, trainers_grid, articles_reader (поиск + категории справа), rich_text
 
 ## DIFFS
-- W50: db.js — колонки show_title, title_color, settings, slot добираются по умолчанию, фильтрация на клиенте; seed.js — тренеры/достижения/расписание/блоки главной, withFallback, seedIfEmpty, buildMigrationSql
-- W51: index.html — color-scheme light, убраны утилитарные классы тела, noscript; styles.css — .block--hidden и тоны фона блоков (white/slate-50)
+- W52: модульная система виджетов — каждый модуль самоописываем, схема настроек (заголовок/цвет/фон + свои поля) регистрируется в реестре; функция длиннее 40 строк раздроблена после замечания утилиты
+- W53 (в работе): router.js, app.js — плавный роутер без мигания
 
 ## BENCH
 - G4: замеров ещё нет (skip)
 
 ## NEXT_PROMPT
-- дальше по плану MAGMA: модули src/web/modules/* и рендер блоков; очистка src/web/seeder.js (заменён seed.js)
+- W53: плавный роутер (DocumentFragment, сверка swap без очистки старого вида) + app.js на модулях
 - запреты: push только по «Одобряю push»; пломбы не перепечатывать; правка строго по билету
 
 ## ATTACH
-- unittest 3/3 OK; run: ЖЁЛТЫЙ (G1 ok, G2 ok, G3b 5/5, G5 ok; G4 skip); коммиты локальные
+- unittest 3/3 OK; run: ЖЁЛТЫЙ (G1 ok, G2 ok, G3b 5/5, G5 ok; G4 skip)
