@@ -1,4 +1,4 @@
-# MAP v3 | project=DetProf-stand | entry=src/nodes/site_check.py | loc=45/80
+# MAP v3 | project=DetProf-stand | entry=src/nodes/site_check.py | loc=46/80
 # legend: U=node E=edge A=asset | col2: *=под пломбой -=живой | col5: -> = без договорных стыков (техзона) | bud:- = бюджета нет
 U config detprof/config.py - 101 -> raid:off bud:- entry:no nb:seals,cli
 U relay detprof/relay.py - 185 -> raid:off bud:- entry:no nb:config,seals
@@ -29,7 +29,7 @@ U web_builder_css src/web/builder.css - 2 -> raid:off bud:- entry:no nb:-
 U web_login src/web/login.js - 249 -> raid:off bud:- entry:no nb:-
 U web_admin src/web/admin.js - 81 -> raid:off bud:- entry:no nb:-
 U web_app src/web/app.js - 156 -> raid:off bud:- entry:no nb:-
-U web_db src/web/db.js - 216 -> raid:off bud:- entry:no nb:-
+U web_db src/web/db.js - 264 -> raid:off bud:- entry:no nb:-
 U web_blocks src/web/blocks.js - 298 -> raid:off bud:- entry:no nb:-
 U web_router src/web/router.js - 136 -> raid:off bud:- entry:no nb:-
 U web_builder src/web/builder.js - 323 -> raid:off bud:- entry:no nb:-
@@ -43,3 +43,4 @@ U web_articles src/web/views/articles.js - 200 -> raid:off bud:- entry:no nb:-
 U web_seeder src/web/seeder.js - 163 -> raid:off bud:- entry:no nb:-
 U pages_sql supabase/migrations/001_pages_blocks.sql - 138 -> raid:off bud:- entry:no nb:-
 U core_tests tests/test_core_regression.py - 51 -> raid:off bud:- entry:no nb:site_check
+U web_seed src/web/seed.js - 313 -> raid:off bud:- entry:no nb:-
