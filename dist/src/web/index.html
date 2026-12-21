@@ -6,13 +6,6 @@
   <meta name="color-scheme" content="light">
   <title>Магма — спортивный клуб</title>
   <meta name="description" content="Спортивный клуб «Магма»: залы, расписание, тренеры и статьи.">
-  <script>
-    try {
-      var t = localStorage.getItem("magma-theme") || "cloud";
-      if (["cloud", "strict", "slate", "editorial"].indexOf(t) < 0) t = "cloud";
-      document.documentElement.dataset.theme = t;
-    } catch (e) {}
-  </script>
   <link rel="stylesheet" href="styles.css">
   <link rel="stylesheet" href="themes.css">
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
@@ -39,6 +32,7 @@
           </li>
         </ul>
       </nav>
+      <span class="chip chip--warn" id="net-status" role="status" hidden></span>
       <button class="btn btn--ghost header__admin" id="btn-admin" type="button" hidden>Управление</button>
       <label class="check header__live" id="live-edit-wrap" hidden>
         <input type="checkbox" id="live-edit-toggle">

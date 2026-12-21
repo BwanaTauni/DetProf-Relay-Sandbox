@@ -60,7 +60,10 @@ function scheduleRows(block, ctx) {
   const days = Array.isArray(s.days) && s.days.length ? s.days : null;
   return (ctx.schedule || []).filter((row) => {
     if (s.gymFilter && Number(row.gym_id) !== Number(s.gymFilter)) return false;
-    if (days && !days.includes(row.day_of_week)) return false;
+    if (days) {
+      const dow = Number(row.day_of_week);
+      if (!days.some((d) => d === row.day_of_week || d === dow)) return false;
+    }
     return true;
   });
 }
@@ -124,6 +127,11 @@ function gymsGrid(block, ctx) {
     const img = el("img", {
       class: "cover",
       attrs: { src: src || avatar(gym.name), alt: gym.name, loading: "lazy", decoding: "async" },
+    });
+    img.addEventListener("error", () => {
+      if (img.dataset.fallback === "1") return;
+      img.dataset.fallback = "1";
+      img.src = avatar(gym.name);
     });
     const meta = [gym.city, gym.address].filter(Boolean).join(", ");
     grid.append(el("div", { class: "card" }, img,
@@ -233,7 +241,7 @@ function articleCard(article) {
     el("h3", { class: "card__title", text: article.title }),
     article.category ? el("span", { class: "tag", text: article.category }) : null);
   return el("article", { class: "card article-card" }, meta,
-    el("p", { class: "muted", text: excerpt(article.content_html) }),
+    el("p", { class: "muted", text: excerpt(article.content_html) || "Текст готовится." }),
     el("button", { class: "btn btn--sm", text: "Читать", on: { click: () => openArticle(article) } }));
 }
 

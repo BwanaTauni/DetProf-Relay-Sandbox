@@ -24,6 +24,8 @@ let repaintTimer = null;
 let pop = null;
 let dragged = null;
 let dragging = false;
+let pDrag = null;
+let justDraggedUntil = 0;
 
 function injectStyles() {
   if (document.getElementById("live-edit-style")) return;
@@ -46,18 +48,16 @@ function injectStyles() {
     ".live-drop { outline: 2px dashed var(--accent); outline-offset: 4px; }",
     ".trainer-head { display: grid; grid-template-columns: 56px minmax(0, 1fr);",
     "  gap: var(--space-3); align-items: center; }",
-    ".trainer-head .card__title, .trainer-head .trainer-role { overflow: hidden;",
-    "  white-space: nowrap; text-overflow: ellipsis; }",
+    ".trainer-head .card__title, .trainer-head .trainer-role { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }",
     ".live-pop { position: absolute; top: 38px; right: 8px; z-index: 7; width: 190px;",
     "  padding: var(--space-3); display: grid; gap: 10px; background: var(--card);",
     "  border: 1px solid var(--line); border-radius: 10px; box-shadow: var(--shadow); }",
     ".live-pop__row { display: grid; gap: 6px; }",
-    ".live-pop__label { font-size: 11px; font-weight: 700; letter-spacing: .06em;",
-    "  text-transform: uppercase; color: var(--muted); }",
+    ".live-pop__label { font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }",
     ".live-pop__swatches { display: flex; gap: 6px; flex-wrap: wrap; }",
-    ".live-pop__swatch { width: 22px; height: 22px; padding: 0; cursor: pointer;",
-    "  border: 2px solid var(--line); border-radius: 6px; }",
+    ".live-pop__swatch { width: 22px; height: 22px; padding: 0; cursor: pointer; border: 2px solid var(--line); border-radius: 6px; }",
     ".live-pop__swatch.is-active { border-color: var(--ink); }",
+    ".live-ghost { position: fixed; z-index: 50; pointer-events: none; opacity: .85; box-shadow: var(--shadow); }",
   ].join("\n");
   const style = document.createElement("style");
   style.id = "live-edit-style";
@@ -113,23 +113,44 @@ function saveTitle(shell, node, prev) {
     toast("Заголовок не может быть пустым", "warn");
     return;
   }
+  if (text === prev) return;
   saveBlock(shell.__liveBlock, { title: text });
 }
 
-function saveBody(shell, node) {
+function saveBody(shell, node, prev) {
+  if (node.innerHTML === prev) return;
   saveBlock(shell.__liveBlock, { content_html: node.innerHTML });
 }
 
-function bindEditable(node, prev, onDone) {
+function bindEditable(node, prev, onDone, restore) {
   node.setAttribute("contenteditable", "true");
   node.setAttribute("spellcheck", "false");
+  const cancel = restore || ((n) => { n.textContent = prev; });
   node.addEventListener("keydown", (event) => {
+    if (event.key === "Escape") {
+      event.preventDefault();
+      cancel(node);
+      node.dataset.liveCancel = "1";
+      node.blur();
+      return;
+    }
+    if ((event.ctrlKey || event.metaKey) && event.key === "Enter") {
+      event.preventDefault();
+      node.blur();
+      return;
+    }
     if (event.key === "Enter" && node.tagName !== "DIV") {
       event.preventDefault();
       node.blur();
     }
   });
-  node.addEventListener("blur", () => onDone(node, prev));
+  node.addEventListener("blur", () => {
+    if (node.dataset.liveCancel === "1") {
+      delete node.dataset.liveCancel;
+      return;
+    }
+    onDone(node, prev);
+  });
 }
 
 function markActive(box, active) {
@@ -199,11 +220,14 @@ function attach(shell, block) {
   const title = titleOf(shell);
   if (title) bindEditable(title, title.textContent, (node, prev) => saveTitle(shell, node, prev));
   const body = bodyOf(shell, block);
-  if (body) bindEditable(body, "", (node) => saveBody(shell, node));
+  if (body) {
+    const prevHtml = body.innerHTML;
+    bindEditable(body, prevHtml, (node, prev) => saveBody(shell, node, prev),
+      (node) => { node.innerHTML = prevHtml; });
+  }
   const corner = el("button", {
     class: "live-edit-btn", text: "◐",
-    attrs: { type: "button", "aria-label": "Цвета и перетаскивание блока",
-      title: "Цвета и перетаскивание блока" },
+    attrs: { type: "button", "aria-label": "Цвета и перетаскивание блока", title: "Цвета и перетаскивание блока" },
   });
   corner.draggable = true;
   corner.addEventListener("dragstart", (event) => {
@@ -214,11 +238,13 @@ function attach(shell, block) {
   });
   corner.addEventListener("dragend", () => {
     dragged = null;
+    clearDropMarks();
     setTimeout(() => { dragging = false; }, 0);
   });
+  corner.addEventListener("pointerdown", pointerDown);
   corner.addEventListener("click", (event) => {
     event.stopPropagation();
-    if (dragging) {
+    if (dragging || Date.now() < justDraggedUntil) {
       dragging = false;
       return;
     }
@@ -237,8 +263,7 @@ async function decorate() {
   } catch (err) {
     rows = [];
   }
-  const boxes = [[view, "main"], [side, "sidebar"]];
-  for (const [box, slot] of boxes) {
+  for (const [box, slot] of [[view, "main"], [side, "sidebar"]]) {
     if (!box) continue;
     const shells = [...box.children].filter(isShell);
     const slotRows = rows.filter((b) => b.slot === slot);
@@ -329,6 +354,78 @@ function dropShell(box, y) {
   }
 }
 
+// Указаное перетаскивание (touch/pen): на десктопе работает нативный DnD,
+// на мобильных точках — указные события с «левой» копией блока.
+function isPointerLike(event) {
+  return event.pointerType === "touch" || event.pointerType === "pen";
+}
+
+function dropBoxAt(x, y) {
+  const under = document.elementFromPoint(x, y);
+  const box = under && under.closest ? under.closest("#view, #sidebar") : null;
+  return box || null;
+}
+
+function clearDropMarks() {
+  for (const id of ["view", "sidebar"]) {
+    const box = document.getElementById(id);
+    if (box) box.classList.remove("live-drop");
+  }
+}
+
+function pointerDown(event) {
+  if (!on || !isPointerLike(event) || event.button !== 0) return;
+  const target = event.target;
+  if (!target || !target.closest || !target.closest(".live-edit-btn")) return;
+  const shell = target.closest(".card, .hero");
+  if (!shell) return;
+  event.preventDefault();
+  const ghost = shell.cloneNode(true);
+  ghost.classList.add("live-ghost");
+  const r = shell.getBoundingClientRect();
+  ghost.style.width = (r.width || 240) + "px";
+  ghost.style.left = event.clientX + "px";
+  ghost.style.top = event.clientY + "px";
+  document.body.append(ghost);
+  pDrag = { shell, ghost };
+  dragged = shell;
+  dragging = true;
+  window.addEventListener("pointermove", pointerMove);
+  window.addEventListener("pointerup", pointerUp);
+  window.addEventListener("pointercancel", pointerCancel);
+}
+
+function pointerMove(event) {
+  if (!pDrag) return;
+  pDrag.ghost.style.left = event.clientX + "px";
+  pDrag.ghost.style.top = event.clientY + "px";
+  const box = dropBoxAt(event.clientX, event.clientY);
+  clearDropMarks();
+  if (box) box.classList.add("live-drop");
+}
+
+function finishPointerDrag() {
+  dragged = null;
+  dragging = false;
+  justDraggedUntil = Date.now() + 350;
+  window.removeEventListener("pointermove", pointerMove);
+  window.removeEventListener("pointerup", pointerUp);
+  window.removeEventListener("pointercancel", pointerCancel);
+  pDrag = null;
+}
+
+function pointerUp(event) {
+  if (!pDrag) return;
+  const box = dropBoxAt(event.clientX, event.clientY);
+  pDrag.ghost.remove();
+  clearDropMarks();
+  if (box) dropShell(box, event.clientY);
+  else toast("Перетаскивание отменено", "ok");
+  finishPointerDrag();
+}
+
+function pointerCancel() { if (!pDrag) return; pDrag.ghost.remove(); clearDropMarks(); finishPointerDrag(); }
+
 function wireDnD() {
   for (const id of ["view", "sidebar"]) {
     const box = document.getElementById(id);
@@ -336,7 +433,7 @@ function wireDnD() {
     box.addEventListener("dragover", (event) => {
       if (!on || !dragged) return;
       event.preventDefault();
-      event.dataTransfer.dropEffect = "move";
+      if (event.dataTransfer) event.dataTransfer.dropEffect = "move";
       box.classList.add("live-drop");
     });
     box.addEventListener("dragleave", () => box.classList.remove("live-drop"));
@@ -384,6 +481,15 @@ function init() {
   });
   syncAdmin();
   box.addEventListener("change", () => setMode(box.checked));
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && pop) closePop();
+  });
+  document.addEventListener("click", (event) => {
+    if (!pop) return;
+    if (pop.contains(event.target)) return;
+    if (event.target && event.target.closest && event.target.closest(".live-edit-btn")) return;
+    closePop();
+  });
   watchView();
   wireDnD();
 }

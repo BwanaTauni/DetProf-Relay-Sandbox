@@ -26,14 +26,14 @@ U site_rules src/site_rules.py - 173 -> raid:off bud:- entry:no nb:-
 U web_index src/web/index.html - 68 -> raid:off bud:- entry:no nb:-
 E web_inline_edit web_ui # inline_edit.js: импортирует el, toast из ui.js
 E web_inline_edit web_db # inline_edit.js: импортирует updateRow, loadRows из db.js
-U web_inline_edit src/web/inline_edit.js - 391 -> raid:off bud:- entry:no nb:web_ui,web_db
+U web_inline_edit src/web/inline_edit.js - 497 -> raid:off bud:- entry:no nb:web_ui,web_db
 U web_themes src/web/themes.css - 37 -> raid:off bud:- entry:no nb:web_styles
 E web_themes web_styles # темы: styles.css потребляет токены themes.css (--space/--radius/--accent)
 U web_styles src/web/styles.css - 392 -> raid:off bud:- entry:no nb:web_themes
 U web_ui src/web/ui.js - 177 -> raid:off bud:- entry:no nb:-
 U web_db src/web/db.js - 323 -> raid:off bud:- entry:no nb:-
 U web_seed src/web/seed.js - 293 -> raid:off bud:- entry:no nb:-
-U web_blocks src/web/blocks.js - 334 -> raid:off bud:- entry:no nb:-
+U web_blocks src/web/blocks.js - 342 -> raid:off bud:- entry:no nb:-
 U web_app src/web/app.js - 441 -> raid:off bud:- entry:no nb:-
 U web_admin src/web/admin.js - 449 -> raid:off bud:- entry:no nb:web_admin_content
 E web_admin web_admin_content # вкладки: admin.js динамически импортирует renderClubTab/renderTeamArticlesTab
