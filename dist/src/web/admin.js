@@ -1,7 +1,34 @@
 /* admin.js — модалка «Управление»: блоки страниц, вкладки, живое превью */
-import { el, btn, field, toast, openModal, confirmDialog, emptyState, skeleton } from "./ui.js";
+import { el, btn, field, toast, openModal, emptyState, skeleton } from "./ui.js";
 import { updateRow, insertRow, deleteRow, signOut } from "./db.js";
 import { DAY_NAMES } from "./seed.js";
+
+// Подтверждение с корректным порядком: resolve ПЕРЕД закрытием модалки,
+// иначе onClose отменяет ответ (способ, которым ui.confirmDialog ломает OK).
+export function confirmAction(message, opts = {}) {
+  return new Promise((resolve) => {
+    let done = false;
+    const finish = (value) => {
+      if (done) return;
+      done = true;
+      resolve(value);
+    };
+    const okBtn = btn(opts.okText || "Подтвердить", opts.danger ? "warn" : "primary", () => {
+      finish(true);
+      modal.close();
+    });
+    const cancelBtn = btn("Отмена", "ghost", () => {
+      finish(false);
+      modal.close();
+    });
+    const content = el("div", { class: "stack" },
+      el("p", { text: message }),
+      el("div", { class: "row" }, okBtn, cancelBtn));
+    const modal = openModal({ title: opts.title || "Подтверждение", content,
+      onClose: () => finish(false) });
+    okBtn.focus();
+  });
+}
 
 const MODULES = [
   ["hero", "Баннер"],
@@ -17,6 +44,9 @@ const MODULES = [
 ];
 
 const PALETTE = ["#c2410c", "#9a3412", "#1c1917", "#57534e", "#047857", "#b45309"];
+
+// Номер активной вкладки: загрузка пишет контент только для текущей вкладки.
+let tabSeq = 0;
 
 export function openAdmin(opts) {
   const tabs = [
@@ -35,45 +65,71 @@ export function openAdmin(opts) {
     buttons.push(button);
     tabsBox.append(button);
   }
-  const refreshBtn = btn("Обновить превью", "ghost", async () => {
-    await opts.refresh();
-    toast("Превью обновлено", "ok");
-  });
-  const logoutBtn = btn("Выйти", "ghost", async () => {
-    await signOut();
-    modal.close();
-    toast("Сеанс завершён", "ok");
-  });
+  const refreshBtn = btn("Обновить превью", "ghost", () => refreshPreview(refreshBtn, opts));
+  const logoutBtn = btn("Выйти", "ghost", () => signOutFlow(logoutBtn, modal));
   body.append(tabsBox, content, el("div", { class: "row" }, refreshBtn, logoutBtn));
   const modal = openModal({ title: "Управление сайтом", content: body });
   switchTab("club", content, opts, buttons);
+}
+
+async function refreshPreview(button, opts) {
+  button.disabled = true;
+  try {
+    await opts.refresh();
+    toast("Превью обновлено", "ok");
+  } catch (err) {
+    toast("Не удалось обновить превью", "warn");
+  } finally {
+    button.disabled = false;
+  }
+}
+
+async function signOutFlow(button, modal) {
+  button.disabled = true;
+  try {
+    await signOut();
+    toast("Сеанс завершён", "ok");
+  } finally {
+    button.disabled = false;
+  }
+  modal.close();
 }
 
 function switchTab(name, content, opts, buttons) {
   for (const button of buttons) {
     button.classList.toggle("is-active", button.dataset.tab === name);
   }
+  const seq = tabSeq + 1;
+  tabSeq = seq;
   content.replaceChildren(skeleton("page"));
   if (name === "blocks") {
     renderBlocksTab(content, opts);
     return;
   }
-  loadTabModule(name, content, opts);
+  loadTabModule(name, content, opts, seq);
 }
 
-async function loadTabModule(name, content, opts) {
+async function loadTabModule(name, content, opts, seq) {
   try {
     const mod = await import(name === "data" ? "./admin_data.js" : "./admin_content.js");
     const fn = name === "data" ? mod.renderGymsTab
       : (name === "content" ? mod.renderTeamArticlesTab : mod.renderClubTab);
     const node = await fn(opts);
+    if (seq !== tabSeq) return;
     content.replaceChildren(node || emptyState({ title: "Вкладка пуста" }));
   } catch (err) {
-    content.replaceChildren(emptyState({
-      title: "Вкладка ещё не готова",
-      text: "Раздел появится после обновления страницы.",
-    }));
+    if (seq !== tabSeq) return;
+    content.replaceChildren(errorState(err, () => loadTabModule(name, content, opts, seq)));
   }
+}
+
+function errorState(err, onRetry) {
+  return emptyState({
+    title: "Вкладку не удалось загрузить",
+    text: String((err && err.message) || err || "Проверьте соединение и попробуйте ещё раз."),
+    actionText: "Повторить",
+    onAction: onRetry,
+  });
 }
 
 async function save(block, patch, opts) {
@@ -83,13 +139,17 @@ async function save(block, patch, opts) {
     await opts.refresh();
     return;
   }
-  const res = await updateRow("page_blocks", block.id, patch);
-  if (res.error) {
-    toast(res.error, "warn");
-    return;
+  try {
+    const res = await updateRow("page_blocks", block.id, patch);
+    if (res.error) {
+      toast(res.error, "warn");
+      return;
+    }
+    toast("Сохранено", "ok");
+    await opts.refresh();
+  } catch (err) {
+    toast("Не удалось сохранить: проверьте соединение", "warn");
   }
-  toast("Сохранено", "ok");
-  await opts.refresh();
 }
 
 function saveSetting(block, key, value, opts) {
@@ -98,30 +158,43 @@ function saveSetting(block, key, value, opts) {
   save(block, { settings }, opts);
 }
 
-function moveBlock(block, dir, pageBlocks, opts) {
-  const index = pageBlocks.indexOf(block);
-  const target = index + dir;
-  if (index < 0 || target < 0 || target >= pageBlocks.length) return;
-  const other = pageBlocks[target];
-  pageBlocks[target] = block;
-  pageBlocks[index] = other;
-  pageBlocks.forEach((item, i) => {
-    item.sort_order = (i + 1) * 10;
-    if (!item.__demo) updateRow("page_blocks", item.id, { sort_order: item.sort_order });
-  });
+async function moveBlock(block, dir, opts) {
+  const data = opts.getData();
+  const all = data.blocks || [];
+  const slots = [];
+  for (let i = 0; i < all.length; i += 1) {
+    if (Number(all[i].page_id) === Number(block.page_id)) slots.push(i);
+  }
+  const from = slots.indexOf(all.indexOf(block));
+  const to = from + dir;
+  if (from < 0 || to < 0 || to >= slots.length) return;
+  const first = slots[from];
+  const second = slots[to];
+  const tmp = all[first];
+  all[first] = all[second];
+  all[second] = tmp;
+  for (let k = 0; k < slots.length; k += 1) {
+    const item = all[slots[k]];
+    item.sort_order = (k + 1) * 10;
+    if (!item.__demo && item.id) {
+      const res = await updateRow("page_blocks", item.id, { sort_order: item.sort_order });
+      if (res.error) toast(res.error, "warn");
+    }
+  }
   toast("Порядок обновлён", "ok");
   opts.refresh();
   opts.repaint();
 }
 
 function removeBlock(block, opts) {
-  confirmDialog("Удалить блок «" + (block.title || block.module) + "»?", {
+  confirmAction("Удалить блок «" + (block.title || block.module) + "»?", {
     danger: true, okText: "Удалить", title: "Удаление блока",
   }).then(async (ok) => {
     if (!ok) return;
     if (block.__demo) {
       const data = opts.getData();
-      data.blocks.splice(data.blocks.indexOf(block), 1);
+      const at = data.blocks.indexOf(block);
+      if (at >= 0) data.blocks.splice(at, 1);
       toast("Демо-блок удалён", "ok");
     } else {
       const res = await deleteRow("page_blocks", block.id);
@@ -149,7 +222,7 @@ function colorEditor(block, opts) {
   }
   const input = el("input", {
     class: "color-input",
-    attrs: { type: "color", value: block.title_color || "#c2410c", "aria-label": "Свой цвет" },
+    attrs: { type: "color", value: block.title_color || PALETTE[0], "aria-label": "Свой цвет" },
   });
   input.addEventListener("change", () => save(block, { title_color: input.value }, opts));
   wrap.append(input);
@@ -169,7 +242,8 @@ function areaEditor(value, onChange) {
 }
 
 function statsItemsEditor(block, opts) {
-  return areaEditor((block.settings.items || []).map((i) => i.value + " | " + i.label).join("\n"), (v) => {
+  const items = (block.settings && block.settings.items) || [];
+  return areaEditor(items.map((i) => i.value + " | " + i.label).join("\n"), (v) => {
     const items = v.split("\n").filter(Boolean).map((line) => {
       const parts = line.split("|");
       return { value: (parts[0] || "").trim(), label: (parts[1] || "").trim() };
@@ -236,28 +310,31 @@ function settingsFields(block, opts) {
   return fields;
 }
 
-function blockCard(block, pageBlocks, opts) {
+function toggleField(label, checked, onChange) {
+  const box = el("input", { attrs: { type: "checkbox" } });
+  box.checked = Boolean(checked);
+  box.addEventListener("change", () => onChange(box.checked));
+  return field(label, box);
+}
+
+function blockCard(block, opts) {
   const card = el("div", {
     class: "block-card" + (block.is_visible === false ? " is-hidden" : ""),
   });
   const moduleLabel = MODULES.find((m) => m[0] === block.module);
   const up = el("button", { class: "icon-btn", text: "↑", attrs: { "aria-label": "Выше" } });
   const down = el("button", { class: "icon-btn", text: "↓", attrs: { "aria-label": "Ниже" } });
-  up.addEventListener("click", () => moveBlock(block, -1, pageBlocks, opts));
-  down.addEventListener("click", () => moveBlock(block, 1, pageBlocks, opts));
+  up.addEventListener("click", () => moveBlock(block, -1, opts));
+  down.addEventListener("click", () => moveBlock(block, 1, opts));
   const del = btn("Удалить", "warn", () => removeBlock(block, opts));
   card.append(el("div", { class: "row" }, up, down,
     el("strong", { class: "grow", text: (moduleLabel ? moduleLabel[1] : block.module) }),
     del));
   card.append(field("Заголовок", textEditor(block.title, (v) => save(block, { title: v }, opts))));
-  const showTitle = el("input", { attrs: { type: "checkbox" } });
-  showTitle.checked = block.show_title !== false;
-  showTitle.addEventListener("change", () => save(block, { show_title: showTitle.checked }, opts));
-  card.append(field("Показывать заголовок", showTitle));
-  const visible = el("input", { attrs: { type: "checkbox" } });
-  visible.checked = block.is_visible !== false;
-  visible.addEventListener("change", () => save(block, { is_visible: visible.checked }, opts));
-  card.append(field("Блок виден", visible));
+  card.append(toggleField("Показывать заголовок", block.show_title !== false,
+    (v) => save(block, { show_title: v }, opts)));
+  card.append(toggleField("Блок виден", block.is_visible !== false,
+    (v) => save(block, { is_visible: v }, opts)));
   card.append(field("Цвет заголовка", colorEditor(block, opts)));
   const tone = el("select", { class: "select" },
     el("option", { text: "Белый", attrs: { value: "white" } }),
@@ -315,7 +392,7 @@ function renderBlocksTab(content, opts) {
         .filter((b) => Number(b.page_id) === Number(state.pageId) && b.slot === slot)
         .sort((a, b) => (a.sort_order || 0) - (b.sort_order || 0));
       const box = el("div", { class: "block-list" });
-      for (const block of rows) box.append(blockCard(block, rows, opts));
+      for (const block of rows) box.append(blockCard(block, opts));
       if (!rows.length) {
         box.append(el("p", { class: "muted", text: "В этой колонке пока нет блоков." }));
       }
@@ -333,6 +410,10 @@ function renderBlocksTab(content, opts) {
 }
 
 async function addBlock(pageId, slot, module, opts) {
+  if (!pageId) {
+    toast("Сначала выберите страницу", "warn");
+    return;
+  }
   const data = opts.getData();
   const rows = (data.blocks || [])
     .filter((b) => Number(b.page_id) === Number(pageId) && b.slot === slot);
