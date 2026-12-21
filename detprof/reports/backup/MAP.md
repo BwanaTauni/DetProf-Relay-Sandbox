@@ -32,8 +32,9 @@ U web_db src/web/db.js - 323 -> raid:off bud:- entry:no nb:-
 U web_seed src/web/seed.js - 293 -> raid:off bud:- entry:no nb:-
 U web_blocks src/web/blocks.js - 333 -> raid:off bud:- entry:no nb:-
 U web_app src/web/app.js - 353 -> raid:off bud:- entry:no nb:-
-U web_admin src/web/admin.js - 368 -> raid:off bud:- entry:no nb:-
-U web_admin_content src/web/admin_content.js - 324 -> raid:off bud:- entry:no nb:-
+U web_admin src/web/admin.js - 368 -> raid:off bud:- entry:no nb:web_admin_content
+E web_admin web_admin_content # вкладки: admin.js динамически импортирует renderClubTab/renderTeamArticlesTab
+U web_admin_content src/web/admin_content.js - 421 -> raid:off bud:- entry:no nb:web_admin
 U web_admin_data src/web/admin_data.js - 326 -> raid:off bud:- entry:no nb:-
 U pages_sql supabase/migrations/001_pages_blocks.sql - 138 -> raid:off bud:- entry:no nb:-
 U core_tests tests/test_core_regression.py - 51 -> raid:off bud:- entry:no nb:site_check

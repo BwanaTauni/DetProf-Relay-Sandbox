@@ -23,7 +23,10 @@ U wavelock detprof/wavelock.py - 220 -> raid:off bud:- entry:no nb:config,seals
 U gate_util detprof/gate_util.py - 153 -> raid:off bud:- entry:no nb:config,probe,heatmap,fixtures
 U site_check src/nodes/site_check.py - 193 -> raid:off bud:- entry:yes nb:site_rules
 U site_rules src/site_rules.py - 173 -> raid:off bud:- entry:no nb:-
-U web_index src/web/index.html - 69 -> raid:off bud:- entry:no nb:-
+U web_index src/web/index.html - 74 -> raid:off bud:- entry:no nb:-
+E web_inline_edit web_ui # inline_edit.js: импортирует el, toast из ui.js
+E web_inline_edit web_db # inline_edit.js: импортирует updateRow, loadRows из db.js
+U web_inline_edit src/web/inline_edit.js - 283 -> raid:off bud:- entry:no nb:web_ui,web_db
 U web_themes src/web/themes.css - 37 -> raid:off bud:- entry:no nb:web_styles
 E web_themes web_styles # темы: styles.css потребляет токены themes.css (--space/--radius/--accent)
 U web_styles src/web/styles.css - 360 -> raid:off bud:- entry:no nb:web_themes
