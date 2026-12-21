@@ -63,8 +63,10 @@ function contentEditor(article) {
 }
 
 async function saveArticle(article, values, opts) {
+  const data = opts.getData();
   if (article.__demo) {
     Object.assign(article, values);
+    if (!data.articles.includes(article)) data.articles.push(article);
     await opts.refresh();
     return { data: article };
   }
@@ -165,8 +167,9 @@ function articlesToolbar(opts, state, paint) {
   });
   const addBtn = btn("Новая статья", "primary", () => {
     const max = Math.max(0, ...(data.articles || []).map((a) => Number(a.sort_order) || 0));
+    const demo = Boolean(data.articles[0] && data.articles[0].__demo);
     articleEditor({
-      title: "", category: "Новости", content_html: "", sort_order: max + 10,
+      title: "", category: "Новости", content_html: "", sort_order: max + 10, __demo: demo,
     }, opts, paint);
   });
   return el("div", { class: "row" }, search, catSelect, addBtn);
