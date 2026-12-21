@@ -1,189 +1,326 @@
-// Панели «Расписание» и «Залы»: таблица, форма правки и фото в бакете media.
+/* admin_data.js — вкладка «Залы и расписание»: CRUD и фото в бакет media */
+import { el, btn, field, toast, confirmDialog, emptyState } from "./ui.js";
+import { insertRow, updateRow, deleteRow, uploadMedia, publicUrl } from "./db.js";
+import { DAY_NAMES, avatar } from "./seed.js";
 
-import { insertRow, updateRow, removeRow, uploadMedia, publicUrl } from "./db.js";
-import { TABLES } from "./views/home.js";
-
-const state = { table: "", rows: [], editing: null, note: null, host: null };
-
-function el(tag, className, text) {
-  const node = document.createElement(tag);
-  if (className) { node.className = className; }
-  if (text !== undefined) { node.textContent = text; }
-  return node;
+function isDemoSet(rows) {
+  return !rows.length || rows[0].__demo === true;
 }
 
-function say(text, isError) {
-  if (!state.note) { return; }
-  state.note.textContent = text;
-  state.note.className = isError ? "admin__error" : "admin__hint";
+function findPhotosHost(opts) {
+  return (opts.getData().blocks || []).find((b) => b.module === "gyms_grid") || null;
 }
 
-function button(caption, onClick, modifier) {
-  const node = el("button", modifier || "btn btn-sm btn-primary", caption);
-  node.type = "button";
-  node.addEventListener("click", onClick);
-  return node;
-}
-
-function fieldNode(name, caption, kind, value) {
-  const wrap = el("label", "admin__field");
-  wrap.append(el("span", "", caption));
-  let node = null;
-  if (kind === "area") {
-    node = el("textarea", "search__input");
-    node.rows = 3;
-    node.value = value || "";
-  } else if (kind === "photo") {
-    node = el("input", "search__input");
-    node.type = "file";
-    node.accept = "image/*";
-  } else {
-    node = el("input", "search__input");
-    node.type = kind === "number" ? "number" : "text";
-    node.value = value === undefined || value === null ? "" : String(value);
+function ensurePhotosHost(opts) {
+  const data = opts.getData();
+  let host = findPhotosHost(opts);
+  if (!host) {
+    host = {
+      page_id: data.pages[0] ? data.pages[0].id : 1,
+      slot: "main",
+      module: "gyms_grid",
+      title: "Наши залы",
+      show_title: true,
+      title_color: "",
+      bg_tone: "white",
+      content_html: "",
+      settings: { photos: {} },
+      sort_order: 5,
+      is_visible: true,
+      __demo: true,
+    };
+    data.blocks.push(host);
   }
-  node.name = name;
-  wrap.append(node);
-  return wrap;
+  if (!host.settings) host.settings = {};
+  if (!host.settings.photos) host.settings.photos = {};
+  return host;
 }
 
-function photoCell(item, name) {
-  const cell = el("td");
-  if (!item[name]) { cell.textContent = "—"; return cell; }
-  const img = el("img", "admin__logo");
-  img.src = publicUrl(item[name]);
-  img.alt = "Фото";
-  cell.append(img);
-  return cell;
+function gymPhoto(gym, opts) {
+  const host = findPhotosHost(opts);
+  const path = host && host.settings && host.settings.photos
+    ? host.settings.photos[gym.id] : "";
+  return path ? publicUrl(path) : "";
 }
 
-function findEditing() {
-  const hit = state.rows.find((item) => String(item.id) === String(state.editing));
-  return hit || {};
-}
-
-function listRow(item) {
-  const row = el("tr");
-  TABLES[state.table].columns.forEach(([name, , kind]) => {
-    if (kind === "photo") { row.append(photoCell(item, name)); return; }
-    const cell = el("td");
-    const value = item[name];
-    cell.textContent = value === undefined || value === null ? "" : String(value);
-    row.append(cell);
-  });
-  const actions = el("td", "admin__row");
-  actions.append(
-    button("Изменить", () => { state.editing = item.id; render(state.table, state.host); },
-      "btn btn-ghost btn-sm"),
-    button("Удалить", () => drop(item).catch((problem) => say(problem.message, true)),
-      "btn btn-ghost btn-sm"),
-  );
-  row.append(actions);
-  return row;
-}
-
-function list() {
-  const columns = TABLES[state.table].columns;
-  const wrap = el("div", "table-wrap");
-  const grid = el("table", "table table-sm");
-  const head = el("thead");
-  const hrow = el("tr");
-  columns.forEach(([, caption]) => { hrow.append(el("th", "", caption)); });
-  hrow.append(el("th", "", ""));
-  head.append(hrow);
-  const body = el("tbody");
-  if (!state.rows.length) {
-    const row = el("tr");
-    const cell = el("td", "muted", "Пока пусто. Нажмите «Добавить».");
-    cell.colSpan = columns.length + 1;
-    row.append(cell);
-    body.append(row);
-  }
-  state.rows.forEach((item) => body.append(listRow(item)));
-  grid.append(head, body);
-  wrap.append(grid);
-  return wrap;
-}
-
-function toolbar() {
-  const bar = el("div", "admin__row");
-  bar.append(
-    button("Добавить", () => { state.editing = ""; render(state.table, state.host); }),
-    el("span", "admin__hint", `Всего записей: ${state.rows.length}`),
-  );
-  return bar;
-}
-
-function values(form) {
-  const data = {};
-  TABLES[state.table].columns.forEach(([name, , kind]) => {
-    const node = form.elements[name];
-    if (!node || kind === "photo") { return; }
-    data[name] = kind === "number" ? Number(node.value) || 0 : node.value;
-  });
-  return data;
-}
-
-async function photoValue(form, row) {
-  const node = form.elements.photo_url;
-  if (!node || !node.files || !node.files.length) { return row.photo_url || ""; }
-  const path = await uploadMedia(node.files[0], state.table);
-  return publicUrl(path);
-}
-
-async function save(row, form) {
-  const data = values(form);
-  const hasPhoto = TABLES[state.table].columns.some((column) => column[2] === "photo");
-  if (hasPhoto) { data.photo_url = await photoValue(form, row); }
-  if (row && row.id) { await updateRow(state.table, row.id, data); }
-  else { await insertRow(state.table, data); }
-  state.editing = null;
-  await render(state.table, state.host);
-  say("Запись сохранена.");
-}
-
-async function drop(item) {
-  if (!window.confirm("Удалить запись?")) { return; }
-  await removeRow(state.table, item.id);
-  state.editing = null;
-  await render(state.table, state.host);
-  say("Запись удалена.");
-}
-
-function editor(row) {
-  const form = el("form", "admin__form");
-  TABLES[state.table].columns.forEach(([name, caption, kind]) => {
-    form.append(fieldNode(name, caption, kind, row[name]));
-  });
-  if (row.photo_url) {
-    const preview = el("img", "admin__logo");
-    preview.src = publicUrl(row.photo_url);
-    preview.alt = "Текущее фото";
-    form.append(preview);
-  }
-  const actions = el("div", "admin__row");
-  actions.append(
-    button("Сохранить", () => save(row, form).catch((problem) => say(problem.message, true))),
-    button("Отмена", () => { state.editing = null; render(state.table, state.host); },
-      "btn btn-ghost btn-sm"),
-  );
-  form.append(actions);
-  form.addEventListener("submit", (event) => event.preventDefault());
-  return form;
-}
-
-export async function render(table, host) {
-  state.table = table;
-  state.host = host;
-  host.textContent = "";
-  state.note = el("p", "admin__hint", "");
-  try {
-    state.rows = await TABLES[table].load();
-  } catch (error) {
-    host.append(el("p", "admin__error", `Данные не загрузились: ${error.message}`));
+async function uploadGymPhoto(gym, file, opts) {
+  const res = await uploadMedia(file, "gyms");
+  if (res.error) {
+    toast(res.error, "warn");
     return;
   }
-  host.append(toolbar());
-  if (state.editing !== null) { host.append(editor(findEditing())); }
-  host.append(list(), state.note);
+  const host = ensurePhotosHost(opts);
+  host.settings.photos[gym.id] = res.data.path;
+  if (host.__demo) {
+    toast("Фото сохранено: путь в демо-блоке", "ok");
+  } else {
+    const saved = await updateRow("page_blocks", host.id, { settings: host.settings });
+    if (saved.error) {
+      toast(saved.error, "warn");
+      return;
+    }
+    toast("Фото зала сохранено", "ok");
+  }
+  await opts.refresh();
+}
+
+async function saveGym(gym, patch, opts) {
+  Object.assign(gym, patch);
+  if (gym.__demo) {
+    toast("Демо-данные: изменение видно в превью", "ok");
+    await opts.refresh();
+    return;
+  }
+  const res = await updateRow("gyms", gym.id, patch);
+  if (res.error) {
+    toast(res.error, "warn");
+    return;
+  }
+  toast("Сохранено", "ok");
+  await opts.refresh();
+}
+
+async function removeGym(gym, opts) {
+  const data = opts.getData();
+  if (gym.__demo) {
+    data.gyms.splice(data.gyms.indexOf(gym), 1);
+    toast("Демо-зал удалён", "ok");
+  } else {
+    const res = await deleteRow("gyms", gym.id);
+    if (res.error) {
+      toast(res.error, "warn");
+      return;
+    }
+    toast("Зал удалён", "ok");
+  }
+  await opts.refresh();
+}
+
+async function addGym(opts, paint) {
+  const data = opts.getData();
+  const rows = data.gyms || [];
+  const draft = {
+    name: "Новый зал",
+    city: data.settings.city || "",
+    address: "",
+    sort_order: rows.length + 1,
+    __demo: true,
+  };
+  if (isDemoSet(rows)) {
+    data.gyms.push(draft);
+    toast("Демо-зал добавлен", "ok");
+  } else {
+    const res = await insertRow("gyms", {
+      name: draft.name, city: draft.city, address: draft.address, sort_order: draft.sort_order,
+    });
+    if (res.error) {
+      toast(res.error, "warn");
+      return;
+    }
+    toast("Зал добавлен", "ok");
+  }
+  await opts.refresh();
+  paint();
+}
+
+function gymCard(gym, opts, paint) {
+  const img = el("img", {
+    class: "cover",
+    attrs: { src: gymPhoto(gym, opts) || avatar(gym.name || "Зал"), alt: gym.name || "Зал" },
+  });
+  const uploadBtn = btn("Фото зала", "ghost", () => {
+    const input = el("input", { attrs: { type: "file", accept: "image/*" } });
+    input.addEventListener("change", async () => {
+      const file = input.files && input.files[0];
+      if (!file) return;
+      await uploadGymPhoto(gym, file, opts);
+      paint();
+    });
+    input.click();
+  });
+  const delBtn = btn("Удалить", "warn", () => {
+    confirmDialog("Удалить зал «" + (gym.name || "") + "»?", {
+      danger: true, okText: "Удалить", title: "Удаление зала",
+    }).then(async (ok) => {
+      if (!ok) return;
+      await removeGym(gym, opts);
+      paint();
+    });
+  });
+  const bind = (key, label) => {
+    const input = el("input", { class: "input", attrs: { value: gym[key] || "" } });
+    input.addEventListener("change", () => saveGym(gym, { [key]: input.value.trim() }, opts));
+    return field(label, input);
+  };
+  return el("div", { class: "card" }, img,
+    el("div", { class: "grid-2" }, bind("name", "Название"), bind("city", "Город")),
+    bind("address", "Адрес"),
+    el("div", { class: "row" }, uploadBtn, delBtn));
+}
+
+function gymsSection(opts) {
+  const data = opts.getData();
+  const listBox = el("div", { class: "stack" });
+  const paint = () => {
+    listBox.replaceChildren();
+    const rows = [...(data.gyms || [])].sort((a, b) => (a.sort_order || 0) - (b.sort_order || 0));
+    if (!rows.length) {
+      listBox.append(emptyState({ title: "Залов пока нет", text: "Добавьте первый зал." }));
+    }
+    for (const gym of rows) listBox.append(gymCard(gym, opts, paint));
+  };
+  paint();
+  return el("div", { class: "stack" },
+    el("div", { class: "row" }, btn("Добавить зал", "primary", () => addGym(opts, paint))),
+    listBox);
+}
+
+async function saveSchedule(row, patch, opts) {
+  Object.assign(row, patch);
+  if (row.__demo) {
+    toast("Демо-данные: изменение видно в превью", "ok");
+    await opts.refresh();
+    return;
+  }
+  const res = await updateRow("schedule", row.id, patch);
+  if (res.error) {
+    toast(res.error, "warn");
+    return;
+  }
+  toast("Сохранено", "ok");
+  await opts.refresh();
+}
+
+async function removeSchedule(row, opts) {
+  const data = opts.getData();
+  if (row.__demo) {
+    data.schedule.splice(data.schedule.indexOf(row), 1);
+    toast("Демо-занятие удалено", "ok");
+  } else {
+    const res = await deleteRow("schedule", row.id);
+    if (res.error) {
+      toast(res.error, "warn");
+      return;
+    }
+    toast("Занятие удалено", "ok");
+  }
+  await opts.refresh();
+}
+
+async function addSchedule(opts, paint, draft) {
+  const data = opts.getData();
+  const rows = data.schedule || [];
+  const base = {
+    gym_id: draft.gym_id,
+    day_of_week: draft.day_of_week,
+    time_range: draft.time_range || "18:00–19:00",
+    group_name: draft.group_name || "Новая группа",
+    trainer_name: draft.trainer_name || "",
+    sort_order: rows.length + 1,
+    __demo: true,
+  };
+  if (isDemoSet(rows)) {
+    data.schedule.push(base);
+    toast("Демо-занятие добавлено", "ok");
+  } else {
+    const res = await insertRow("schedule", {
+      gym_id: base.gym_id,
+      day_of_week: base.day_of_week,
+      time_range: base.time_range,
+      group_name: base.group_name,
+      trainer_name: base.trainer_name,
+      sort_order: base.sort_order,
+    });
+    if (res.error) {
+      toast(res.error, "warn");
+      return;
+    }
+    toast("Занятие добавлено", "ok");
+  }
+  await opts.refresh();
+  paint();
+}
+
+function scheduleRow(row, opts, paint) {
+  const bind = (key, label) => {
+    const input = el("input", { class: "input", attrs: { value: row[key] || "" } });
+    input.addEventListener("change", () => saveSchedule(row, { [key]: input.value.trim() }, opts));
+    return field(label, input);
+  };
+  const daySelect = el("select", { class: "select" });
+  for (let d = 1; d <= 7; d += 1) {
+    daySelect.append(el("option", { text: DAY_NAMES[d], attrs: { value: d } }));
+  }
+  daySelect.value = String(row.day_of_week || 1);
+  daySelect.addEventListener("change", () => {
+    saveSchedule(row, { day_of_week: Number(daySelect.value) }, opts);
+  });
+  const delBtn = btn("Удалить", "warn", () => {
+    confirmDialog("Удалить занятие «" + (row.group_name || "") + "»?", {
+      danger: true, okText: "Удалить", title: "Удаление занятия",
+    }).then(async (ok) => {
+      if (!ok) return;
+      await removeSchedule(row, opts);
+      paint();
+    });
+  });
+  return el("div", { class: "card" },
+    el("div", { class: "row" }, field("День", daySelect), bind("time_range", "Время"), delBtn),
+    el("div", { class: "grid-2" },
+      bind("group_name", "Группа"),
+      bind("trainer_name", "Тренер")));
+}
+
+function scheduleToolbar(data, state, opts, paint) {
+  const gymSelect = el("select", { class: "select" },
+    el("option", { text: "Все залы", attrs: { value: "" } }),
+    ...(data.gyms || []).map((g) => el("option", { text: g.name, attrs: { value: g.id } })));
+  gymSelect.addEventListener("change", () => {
+    state.gym = gymSelect.value;
+    paint();
+  });
+  const daySelect = el("select", { class: "select" });
+  daySelect.append(el("option", { text: "Все дни", attrs: { value: "" } }));
+  for (let d = 1; d <= 7; d += 1) {
+    daySelect.append(el("option", { text: DAY_NAMES[d], attrs: { value: d } }));
+  }
+  daySelect.addEventListener("change", () => {
+    state.day = daySelect.value;
+    paint();
+  });
+  const addBtn = btn("Добавить занятие", "primary", () => {
+    addSchedule(opts, paint, {
+      gym_id: Number(state.gym) || ((data.gyms[0] || {}).id || 1),
+      day_of_week: Number(state.day) || 1,
+    });
+  });
+  return el("div", { class: "row" }, gymSelect, daySelect, addBtn);
+}
+
+function scheduleSection(opts) {
+  const data = opts.getData();
+  const state = { gym: "", day: "" };
+  const listBox = el("div", { class: "stack" });
+  const paint = () => {
+    listBox.replaceChildren();
+    const rows = (data.schedule || []).filter((row) => {
+      if (state.gym && Number(row.gym_id) !== Number(state.gym)) return false;
+      if (state.day && Number(row.day_of_week) !== Number(state.day)) return false;
+      return true;
+    }).sort((a, b) => (a.sort_order || 0) - (b.sort_order || 0));
+    if (!rows.length) {
+      listBox.append(el("p", { class: "muted", text: "Занятий по фильтру нет." }));
+    }
+    for (const row of rows) listBox.append(scheduleRow(row, opts, paint));
+  };
+  paint();
+  return el("div", { class: "stack" }, scheduleToolbar(data, state, opts, paint), listBox);
+}
+
+export function renderGymsTab(opts) {
+  return el("div", { class: "stack" },
+    el("h3", { text: "Залы" }),
+    gymsSection(opts),
+    el("h3", { text: "Расписание" }),
+    scheduleSection(opts));
 }

@@ -1,154 +1,297 @@
-// Главный контроллер клуба «Магма»: загрузка настроек и меню, навигация,
-// выпадающее меню «Клуб», мобильное бургер-меню, вход и старт админки.
-// Роутер меняет виды без мигания; админка открывается по хэшу #admin.
+/* app.js — загрузка, hash-роутер, шапка без прыжков, сборка страниц из блоков */
+import { el, swap, skeleton, retryCard, toast, openModal, btn, field, emptyState } from "./ui.js";
+import {
+  ADMIN_PATH, FALLBACK, isAdmin, loadSettings, loadMenu, loadPages, loadBlocks,
+  loadGyms, loadSchedule, loadArticles, signIn, sendReset,
+} from "./db.js";
+import { DEMO, fill } from "./seed.js";
+import { renderBlock } from "./blocks.js";
 
-import { fetchSettings, fetchMenu, isConfigured } from "./db.js";
-import { CLUB_FALLBACK } from "./config.js";
-import { seedIfEmpty } from "./seed.js";
-import { startAdmin } from "./admin.js";
-import { openLogin } from "./auth.js";
-import { start as startRouter } from "./router.js";
-import "./widgets.js";
+let data = null;
 
-const state = { clubName: CLUB_FALLBACK, settings: {}, menu: [] };
-
-function byId(id) {
-  return document.getElementById(id);
+async function loadAll() {
+  const results = await Promise.all([
+    loadSettings(), loadMenu(), loadPages(true), loadBlocks(true),
+    loadGyms(), loadSchedule(), loadArticles(),
+  ]);
+  const [settingsRows, menuRows, pagesRows, blocksRows, gymsRows, scheduleRows, articlesRows] = results;
+  const settings = settingsRows.length ? settingsRows[0] : DEMO.settings;
+  const gyms = fill("gyms", gymsRows);
+  const schedule = fill("schedule", scheduleRows);
+  const articles = fill("articles", articlesRows);
+  return {
+    settings,
+    menu: fill("menu", menuRows),
+    pages: fill("pages", pagesRows),
+    blocks: fill("blocks", blocksRows),
+    gyms,
+    schedule,
+    articles,
+    ctx: {
+      settings,
+      gyms,
+      schedule,
+      articles,
+      team: fill("team", []),
+      awards: fill("awards", []),
+      contacts: fill("contacts", []),
+    },
+  };
 }
 
-function setText(id, value) {
-  const node = byId(id);
-  if (node && value) {
-    node.textContent = value;
+function toHash(href) {
+  const value = String(href || "").trim();
+  if (!value) return "#/";
+  if (value.startsWith("#")) return value;
+  return "#" + (value.startsWith("/") ? value : "/" + value);
+}
+
+function renderHeader() {
+  const settings = data ? data.settings : FALLBACK;
+  const name = settings.club_name || FALLBACK.club_name || "Магма";
+  document.getElementById("club-name").textContent = name;
+  const img = document.getElementById("club-logo");
+  const mark = document.querySelector(".logo__mark");
+  const logoUrl = settings.logo_url || "";
+  if (logoUrl) {
+    img.src = logoUrl;
+    img.alt = name;
+    img.removeAttribute("hidden");
+    if (mark) mark.setAttribute("hidden", "");
+  }
+  const list = document.getElementById("menu-list");
+  const clubItem = document.getElementById("btn-club").parentElement;
+  for (const node of [...list.children]) {
+    if (node !== clubItem) node.remove();
+  }
+  for (const item of data.menu) {
+    if (item.is_visible === false) continue;
+    if (item.title === "Клуб" || item.href === "#/club") continue;
+    const link = el("a", {
+      class: "nav__link",
+      text: item.title,
+      attrs: { href: toHash(item.href) },
+    });
+    list.append(el("li", { class: "nav__item" }, link));
+  }
+  const drop = document.getElementById("drop-club");
+  drop.replaceChildren();
+  for (const page of data.pages) {
+    if (page.is_visible === false) continue;
+    const href = page.slug === "home" ? "#/" : "#/" + page.slug;
+    drop.append(el("a", {
+      class: "dropdown__link", text: page.title || page.slug, attrs: { href },
+    }));
   }
 }
 
-function showNotice(message) {
-  const box = byId("site-notice");
-  if (!box) {
-    return;
-  }
-  box.textContent = message;
-  box.hidden = !message;
+function renderFooter() {
+  const settings = data ? data.settings : FALLBACK;
+  document.getElementById("footer-club").textContent =
+    "Спортивный клуб «" + (settings.club_name || "Магма") + "»";
+  document.getElementById("footer-city").textContent = settings.city || FALLBACK.city || "";
+  const phone = settings.phone || FALLBACK.phone || "";
+  document.getElementById("footer-phone").textContent = phone || "—";
 }
 
-function applySettings(settings) {
-  const name = settings.club_name || CLUB_FALLBACK;
-  state.clubName = name;
-  setText("club-name", name);
-  setText("footer-city", settings.city);
-  setText("footer-phone", settings.phone);
-  const logo = byId("club-logo");
-  if (logo && settings.logo_url) {
-    logo.src = settings.logo_url;
-    logo.hidden = false;
-  }
+function pickPage(slug) {
+  const pages = data.pages || [];
+  const hit = pages.find((p) => p.slug === slug);
+  if (hit) return hit;
+  if (!slug || slug === "home") return pages[0] || null;
+  return { slug, title: slug, sort_order: 0, is_visible: true };
 }
 
-function renderMenu(items) {
-  const list = byId("menu-list");
-  if (!list) {
-    return;
-  }
-  list.textContent = "";
-  const external = (items || [])
-    .filter((item) => item.is_visible !== false)
-    .filter((item) => /^https?:\/\//i.test(item.href || ""))
+function renderPage(slug, view, side) {
+  const page = pickPage(slug);
+  const pageId = page ? page.id : null;
+  const rows = (data.blocks || [])
+    .filter((b) => pageId != null && Number(b.page_id) === Number(pageId))
     .sort((a, b) => (a.sort_order || 0) - (b.sort_order || 0));
-  for (const item of external) {
-    const li = document.createElement("li");
-    const link = document.createElement("a");
-    link.className = "nav__link";
-    link.href = item.href;
-    link.rel = "noopener";
-    link.textContent = item.title || "Ссылка";
-    li.append(link);
-    list.append(li);
+  const fragMain = document.createDocumentFragment();
+  const fragSide = document.createDocumentFragment();
+  for (const block of rows) {
+    const node = renderBlock(block, data.ctx);
+    if (block.slot === "sidebar") fragSide.append(node);
+    else fragMain.append(node);
+  }
+  if (!rows.length) {
+    fragMain.append(emptyState({
+      title: "Страница «" + (page ? page.title || page.slug : slug) + "» готовится",
+      text: "Блоки ещё не добавлены.",
+      actionText: "На главную",
+      onAction: () => { window.location.hash = "#/"; },
+    }));
+  }
+  view.replaceChildren(fragMain);
+  side.replaceChildren(fragSide);
+  document.title = (page && page.title ? page.title + " — " : "") + "Магма";
+  markActive(slug);
+}
+
+function markActive(slug) {
+  const href = slug === "home" || !slug ? "#/" : "#/" + slug;
+  for (const link of document.querySelectorAll(".nav__link, .dropdown__link")) {
+    if (link.getAttribute("href") === href) link.setAttribute("aria-current", "page");
+    else link.removeAttribute("aria-current");
   }
 }
 
-function closeMenus() {
-  const nav = byId("main-nav");
-  const burger = byId("burger");
-  const submenu = byId("club-submenu");
-  const toggle = byId("club-toggle");
-  if (nav && burger) {
-    nav.classList.remove("nav--open");
-    burger.setAttribute("aria-expanded", "false");
-  }
-  if (submenu && toggle) {
-    submenu.hidden = true;
-    toggle.setAttribute("aria-expanded", "false");
+async function route(slug, silent) {
+  const view = document.getElementById("view");
+  const side = document.getElementById("sidebar");
+  if (!silent) swap(view, skeleton("page"));
+  try {
+    if (!data) data = await loadAll();
+    renderHeader();
+    renderFooter();
+    renderPage(slug, view, side);
+  } catch (err) {
+    swap(view, retryCard("", () => { data = null; route(slug); }));
   }
 }
 
-function setupBurger() {
-  const burger = byId("burger");
-  const nav = byId("main-nav");
-  if (!burger || !nav) {
+export async function refreshPage() {
+  data = null;
+  await route(currentSlug(), true);
+}
+
+function currentSlug() {
+  const hash = window.location.hash || "";
+  if (!hash.startsWith("#/")) return "home";
+  return hash.slice(2) || "home";
+}
+
+async function refreshAdminButton() {
+  const ok = await isAdmin();
+  const btnAdmin = document.getElementById("btn-admin");
+  if (ok) btnAdmin.removeAttribute("hidden");
+  else btnAdmin.setAttribute("hidden", "");
+  return ok;
+}
+
+async function openAdminFlow() {
+  const ok = await refreshAdminButton();
+  if (!ok) {
+    openLogin();
     return;
   }
+  const mod = await import("./admin.js");
+  mod.openAdmin({ getData: () => data, refresh: refreshPage });
+}
+
+function openLogin() {
+  const email = el("input", {
+    class: "input",
+    attrs: { type: "email", placeholder: "admin@example.com", autocomplete: "username" },
+  });
+  const pass = el("input", {
+    class: "input", attrs: { type: "password", autocomplete: "current-password" },
+  });
+  const submit = btn("Войти", "primary", async () => {
+    submit.disabled = true;
+    const res = await signIn(email.value.trim(), pass.value);
+    submit.disabled = false;
+    if (res.error) {
+      toast(res.error, "warn");
+      return;
+    }
+    const ok = await isAdmin();
+    if (!ok) {
+      toast("Нет прав администратора.", "warn");
+      return;
+    }
+    modal.close();
+    toast("Добро пожаловать!", "ok");
+    const mod = await import("./admin.js");
+    mod.openAdmin({ getData: () => data, refresh: refreshPage });
+  });
+  const forgot = btn("Забыли пароль?", "ghost", () => {
+    modal.close();
+    openRestore();
+  });
+  const content = el("div", { class: "stack" },
+    field("Электронная почта", email),
+    field("Пароль", pass),
+    el("div", { class: "row" }, submit, forgot));
+  const modal = openModal({ title: "Вход для управления", content });
+}
+
+function openRestore() {
+  const email = el("input", {
+    class: "input", attrs: { type: "email", placeholder: "admin@example.com" },
+  });
+  const submit = btn("Отправить ссылку", "primary", async () => {
+    submit.disabled = true;
+    const res = await sendReset(email.value.trim());
+    submit.disabled = false;
+    if (res.error) {
+      toast(res.error, "warn");
+      return;
+    }
+    modal.close();
+    toast("Письмо для восстановления отправлено.", "ok");
+  });
+  const content = el("div", { class: "stack" },
+    field("Электронная почта", email),
+    el("p", { class: "muted", text: "Пришлём ссылку для смены пароля." }),
+    el("div", { class: "row" }, submit));
+  const modal = openModal({ title: "Восстановление пароля", content });
+}
+
+function wireHeader() {
+  const burger = document.getElementById("burger");
+  const nav = document.getElementById("main-nav");
   burger.addEventListener("click", () => {
-    const open = nav.classList.toggle("nav--open");
+    const open = nav.classList.toggle("is-open");
     burger.setAttribute("aria-expanded", String(open));
   });
-}
-
-function setupDropdown() {
-  const toggle = byId("club-toggle");
-  const submenu = byId("club-submenu");
-  if (!toggle || !submenu) {
-    return;
-  }
-  toggle.addEventListener("click", () => {
-    submenu.hidden = !submenu.hidden;
-    toggle.setAttribute("aria-expanded", String(!submenu.hidden));
+  const btnClub = document.getElementById("btn-club");
+  const drop = document.getElementById("drop-club");
+  btnClub.addEventListener("click", () => {
+    const open = drop.classList.toggle("is-open");
+    btnClub.setAttribute("aria-expanded", String(open));
   });
-  submenu.addEventListener("click", (event) => {
-    if (event.target.closest("a")) {
-      closeMenus();
+  document.addEventListener("click", (event) => {
+    if (!drop.contains(event.target) && !btnClub.contains(event.target)) {
+      drop.classList.remove("is-open");
+      btnClub.setAttribute("aria-expanded", "false");
     }
   });
-}
-
-function setupLogin() {
-  const login = byId("login-button");
-  if (login) {
-    login.addEventListener("click", openLogin);
-  }
-}
-
-async function loadData() {
-  const [settings, menu] = await Promise.all([fetchSettings(), fetchMenu()]);
-  state.settings = settings;
-  state.menu = menu;
-  applySettings(settings);
-  renderMenu(menu);
-}
-
-async function bootstrap() {
-  setupBurger();
-  setupDropdown();
-  setupLogin();
-  startAdmin();
-  window.addEventListener("hashchange", closeMenus);
   document.addEventListener("keydown", (event) => {
-    if (event.key === "Escape") {
-      closeMenus();
+    if (event.key === "Escape" && drop.classList.contains("is-open")) {
+      drop.classList.remove("is-open");
+      btnClub.setAttribute("aria-expanded", "false");
+      btnClub.focus();
     }
   });
-  await seedIfEmpty().catch(() => {});
-  if (!isConfigured()) {
-    showNotice("Заполните src/web/config.js: адрес проекта и публичный ключ.");
-    await startRouter(state);
-    return;
-  }
-  try {
-    await loadData();
-  } catch (error) {
-    showNotice(`Данные клуба не загрузились: ${error.message}`);
-  }
-  await startRouter(state);
+  nav.addEventListener("click", (event) => {
+    if (event.target.closest("a")) {
+      nav.classList.remove("is-open");
+      burger.setAttribute("aria-expanded", "false");
+      drop.classList.remove("is-open");
+      btnClub.setAttribute("aria-expanded", "false");
+    }
+  });
+  document.getElementById("btn-admin").addEventListener("click", openAdminFlow);
 }
 
-bootstrap();
+function onHash() {
+  const hash = window.location.hash || "";
+  if (hash === ADMIN_PATH) {
+    openAdminFlow();
+    return;
+  }
+  if (!hash.startsWith("#/")) return;
+  route(currentSlug());
+}
+
+async function boot() {
+  wireHeader();
+  window.addEventListener("hashchange", onHash);
+  await route(currentSlug());
+  await refreshAdminButton();
+  if ((window.location.hash || "") === ADMIN_PATH) await openAdminFlow();
+}
+
+boot();

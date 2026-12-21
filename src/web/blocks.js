@@ -1,298 +1,312 @@
-// Блоки страницы (page_blocks): рендер пресетов и правка в конструкторе.
+/* blocks.js — реестр рендеров модулей страниц и общий каркас карточек */
+import { el, demoChip, openModal } from "./ui.js";
+import { publicUrl } from "./db.js";
+import { DAY_NAMES, avatar } from "./seed.js";
 
-import {
-  fetchAllPageBlocks, fetchSchedule, fetchGyms, fetchArticles, fetchPages,
-  updateRow, removeRow, publicUrl,
-} from "./db.js";
-import { heroSection, extrasSection } from "./views/home.js";
+const TONES = { white: "", "slate-50": "#f8fafc", "brand-soft": "#e0f2fe" };
 
-const DAYS = ["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс"];
-
-export const PRESETS = {
-  rich_text: "Текст с фото",
-  hero: "Герой",
-  gyms_grid: "Залы",
-  schedule_table: "Расписание таблица",
-  schedule_compact: "Расписание карточки",
-  articles: "Статьи",
-};
-
-function el(tag, className, text) {
-  const node = document.createElement(tag);
-  if (className) { node.className = className; }
-  if (text !== undefined) { node.textContent = text; }
-  return node;
+function applyTone(node, tone) {
+  const color = TONES[tone];
+  if (color) node.style.background = color;
 }
 
-function status(text) {
-  const box = document.querySelector(".builder-bar__status");
-  if (box) { box.textContent = text; }
-}
-
-function byTime(left, right) {
-  const day = Number(left.day_of_week) - Number(right.day_of_week);
-  return day !== 0 ? day : String(left.time_range || "")
-    .localeCompare(String(right.time_range || ""));
-}
-
-function scheduleTable(data) {
-  const wrap = el("div", "table-wrap");
-  const table = el("table", "schedule");
-  const head = el("thead");
-  const row = el("tr");
-  ["День и время", "Группа", "Тренер"].forEach((text) => {
-    const th = el("th", "", text);
-    th.scope = "col";
-    row.append(th);
-  });
-  head.append(row);
-  const body = el("tbody");
-  body.dataset.dragGroup = "schedule";
-  const rows = (data.rows || []).slice().sort(byTime);
-  rows.forEach((item) => {
-    const day = DAYS[Number(item.day_of_week) - 1] || "—";
-    const tr = el("tr");
-    tr.append(el("td", "", `${day}, ${item.time_range || ""}`));
-    tr.append(el("td", "", item.group_name || ""));
-    tr.append(el("td", "", item.trainer_name || ""));
-    body.append(tr);
-  });
-  if (!rows.length) {
-    const td = el("td", "muted", "Занятий пока нет.");
-    td.colSpan = 3;
-    const tr = el("tr");
-    tr.append(td);
-    body.append(tr);
+function shell(block, inner, cls) {
+  const card = el("div", { class: cls || "card" });
+  applyTone(card, block.bg_tone);
+  const kids = [];
+  if (block.title && block.show_title !== false) {
+    const head = el("h2", { class: "card__title", text: block.title });
+    if (block.title_color) head.style.color = block.title_color;
+    kids.push(head);
   }
-  table.append(head, body);
-  wrap.append(table);
+  if (block.__demo) kids.push(demoChip());
+  if (kids.length) card.append(el("div", { class: "card__head" }, ...kids));
+  card.append(inner);
+  return card;
+}
+
+function trainerNames(rows) {
+  const out = [];
+  for (const row of rows) {
+    const name = row && row.trainer_name;
+    if (name && !out.includes(name)) out.push(name);
+  }
+  return out;
+}
+
+function gymMap(ctx) {
+  const map = new Map();
+  for (const gym of ctx.gyms || []) map.set(gym.id, gym.name);
+  return map;
+}
+
+function scheduleRows(block, ctx) {
+  const s = block.settings || {};
+  const days = Array.isArray(s.days) && s.days.length ? s.days : null;
+  return (ctx.schedule || []).filter((row) => {
+    if (s.gymFilter && Number(row.gym_id) !== Number(s.gymFilter)) return false;
+    if (days && !days.includes(row.day_of_week)) return false;
+    return true;
+  });
+}
+
+function excerpt(html) {
+  return String(html || "").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim().slice(0, 160);
+}
+
+function hero(block) {
+  const s = block.settings || {};
+  const wrap = el("section", { class: "hero" });
+  applyTone(wrap, block.bg_tone);
+  if (s.badge) wrap.append(el("span", { class: "hero__badge", text: s.badge }));
+  if (block.title && block.show_title !== false) {
+    wrap.append(el("h1", { class: "hero__title", text: block.title }));
+  }
+  if (s.subtitle) wrap.append(el("p", { class: "hero__sub", text: s.subtitle }));
+  if (Array.isArray(s.bullets) && s.bullets.length) {
+    const list = el("ul", { class: "hero__bullets" }, ...s.bullets.map((b) => el("li", { text: b })));
+    wrap.append(list);
+  }
+  const actions = el("div", { class: "hero__actions" });
+  if (s.cta_text) {
+    actions.append(el("a", {
+      class: "btn btn--primary", text: s.cta_text, attrs: { href: s.cta_href || "#/" },
+    }));
+  }
+  if (block.__demo) actions.append(demoChip());
+  wrap.append(actions);
   return wrap;
 }
 
-function scheduleCompact(data) {
-  const list = el("div", "links");
-  const rows = (data.rows || []).slice().sort(byTime);
-  rows.forEach((row) => {
-    const day = DAYS[Number(row.day_of_week) - 1] || "—";
-    const card = el("div", "link-card");
-    card.append(el("span", "", `${day}, ${row.time_range || ""}`));
-    card.append(el("span", "muted", `${row.group_name || ""} · ${row.trainer_name || ""}`));
-    list.append(card);
-  });
-  if (!rows.length) { list.append(el("p", "muted", "Занятий пока нет.")); }
-  return list;
+function stats(block, ctx) {
+  const s = block.settings || {};
+  let items = Array.isArray(s.items) ? s.items : [];
+  if (!items.length) {
+    items = [
+      { value: (ctx.gyms || []).length, label: "залов" },
+      { value: (ctx.schedule || []).length, label: "занятий в неделю" },
+      { value: (ctx.articles || []).length, label: "статей" },
+      { value: (ctx.team || []).length, label: "тренеров" },
+    ];
+  }
+  const grid = el("div", { class: "grid" });
+  for (const item of items) {
+    grid.append(el("div", { class: "card" },
+      el("div", { class: "stat__value", text: String(item.value) }),
+      el("div", { class: "stat__label", text: item.label })));
+  }
+  return shell(block, grid);
 }
 
-function gymsGrid(data) {
-  const grid = el("div", "gyms");
-  (data.gyms || []).forEach((gym) => {
-    const card = el("article", "card");
-    if (gym.photo_url) {
-      const img = el("img", "gym__photo");
-      img.src = publicUrl(gym.photo_url);
-      img.alt = gym.name || "Зал клуба";
-      img.loading = "lazy";
-      card.append(img);
+function gymsGrid(block, ctx) {
+  const s = block.settings || {};
+  const photos = s.photos || {};
+  const grid = el("div", { class: "grid" });
+  for (const gym of ctx.gyms || []) {
+    const path = photos[gym.id];
+    const src = path ? publicUrl(path) : "";
+    const img = el("img", {
+      class: "cover",
+      attrs: { src: src || avatar(gym.name), alt: gym.name },
+    });
+    const meta = [gym.city, gym.address].filter(Boolean).join(", ");
+    grid.append(el("div", { class: "card" }, img,
+      el("h3", { class: "card__title", text: gym.name }),
+      el("p", { class: "muted", text: meta })));
+  }
+  const kids = [grid];
+  if (s.note) kids.push(el("p", { class: "muted", text: s.note }));
+  return shell(block, el("div", { class: "stack" }, ...kids));
+}
+
+function trainerCard(person) {
+  const photo = person.photo || avatar(person.name);
+  const head = el("div", { class: "row" },
+    el("img", { class: "avatar", attrs: { src: photo, alt: person.name } }),
+    el("div", { class: "grow" },
+      el("div", { class: "card__title", text: person.name }),
+      el("div", { class: "muted text-sm", text: person.role || "тренер" })));
+  const kids = [head];
+  const regalia = Array.isArray(person.regalia) ? person.regalia : [];
+  if (regalia.length) {
+    kids.push(el("div", { class: "chips" },
+      ...regalia.map((r) => el("span", { class: "tag", text: r }))));
+  }
+  if (person.since) {
+    kids.push(el("p", { class: "muted text-sm", text: "В клубе с " + person.since + " года" }));
+  }
+  return el("div", { class: "card" }, ...kids);
+}
+
+function trainersGrid(block, ctx) {
+  const s = block.settings || {};
+  const people = [...(Array.isArray(s.team) ? s.team : []), ...(ctx.team || [])];
+  const seen = new Set();
+  const list = [];
+  for (const person of people) {
+    const name = person && person.name;
+    if (!name || seen.has(name)) continue;
+    seen.add(name);
+    list.push(person);
+  }
+  for (const name of trainerNames(ctx.schedule || [])) {
+    if (!seen.has(name)) {
+      seen.add(name);
+      list.push({ name, role: "тренер", regalia: [], photo: avatar(name) });
     }
-    card.append(el("h3", "panel__title", gym.name || "Зал"));
-    card.append(el("p", "muted", gym.address || "Адрес уточняется"));
-    grid.append(card);
+  }
+  const grid = el("div", { class: "grid" });
+  for (const person of list) grid.append(trainerCard(person));
+  return shell(block, grid);
+}
+
+function scheduleTable(block, ctx) {
+  const rows = scheduleRows(block, ctx);
+  const names = gymMap(ctx);
+  const table = el("table", { class: "table table--stack" });
+  const head = el("tr", {},
+    ...["День", "Время", "Группа", "Тренер", "Зал"].map((t) => el("th", { text: t })));
+  const body = el("tbody", {});
+  table.append(el("thead", {}, head), body);
+  for (const row of rows) {
+    const cells = [
+      ["День", DAY_NAMES[row.day_of_week] || String(row.day_of_week)],
+      ["Время", row.time_range || ""],
+      ["Группа", row.group_name || ""],
+      ["Тренер", row.trainer_name || ""],
+      ["Зал", names.get(row.gym_id) || ""],
+    ];
+    body.append(el("tr", {}, ...cells.map(([label, text]) =>
+      el("td", { attrs: { "data-label": label }, text }))));
+  }
+  if (!rows.length) return shell(block, el("p", { class: "muted", text: "Расписание пока не заполнено." }));
+  return shell(block, table);
+}
+
+function scheduleCards(block, ctx) {
+  const rows = scheduleRows(block, ctx);
+  const limit = Number((block.settings || {}).limit) || 8;
+  const names = gymMap(ctx);
+  const stack = el("div", { class: "stack" });
+  for (const row of rows.slice(0, limit)) {
+    const meta = [row.trainer_name, names.get(row.gym_id)].filter(Boolean).join(" · ");
+    stack.append(el("div", { class: "card" },
+      el("div", { class: "row" },
+        el("span", { class: "chip", text: DAY_NAMES[row.day_of_week] || "" }),
+        el("strong", { text: row.time_range || "" }),
+        el("span", { class: "grow", text: row.group_name || "" })),
+      el("p", { class: "muted text-sm", text: meta })));
+  }
+  if (!rows.length) stack.append(el("p", { class: "muted", text: "Занятия скоро появятся." }));
+  return shell(block, stack);
+}
+
+function openArticle(article) {
+  openModal({
+    title: article.title,
+    content: el("div", {
+      class: "article-body",
+      html: article.content_html || "<p>Текст готовится.</p>",
+    }),
   });
-  if (!grid.children.length) { grid.append(el("p", "muted", "Залы пока не заполнены.")); }
-  return grid;
 }
 
-function articlesList(data) {
-  const list = el("div", "links");
-  const rows = (data.articles || []).slice()
-    .sort((left, right) => String(left.title || "")
-      .localeCompare(String(right.title || "")))
-    .slice(0, 5);
-  rows.forEach((row) => {
-    const card = el("a", "link-card");
-    card.href = "#articles";
-    card.append(el("span", "", row.title || "Статья"));
-    card.append(el("span", "muted", row.category || "Статья"));
-    list.append(card);
-  });
-  if (!rows.length) { list.append(el("p", "muted", "Статьи скоро появятся.")); }
-  return list;
+function articleCard(article) {
+  const meta = el("div", { class: "card__head" },
+    el("h3", { class: "card__title", text: article.title }),
+    article.category ? el("span", { class: "tag", text: article.category }) : null);
+  return el("article", { class: "card" }, meta,
+    el("p", { class: "muted", text: excerpt(article.content_html) }),
+    el("button", { class: "btn btn--sm", text: "Читать", on: { click: () => openArticle(article) } }));
 }
 
-function bodyFor(block, data) {
-  if (block.module === "hero") { return heroSection(block, { editable: false }); }
-  if (block.module === "schedule_table") { return scheduleTable(data); }
-  if (block.module === "schedule_compact") { return scheduleCompact(data); }
-  if (block.module === "gyms_grid") { return gymsGrid(data); }
-  if (block.module === "articles") { return articlesList(data); }
-  const body = el("div", "reader__body");
-  body.innerHTML = block.content_html || "<p>Текст блока пока не заполнен.</p>";
-  return body;
-}
-
-// Пресет «герой» уже карточка: второй рамки вокруг него быть не должно.
-function blockNode(block, data) {
-  const body = bodyFor(block, data);
-  const box = block.module === "hero" ? body : el("section", "block");
-  box.dataset.blockId = String(block.id);
-  box.dataset.blockModule = block.module || "rich_text";
-  box.dataset.blockRoute = block.route || "";
-  box.dataset.blockSlot = block.slot === "sidebar" ? "sidebar" : "main";
-  box.dataset.blockVisible = block.is_visible === false ? "0" : "1";
-  box.dataset.dragId = String(block.id);
-  if (block.is_visible === false) { box.classList.add("block--hidden"); }
-  const head = el("div", "block-head");
-  head.hidden = true;
-  const actions = el("div", "block__actions");
-  actions.dataset.blockActions = "1";
-  head.append(actions);
-  if (box === body) { box.prepend(head); } else { box.append(head, body); }
-  return box;
-}
-
-function extrasFor(data) {
-  const numbers = {
-    gyms: (data.gyms || []).length,
-    trainers: (data.trainers || []).length,
-    schedule: (data.rows || []).length,
-    articles: (data.articles || []).length,
+function articlesReader(block, ctx) {
+  const s = block.settings || {};
+  const limit = Number(s.limit) || 12;
+  const allowed = Array.isArray(s.categories) && s.categories.length ? s.categories : null;
+  const source = (ctx.articles || []).filter((a) => !allowed || allowed.includes(a.category));
+  const chipsBox = el("div", { class: "chips" });
+  const listBox = el("div", { class: "stack" });
+  const cats = ["Все", ...new Set(source.map((a) => a.category).filter(Boolean))];
+  let active = "Все";
+  const paint = () => {
+    listBox.replaceChildren();
+    const rows = source.filter((a) => active === "Все" || a.category === active).slice(0, limit);
+    if (!rows.length) listBox.append(el("p", { class: "muted", text: "Статей в этой рубрике пока нет." }));
+    for (const article of rows) listBox.append(articleCard(article));
   };
-  return extrasSection(numbers, data.articles || []);
+  for (const cat of cats) {
+    chipsBox.append(el("button", {
+      class: "chip", text: cat, on: { click: () => { active = cat; paint(); } },
+    }));
+  }
+  paint();
+  return shell(block, el("div", { class: "stack" }, chipsBox, listBox));
 }
 
-// Колонка slot: 'main' — в #view, 'sidebar' — в правую колонку #sidebar.
-export function renderBlocks(view, sidebar, blocks, context) {
-  const data = context.data || {};
-  const main = document.createDocumentFragment();
-  const side = document.createDocumentFragment();
-  let sideCount = 0;
-  blocks.forEach((block) => {
-    if (!context.builder && block.is_visible === false) { return; }
-    const node = blockNode(block, data);
-    if (block.slot === "sidebar") {
-      side.append(node);
-      sideCount += 1;
-    } else {
-      main.append(node);
-    }
+function richText(block) {
+  const s = block.settings || {};
+  const inner = el("div", {
+    class: "article-body",
+    html: block.content_html || "<p>Текст раздела готовится.</p>",
   });
-  if ((data.route || "") === "home") { main.append(extrasFor(data)); }
-  view.replaceChildren(main);
-  view.dataset.dragGroup = "page_blocks";
-  view.style.gridColumn = sideCount ? "" : "1 / -1";
-  if (sidebar) {
-    sidebar.replaceChildren(side);
-    sidebar.hidden = sideCount === 0;
+  if (s.cols) inner.style.columnWidth = "280px";
+  return shell(block, inner);
+}
+
+function awards(block, ctx) {
+  const s = block.settings || {};
+  const items = Array.isArray(s.items) && s.items.length ? s.items : (ctx.awards || []);
+  const stack = el("div", { class: "stack" });
+  for (const item of items) {
+    stack.append(el("div", { class: "row" },
+      el("span", { class: "chip", text: String(item.year || "") }),
+      el("div", { class: "grow" },
+        el("strong", { text: item.title || "" }),
+        el("div", { class: "muted text-sm", text: item.text || "" }))));
+  }
+  if (!items.length) stack.append(el("p", { class: "muted", text: "Достижения появятся в этом сезоне." }));
+  return shell(block, stack);
+}
+
+function contacts(block, ctx) {
+  const s = block.settings || {};
+  const site = ctx.settings || {};
+  const rows = [
+    ["Адрес", s.address || ""],
+    ["Часы работы", s.hours || ""],
+    ["Телефон", site.phone || ""],
+    ["Город", site.city || ""],
+    ["Примечание", s.note || ""],
+  ];
+  const stack = el("div", { class: "stack" });
+  for (const [label, text] of rows) {
+    if (!text) continue;
+    stack.append(el("div", {},
+      el("div", { class: "muted text-sm", text: label }),
+      el("div", { text })));
+  }
+  return shell(block, stack);
+}
+
+export const RENDER = {
+  hero,
+  stats,
+  gyms_grid: gymsGrid,
+  trainers_grid: trainersGrid,
+  schedule_table: scheduleTable,
+  schedule_cards: scheduleCards,
+  articles_reader: articlesReader,
+  rich_text: richText,
+  awards,
+  contacts,
+};
+
+export function renderBlock(block, ctx) {
+  const render = RENDER[block && block.module] || richText;
+  try {
+    return render(block || {}, ctx || {});
+  } catch (err) {
+    return shell(block || {}, el("p", { class: "muted", text: "Раздел временно недоступен." }));
   }
 }
-
-// Пустой #sidebar скрыт: при переходе на другой маршрут возвращаем обычную сетку.
-function resetLayout() {
-  const view = document.getElementById("view");
-  const sidebar = document.getElementById("sidebar");
-  if (view) { view.style.gridColumn = ""; }
-  if (sidebar) { sidebar.hidden = false; }
-}
-
-window.addEventListener("hashchange", resetLayout);
-
-export async function loadRouteData(route) {
-  const articles = await fetchArticles().catch(() => []);
-  if (route === "schedule") {
-    const [rows, gyms] = await Promise.all([fetchSchedule(), fetchGyms()]);
-    return { route: route, rows: rows, gyms: gyms, articles: articles };
-  }
-  if (route === "home") {
-    const [gyms, trainers, rows] = await Promise.all([
-      fetchGyms().catch(() => []),
-      fetchPages("Тренеры").catch(() => []),
-      fetchSchedule().catch(() => []),
-    ]);
-    return {
-      route: route, gyms: gyms, trainers: trainers, rows: rows, articles: articles,
-    };
-  }
-  return { route: route, articles: articles };
-}
-export function iconButton(label, title, onClick) {
-  const node = el("button", "icon-btn", label);
-  node.type = "button";
-  node.title = title;
-  node.setAttribute("aria-label", title);
-  node.addEventListener("click", (event) => {
-    event.preventDefault();
-    event.stopPropagation();
-    onClick();
-  });
-  return node;
-}
-
-async function editBlock(id) {
-  const home = await import("./views/home.js");
-  if (!home.TABLES.page_blocks) {
-    home.TABLES.page_blocks = {
-      name: "Блок страницы",
-      load: fetchAllPageBlocks,
-      columns: [
-        ["route", "Маршрут"], ["module", "Модуль"], ["title", "Заголовок"],
-        ["content_html", "Текст (HTML)", "area"],
-        ["sort_order", "Порядок", "number"], ["is_visible", "Виден", "check"],
-      ],
-    };
-  }
-  await home.editRow("page_blocks", id);
-}
-
-async function toggleBlock(box) {
-  const next = box.dataset.blockVisible !== "1";
-  await updateRow("page_blocks", box.dataset.blockId, { is_visible: next });
-  box.dataset.blockVisible = next ? "1" : "0";
-  box.classList.toggle("block--hidden", !next);
-}
-
-async function dropBlock(box) {
-  if (!window.confirm("Удалить блок со страницы?")) { return; }
-  await removeRow("page_blocks", box.dataset.blockId);
-  box.remove();
-  status("Блок удалён.");
-}
-
-function presetSelect(box) {
-  const select = el("select", "block__preset");
-  select.title = "Пресет модуля";
-  Object.entries(PRESETS).forEach(([value, caption]) => {
-    const option = el("option", "", caption);
-    option.value = value;
-    option.selected = box.dataset.blockModule === value;
-    select.append(option);
-  });
-  select.addEventListener("change", () => {
-    updateRow("page_blocks", box.dataset.blockId, { module: select.value })
-      .then(() => window.dispatchEvent(new Event("hashchange")))
-      .catch((problem) => status(problem.message));
-  });
-  return select;
-}
-
-export function decorateBlocks(root) {
-  if (!document.body.classList.contains("builder-on")) { return; }
-  root.querySelectorAll("[data-block-id]").forEach((box) => {
-    if (box.dataset.blockDecorated) { return; }
-    box.dataset.blockDecorated = "1";
-    const head = box.querySelector(".block-head");
-    const actions = box.querySelector("[data-block-actions]");
-    if (!head || !actions) { return; }
-    head.hidden = false;
-    const drag = el("span", "icon-btn icon-btn--drag", "⠿");
-    drag.title = "Перетащить блок";
-    actions.append(
-      drag,
-      iconButton("✎", "Изменить блок", () => editBlock(box.dataset.blockId)),
-      iconButton("👁", "Показать или скрыть", () => toggleBlock(box)),
-      iconButton("✕", "Удалить блок", () => dropBlock(box)),
-      presetSelect(box),
-    );
-    box.draggable = true;
-  });
-}
-
