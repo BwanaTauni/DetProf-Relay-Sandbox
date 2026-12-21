@@ -41,6 +41,7 @@ const MODULES = [
   ["rich_text", "Текстовый блок"],
   ["awards", "Достижения"],
   ["contacts", "Контакты"],
+  ["custom", "Кастомный код"],
 ];
 
 const PALETTE = ["#c2410c", "#9a3412", "#1c1917", "#57534e", "#047857", "#b45309"];
@@ -347,6 +348,10 @@ function blockCard(block, opts) {
     card.append(field("HTML-текст",
       areaEditor(block.content_html, (v) => save(block, { content_html: v }, opts))));
   }
+  card.append(field("HTML блока (кастомный код)",
+    areaEditor(block.custom_html, (v) => save(block, { custom_html: v }, opts))));
+  card.append(field("CSS блока",
+    areaEditor(block.custom_css, (v) => save(block, { custom_css: v }, opts))));
   for (const [label, node] of settingsFields(block, opts)) card.append(field(label, node));
   return card;
 }
@@ -427,6 +432,8 @@ async function addBlock(pageId, slot, module, opts) {
     title_color: "",
     bg_tone: "white",
     content_html: "",
+    custom_html: "",
+    custom_css: "",
     settings: {},
     sort_order: order,
     is_visible: true,
