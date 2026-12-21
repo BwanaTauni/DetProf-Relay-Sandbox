@@ -4,26 +4,26 @@ import { updateRow, insertRow, deleteRow, signOut } from "./db.js";
 import { DAY_NAMES } from "./seed.js";
 
 const MODULES = [
-  ["hero", "Баннер (hero)"],
+  ["hero", "Баннер"],
   ["stats", "Цифры"],
   ["gyms_grid", "Сетка залов"],
   ["trainers_grid", "Сетка тренеров"],
   ["schedule_table", "Таблица расписания"],
   ["schedule_cards", "Карточки расписания"],
-  ["articles_reader", "Читалка статей"],
+  ["articles_reader", "Список статей"],
   ["rich_text", "Текстовый блок"],
   ["awards", "Достижения"],
   ["contacts", "Контакты"],
 ];
 
-const PALETTE = ["#0369a1", "#0284c7", "#0ea5e9", "#0f172a", "#475569", "#64748b"];
+const PALETTE = ["#c2410c", "#9a3412", "#1c1917", "#57534e", "#047857", "#b45309"];
 
 export function openAdmin(opts) {
   const tabs = [
+    ["club", "Клуб и меню"],
     ["blocks", "Блоки страниц"],
-    ["articles", "Статьи"],
     ["data", "Залы и расписание"],
-    ["settings", "Настройки клуба"],
+    ["content", "Тренеры и статьи"],
   ];
   const body = el("div", { class: "stack" });
   const tabsBox = el("div", { class: "tabs" });
@@ -46,7 +46,7 @@ export function openAdmin(opts) {
   });
   body.append(tabsBox, content, el("div", { class: "row" }, refreshBtn, logoutBtn));
   const modal = openModal({ title: "Управление сайтом", content: body });
-  switchTab("blocks", content, opts, buttons);
+  switchTab("club", content, opts, buttons);
 }
 
 function switchTab(name, content, opts, buttons) {
@@ -65,7 +65,7 @@ async function loadTabModule(name, content, opts) {
   try {
     const mod = await import(name === "data" ? "./admin_data.js" : "./admin_content.js");
     const fn = name === "data" ? mod.renderGymsTab
-      : (name === "articles" ? mod.renderArticlesTab : mod.renderSettingsTab);
+      : (name === "content" ? mod.renderTeamArticlesTab : mod.renderClubTab);
     const node = await fn(opts);
     content.replaceChildren(node || emptyState({ title: "Вкладка пуста" }));
   } catch (err) {
@@ -149,7 +149,7 @@ function colorEditor(block, opts) {
   }
   const input = el("input", {
     class: "color-input",
-    attrs: { type: "color", value: block.title_color || "#0369a1", "aria-label": "Свой цвет" },
+    attrs: { type: "color", value: block.title_color || "#c2410c", "aria-label": "Свой цвет" },
   });
   input.addEventListener("change", () => save(block, { title_color: input.value }, opts));
   wrap.append(input);

@@ -142,11 +142,12 @@ function gymsGrid(block, ctx) {
 
 function trainerCard(person) {
   const photo = person.photo || avatar(person.name);
-  const head = el("div", { class: "row" },
+  const role = person.role || "тренер";
+  const head = el("div", { class: "trainer-head" },
     el("img", { class: "avatar", attrs: { src: photo, alt: person.name } }),
     el("div", { class: "grow" },
-      el("div", { class: "card__title", text: person.name }),
-      el("div", { class: "muted text-sm", text: person.role || "тренер" })));
+      el("div", { class: "card__title", text: person.name, attrs: { title: person.name } }),
+      el("div", { class: "muted text-sm trainer-role", text: role, attrs: { title: role } })));
   const kids = [head];
   const regalia = Array.isArray(person.regalia) ? person.regalia : [];
   if (regalia.length) {
@@ -324,6 +325,9 @@ export const RENDER = {
 };
 
 export function renderBlock(block, ctx) {
+  /* Тема одна — «editorial»: атрибут ставится принудительно поверх любых
+     сохранённых настроек и localStorage при отрисовке каждого блока. */
+  document.documentElement.dataset.theme = "editorial";
   const render = RENDER[block && block.module] || richText;
   try {
     return render(block || {}, ctx || {});

@@ -1,0 +1,37 @@
+/* Магма — темы: единственная тема «editorial» (журнальная, светлая, акцент «Магма»).
+   Токены объявлены на :root — ни один селектор [data-theme] больше не нужен,
+   поэтому сохранённое в localStorage имя старой темы не влияет на покраску
+   и синяя вспышка при F5 исключена.
+   Порядок шкал: --space-1..8 — отбивки, --radius-sm/md/lg — скругления,
+   --accent — фирменный. */
+:root {
+  --bg: #f7f7f5;
+  --card: #ffffff;
+  --line: #e7e5e2;
+  --ink: #1c1917;
+  --muted: #57534e;
+  --accent: #c2410c;
+  --accent-strong: #9a3412;
+  --accent-soft: #fbeade;
+  --ok: #047857;
+  --warn: #b45309;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --space-7: 48px;
+  --space-8: 64px;
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+  --radius: var(--radius-md);
+  --shadow: 0 1px 2px rgba(28, 25, 23, .05), 0 8px 24px rgba(28, 25, 23, .05);
+  --dur-fast: .18s;
+  --dur-slow: 1.2s;
+  /* Совместимые имена: их читает admin_content.js (стык не ломаем). */
+  --brand: var(--accent);
+  --brand-2: var(--accent-strong);
+  --brand-soft: var(--accent-soft);
+}
