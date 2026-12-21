@@ -1,9 +1,9 @@
 {
- "wave": "CODE:src/web/index.html,src/web/app.js,MAP.md",
- "opened": "2026-12-21T16:44:34+00:00",
+ "wave": "CODE:src/web/blocks.js,src/web/styles.css,MAP.md",
+ "opened": "2026-12-21T16:59:21+00:00",
  "allow": [
-  "src/web/index.html",
-  "src/web/app.js",
+  "src/web/blocks.js",
+  "src/web/styles.css",
   "MAP.md"
  ],
  "snapshot": {
@@ -13,7 +13,7 @@
   ".gitignore": "b008856a07c59b23d2d32b6ce8d100609fef3f075b7edb0d2d4396f5ebcf8596",
   "AGENT.md": "1ca1e765605deb1738de5890a1e561eea6011b005c9fce72dc8afac25fadd753",
   "CONSTITUTION.md": "cbadfe6762a4ce853093226a6d5c9821bdf8804a328a45966bdd67823d612b23",
-  "MAP.md": "f700cef8c09aef2661bd5bf7d273ff310337601cfc9e91d9778c6996c860db43",
+  "MAP.md": "2212d5a513c6f9b6793195bd22fc69eafba6e28c5da79b4f4655c3fa48bbc0ca",
   "README.md": "5c52594ffcc8a8bc3228205ba2e5159fec856ab9cfddf7d7b75ff1e0c8c96f1f",
   "contracts/REGISTRY.json": "b3db3e60a72e3f5c6bbf5f7f7b3d5ff2a88f7753842a4bb37353046a5cf483c0",
   "demo/MAP.md": "5679fb0a690888f5009c02c17261f0c22ed540309bbf76ef566af48161ef7d18",
@@ -102,11 +102,11 @@
   "src/web/admin.js": "748465ab0bde77427e0b64d7148f39a70ba27f43f5f853b8e33a9e2146477b3e",
   "src/web/admin_content.js": "5d61245120713253c30bbace6655060b3687da93a3681ced6f7f8103460fc80d",
   "src/web/admin_data.js": "ee4367412e5745dda73abf0446f4607073f2bd96b28f270ec589a7a971e4b8c4",
-  "src/web/app.js": "7caf431713296c8c9c910a0aedb44a9c68a90bf2eacd7266ec0cc9626d34c95b",
+  "src/web/app.js": "074448657858054f103c196a34cdaee87c525650eb05849143212e3567306f34",
   "src/web/blocks.js": "9bb4f19edb4097945d8f92b257c72007e6bc8a5a87507a433aa9fa6f91ce1321",
   "src/web/config.js": "7ca46c57b52cc4fdaa9a7812b8c8b95d3cdaf9cd24a07115984a3fb81f3ec017",
   "src/web/db.js": "077bded8ca901a55f64746de799a995540fd451cef40e6edf0551b7b1aca3509",
-  "src/web/index.html": "3a561206db1b850356cc5f32004bcbc9eae111c35d1fbe39178d4435c272dd45",
+  "src/web/index.html": "15b4ca1089ff2e8b2390c94b27d41d5e19a9587a9aa9475dca1c15c32713cc0d",
   "src/web/inline_edit.js": "4f105f927c5cc7c9382128e5d62893231c3ae71884464754ece67788635fc311",
   "src/web/seed.js": "bc60f0c142e3215406e8ad889380f8bd497285d94c96b01df9e98237ba63d8df",
   "src/web/styles.css": "2b97e63936589953b025ae1e26479ccf2ed6bce41d8bf1b2ac2fceb0f5667ca0",
@@ -118,7 +118,7 @@
  },
  "backed": [
   "MAP.md",
-  "src/web/app.js",
-  "src/web/index.html"
+  "src/web/blocks.js",
+  "src/web/styles.css"
  ]
 }

@@ -20,9 +20,7 @@ function shell(block, inner, cls) {
     kids.push(head);
   }
   if (block.__demo) {
-    const chip = demoChip();
-    chip.style.marginLeft = "auto";
-    kids.push(chip);
+    kids.push(demoChip());
   }
   if (kids.length) card.append(el("div", { class: "card__head" }, ...kids));
   card.append(inner);
@@ -84,17 +82,14 @@ function hero(block) {
     const list = el("ul", { class: "hero__bullets" }, ...s.bullets.map((b) => el("li", { text: b })));
     wrap.append(list);
   }
-  const actions = el("div", { class: "hero__actions" });
   if (s.cta_text) {
-    actions.append(el("a", {
-      class: "btn btn--primary", text: s.cta_text, attrs: { href: s.cta_href || "#/" },
-    }));
+    wrap.append(el("div", { class: "hero__actions" },
+      el("a", {
+        class: "btn btn--primary", text: s.cta_text, attrs: { href: s.cta_href || "#/" },
+      })));
   }
-  wrap.append(actions);
   if (block.__demo) {
-    const chip = demoChip();
-    chip.style.cssText = "position:absolute;top:14px;right:14px;margin:0;";
-    wrap.append(chip);
+    wrap.append(el("span", { class: "hero__demo" }, demoChip()));
   }
   return wrap;
 }
@@ -128,7 +123,7 @@ function gymsGrid(block, ctx) {
     const src = path ? publicUrl(path) : "";
     const img = el("img", {
       class: "cover",
-      attrs: { src: src || avatar(gym.name), alt: gym.name },
+      attrs: { src: src || avatar(gym.name), alt: gym.name, loading: "lazy", decoding: "async" },
     });
     const meta = [gym.city, gym.address].filter(Boolean).join(", ");
     grid.append(el("div", { class: "card" }, img,
@@ -157,7 +152,7 @@ function trainerCard(person) {
   if (person.since) {
     kids.push(el("p", { class: "muted text-sm", text: "В клубе с " + person.since + " года" }));
   }
-  return el("div", { class: "card" }, ...kids);
+  return el("div", { class: "card trainer-card" }, ...kids);
 }
 
 function trainersGrid(block, ctx) {
@@ -237,7 +232,7 @@ function articleCard(article) {
   const meta = el("div", { class: "card__head" },
     el("h3", { class: "card__title", text: article.title }),
     article.category ? el("span", { class: "tag", text: article.category }) : null);
-  return el("article", { class: "card" }, meta,
+  return el("article", { class: "card article-card" }, meta,
     el("p", { class: "muted", text: excerpt(article.content_html) }),
     el("button", { class: "btn btn--sm", text: "Читать", on: { click: () => openArticle(article) } }));
 }
@@ -248,7 +243,7 @@ function articlesReader(block, ctx) {
   const allowed = Array.isArray(s.categories) && s.categories.length ? s.categories : null;
   const source = (ctx.articles || []).filter((a) => !allowed || allowed.includes(a.category));
   const chipsBox = el("div", { class: "chips" });
-  const listBox = el("div", { class: "stack" });
+  const listBox = el("div", { class: "articles" });
   const cats = ["Все", ...new Set(source.map((a) => a.category).filter(Boolean))];
   let active = "Все";
   const paint = () => {
@@ -256,6 +251,9 @@ function articlesReader(block, ctx) {
     const rows = source.filter((a) => active === "Все" || a.category === active).slice(0, limit);
     if (!rows.length) listBox.append(el("p", { class: "muted", text: "Статей в этой рубрике пока нет." }));
     for (const article of rows) listBox.append(articleCard(article));
+    for (const btn of chipsBox.children) {
+      btn.classList.toggle("is-active", btn.textContent === active);
+    }
   };
   for (const cat of cats) {
     chipsBox.append(el("button", {
@@ -269,10 +267,9 @@ function articlesReader(block, ctx) {
 function richText(block) {
   const s = block.settings || {};
   const inner = el("div", {
-    class: "article-body",
+    class: s.cols ? "article-body article-body--cols" : "article-body",
     html: block.content_html || "<p>Текст раздела готовится.</p>",
   });
-  if (s.cols) inner.style.columnWidth = "280px";
   return shell(block, inner);
 }
 

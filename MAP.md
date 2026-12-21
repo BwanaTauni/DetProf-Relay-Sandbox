@@ -29,11 +29,11 @@ E web_inline_edit web_db # inline_edit.js: импортирует updateRow, loa
 U web_inline_edit src/web/inline_edit.js - 391 -> raid:off bud:- entry:no nb:web_ui,web_db
 U web_themes src/web/themes.css - 37 -> raid:off bud:- entry:no nb:web_styles
 E web_themes web_styles # темы: styles.css потребляет токены themes.css (--space/--radius/--accent)
-U web_styles src/web/styles.css - 360 -> raid:off bud:- entry:no nb:web_themes
+U web_styles src/web/styles.css - 392 -> raid:off bud:- entry:no nb:web_themes
 U web_ui src/web/ui.js - 177 -> raid:off bud:- entry:no nb:-
 U web_db src/web/db.js - 323 -> raid:off bud:- entry:no nb:-
 U web_seed src/web/seed.js - 293 -> raid:off bud:- entry:no nb:-
-U web_blocks src/web/blocks.js - 337 -> raid:off bud:- entry:no nb:-
+U web_blocks src/web/blocks.js - 334 -> raid:off bud:- entry:no nb:-
 U web_app src/web/app.js - 441 -> raid:off bud:- entry:no nb:-
 U web_admin src/web/admin.js - 368 -> raid:off bud:- entry:no nb:web_admin_content
 E web_admin web_admin_content # вкладки: admin.js динамически импортирует renderClubTab/renderTeamArticlesTab
