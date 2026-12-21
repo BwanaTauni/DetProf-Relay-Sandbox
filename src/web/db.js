@@ -13,6 +13,9 @@ export const BUCKET = MEDIA_BUCKET;
 
 const TTL = 30000;
 const cache = new Map();
+const THEME_KEY = "magma-theme";
+const THEMES = ["cloud", "strict", "slate", "editorial"];
+const CACHE_PREFIX = "magma-cache:";
 let client = null;
 let bootFailed = false;
 
@@ -30,10 +33,71 @@ export function initClient() {
   return client;
 }
 
+function readCache(key) {
+  try {
+    const raw = localStorage.getItem(CACHE_PREFIX + key);
+    if (!raw) return null;
+    const rows = JSON.parse(raw);
+    return Array.isArray(rows) ? rows : null;
+  } catch (err) {
+    return null;
+  }
+}
+
+function writeCache(key, rows) {
+  try {
+    localStorage.setItem(CACHE_PREFIX + key, JSON.stringify(rows));
+  } catch (err) {
+    return;
+  }
+}
+
+function clearCache(prefix) {
+  try {
+    for (let i = localStorage.length - 1; i >= 0; i -= 1) {
+      const key = localStorage.key(i);
+      if (!key || key.indexOf(CACHE_PREFIX) !== 0) continue;
+      if (!prefix || key.indexOf(CACHE_PREFIX + prefix) === 0) {
+        localStorage.removeItem(key);
+      }
+    }
+  } catch (err) {
+    return;
+  }
+}
+
+function validTheme(value) {
+  return THEMES.indexOf(value) >= 0 ? value : "cloud";
+}
+
+export function getTheme() {
+  try {
+    return validTheme(localStorage.getItem(THEME_KEY) || "cloud");
+  } catch (err) {
+    return "cloud";
+  }
+}
+
+export function setTheme(value) {
+  const next = validTheme(value);
+  try {
+    localStorage.setItem(THEME_KEY, next);
+  } catch (err) {
+    return next;
+  }
+  try {
+    document.documentElement.dataset.theme = next;
+  } catch (err) {
+    return next;
+  }
+  return next;
+}
+
 export function invalidate(prefix) {
   for (const key of [...cache.keys()]) {
     if (!prefix || key.startsWith(prefix)) cache.delete(key);
   }
+  clearCache(prefix);
 }
 
 function friendly(err) {
@@ -72,17 +136,34 @@ export async function loadRows(table, opts = {}) {
   const hit = cache.get(key);
   const sb = initClient();
   if (hit && Date.now() - hit.at < TTL) return hit.rows;
+  const stored = readCache(key);
+  if (stored) {
+    if (!cache.has(key)) cache.set(key, { rows: stored, at: Date.now() - TTL });
+    if (sb) {
+      fetchRows(table, opts).then((rows) => {
+        if (rows) {
+          cache.set(key, { rows, at: Date.now() });
+          writeCache(key, rows);
+        }
+      });
+    }
+    return stored;
+  }
   if (hit && !sb) return hit.rows;
   if (!sb) return [];
   if (hit) {
     fetchRows(table, opts).then((rows) => {
-      if (rows) cache.set(key, { rows, at: Date.now() });
+      if (rows) {
+        cache.set(key, { rows, at: Date.now() });
+        writeCache(key, rows);
+      }
     });
     return hit.rows;
   }
   const rows = await fetchRows(table, opts);
   if (rows) {
     cache.set(key, { rows, at: Date.now() });
+    writeCache(key, rows);
     return rows;
   }
   return [];
