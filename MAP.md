@@ -24,7 +24,9 @@ U gate_util detprof/gate_util.py - 153 -> raid:off bud:- entry:no nb:config,prob
 U site_check src/nodes/site_check.py - 193 -> raid:off bud:- entry:yes nb:site_rules
 U site_rules src/site_rules.py - 173 -> raid:off bud:- entry:no nb:-
 U web_index src/web/index.html - 69 -> raid:off bud:- entry:no nb:-
-U web_styles src/web/styles.css - 390 -> raid:off bud:- entry:no nb:-
+U web_themes src/web/themes.css - 37 -> raid:off bud:- entry:no nb:web_styles
+E web_themes web_styles # темы: styles.css потребляет токены themes.css (--space/--radius/--accent)
+U web_styles src/web/styles.css - 360 -> raid:off bud:- entry:no nb:web_themes
 U web_ui src/web/ui.js - 177 -> raid:off bud:- entry:no nb:-
 U web_db src/web/db.js - 323 -> raid:off bud:- entry:no nb:-
 U web_seed src/web/seed.js - 293 -> raid:off bud:- entry:no nb:-

@@ -162,3 +162,8 @@ RUN | 2026-12-21T15:28:33+00:00 | YELLOW | G1:ok,G2:ok,G3b:ok,G4:skip,G5:ok
 RUN | 2026-12-21T15:33:00+00:00 | YELLOW | G1:ok,G2:ok,G3b:ok,G4:skip,G5:ok
 RUN | 2026-12-21T15:33:09+00:00 | RED | G1:fail,G2:ok,G3b:ok,G4:skip,G5:ok
 RUN | 2026-12-21T15:33:15+00:00 | YELLOW | G1:ok,G2:ok,G3b:ok,G4:skip,G5:ok
+RUN | 2026-12-21T15:58:42+00:00 | YELLOW | G1:ok,G2:ok,G3b:ok,G4:skip,G5:ok
+RUN | 2026-12-21T15:59:00+00:00 | YELLOW | G1:ok,G2:ok,G3b:ok,G4:ok,G5:ok
+RUN | 2026-12-21T16:07:17+00:00 | RED | G1:fail,G2:ok,G3b:ok,G4:ok,G5:ok
+RUN | 2026-12-21T16:08:13+00:00 | YELLOW | G1:ok,G2:ok,G3b:ok,G4:ok,G5:ok
+RUN | 2026-12-21T16:10:21+00:00 | YELLOW | G1:ok,G2:ok,G3b:ok,G4:ok,G5:ok
