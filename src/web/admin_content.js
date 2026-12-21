@@ -1,6 +1,6 @@
 /* admin_content.js — вкладки «Статьи» (Quill) и «Настройки клуба» */
 import { el, btn, field, toast, openModal, confirmDialog, emptyState } from "./ui.js";
-import { insertRow, updateRow, deleteRow, uploadMedia } from "./db.js";
+import { insertRow, updateRow, deleteRow, uploadMedia, getTheme, setTheme } from "./db.js";
 
 const QUILL_JS = "https://cdn.jsdelivr.net/npm/quill@2.0.3/dist/quill.js";
 const QUILL_CSS = "https://cdn.jsdelivr.net/npm/quill@2.0.3/dist/quill.snow.css";
@@ -237,6 +237,70 @@ function logoEditor(settings, opts) {
   return el("div", { class: "row" }, logoImg, logoBtn);
 }
 
+const THEMES = [
+  { id: "cloud", name: "Cloud", text: "Мягкие голубые карточки, текущий вид" },
+  { id: "strict", name: "Strict", text: "Швейцарская сетка, прямые углы, без теней" },
+  { id: "slate", name: "Slate", text: "Стальной серый фон и спокойные карточки" },
+  { id: "editorial", name: "Editorial", text: "Журнальные линии вместо карточек" },
+];
+
+const SWATCH = {
+  cloud: { bg: "#f8fafc", brand: "#0284c7", line: "#e2e8f0", radius: "10px" },
+  strict: { bg: "#f4f6f8", brand: "#1e40af", line: "#cbd5e1", radius: "0px" },
+  slate: { bg: "#f1f5f9", brand: "#3b6998", line: "#e2e8f0", radius: "8px" },
+  editorial: { bg: "#fafafa", brand: "#2b547e", line: "#e2e8f0", radius: "2px" },
+};
+
+async function applyTheme(id, opts) {
+  setTheme(id);
+  const res = await saveSettings({ theme: id }, opts);
+  if (res.error) toast("Тема показана, но в базу не сохранена: " + res.error, "warn");
+  else toast("Тема сохранена: " + id, "ok");
+}
+
+function markThemeCard(box, id) {
+  for (const card of box.children) {
+    const active = card.dataset.themeId === id;
+    card.classList.toggle("is-active", active);
+    card.setAttribute("aria-pressed", String(active));
+    card.style.borderColor = active ? "var(--brand)" : "var(--line)";
+    card.style.boxShadow = active ? "0 0 0 2px var(--brand-soft)" : "none";
+  }
+}
+
+function themeCard(item, opts, box) {
+  const tone = SWATCH[item.id];
+  const card = el("button", {
+    class: "theme-card", attrs: { type: "button", "data-theme-id": item.id },
+  },
+    el("span", { class: "theme-card__swatch" }),
+    el("span", { class: "theme-card__name", text: item.name }),
+    el("span", { class: "muted text-sm", text: item.text }));
+  card.querySelector(".theme-card__swatch").style.cssText =
+    "display:block;width:100%;height:34px;border:1px solid " + tone.line +
+    ";border-radius:" + tone.radius +
+    ";background:linear-gradient(90deg," + tone.bg + " 60%," + tone.brand + " 60%);";
+  card.style.cssText = "cursor:pointer;text-align:left;display:grid;gap:4px;padding:10px;" +
+    "background:var(--card);border:1px solid var(--line);border-radius:10px;" +
+    "color:var(--ink);font:inherit;";
+  card.addEventListener("click", async () => {
+    markThemeCard(box, item.id);
+    await applyTheme(item.id, opts);
+  });
+  return card;
+}
+
+function themeSelector(settings, opts) {
+  const current = settings.theme || getTheme();
+  const box = el("div", { class: "grid grid-2" });
+  for (const item of THEMES) box.append(themeCard(item, opts, box));
+  markThemeCard(box, current);
+  return el("div", { class: "stack" },
+    el("h3", { text: "Тема оформления" }),
+    el("p", { class: "muted text-sm", text: "Применяется мгновенно; выбор сохраняется в настройках клуба." }),
+    box);
+}
+
 export function renderSettingsTab(opts) {
   const data = opts.getData();
   const settings = data.settings || {};
@@ -255,5 +319,6 @@ export function renderSettingsTab(opts) {
     make("club_name", "Название клуба"),
     make("phone", "Телефон"),
     make("city", "Город"),
+    themeSelector(settings, opts),
     el("div", { class: "row" }, btn("Обновить превью", "ghost", () => opts.refresh())));
 }
