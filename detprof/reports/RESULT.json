@@ -1,17 +1,11 @@
 {
-  "cmd": "run",
-  "ts": "2026-12-21T16:10:21+00:00",
+  "cmd": "bench",
+  "ts": "2026-12-21T16:18:42+00:00",
   "seal_id": "DFFBB4E0 - Abune - Nestor",
-  "gates": {
-    "G1": "ok",
-    "G2": "ok",
-    "G3b": "ok",
-    "G4": "ok",
-    "G5": "ok"
-  },
+  "gates": {},
   "color": "YELLOW",
   "status": "OK",
-  "next": "см. статусы рубежей в gates",
+  "next": "см. HEATMAP.md",
   "warnings": [],
-  "wall_ms": 519
+  "wall_ms": 242
 }

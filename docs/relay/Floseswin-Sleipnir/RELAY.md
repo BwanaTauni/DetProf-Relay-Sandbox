@@ -4,26 +4,25 @@
 - сессия: Floseswin-Sleipnir
 - ветка: arena/db6b83d2-detprof-relay-sandbox (от 54a6263)
 - дата: 2026-12-21
-- волна: W74.1 — единственная тема «editorial» (билет: src/web/themes.css, src/web/styles.css, MAP.md)
+- волны: W74.1 (тема editorial), W75.1 (попап управления) — обе в билете 2 кодовых файла + MAP.md
 
 ## FILE_MAP
-- src/web/themes.css — 37 строк (новый): все токены темы на `:root` — --space-1..8 (4/8/12/16/24/32/48/64), --radius-sm/md/lg (6/10/14), --accent #c2410c «Магма», --accent-strong #9a3412, --accent-soft #fbeade, --dur-fast/--dur-slow; совместимые имена --brand/--brand-2/--brand-soft оставлены как псевдонимы (их читает admin_content.js).
-- src/web/styles.css — 360 строк: компоненты без [data-theme]-тем; каждая отбивка через var(--space-*); правило `html [hidden]` вместо `!important`; движение гасится токенами --dur-* и точечными `html .toast`/`html .skeleton__bar` в prefers-reduced-motion; `.logo__mark rect` красится var(--accent).
-- MAP.md: узел web_themes (37) + web_styles (360->), E-ребро web_themes -> web_styles (потребление токенов).
+- src/web/themes.css — 37 строк (W74, новый): все токены темы на `:root` — --space-1..8 (4/8/12/16/24/32/48/64), --radius-sm/md/lg (6/10/14), --accent #c2410c «Магма», --accent-strong #9a3412, --accent-soft #fbeade, --dur-fast/--dur-slow; совместимые --brand/--brand-2/--brand-soft — псевдонимы (их читает admin_content.js).
+- src/web/styles.css — 360 строк (W74): компоненты без [data-theme]-тем; отбивки только var(--space-*); `html [hidden]` вместо !important; движение гасится --dur-* и точечными правилами; `.logo__mark rect` красится var(--accent).
+- src/web/admin.js — 368 строк (W75): вкладки «Клуб и меню / Блоки страниц / Залы и расписание / Тренеры и статьи», старт «club», динамический импорт renderClubTab/renderTeamArticlesTab, MODULES с человеческими названиями, PALETTE «Магмы» (#c2410c/#9a3412/#1c1917/#57534e/#047857/#b45309).
+- src/web/admin_content.js — 421 строка (W75): renderClubTab (лого, название, телефон, город + редактор меню menu_items: порядок/видимость/добавление/удаление), renderTeamArticlesTab (тренеры data.ctx.team + статьи с Quill); выбор тем удалён полностью (THEMES/SWATCH/themeCard/applyTheme/markThemeCard вырезаны).
+- MAP.md: web_themes(37) E-> web_styles(360); web_admin(368) E-> web_admin_content(421).
 
 ## DIFFS
-- удалены все [data-theme] блоки cloud/strict/slate/editorial и их точечные переопределения (было 4 темы);
-- синий дефолт (#0369a1/#0284c7, голубой hero-градиент) заменён акцентом «Магма» #c2410c — синих правил в CSSOM 0;
-- карточки: белые #ffffff на подложке #f7f7f5, padding 24px (--space-5) единый;
-- 2 правила с !important заменены эквивалентами без потери поведения;
-- визуальный аудит (headless Chromium): 1280x800 и 390x844 — горизонтального сдвига нет, карточки 24/24, gaps stack 16 / grid 24, центры шапки 32/32, логотип rgb(194,65,12) на первой отрисовке и после reload.
+- W74: удалены все [data-theme] темы (cloud/strict/slate/editorial); синий дефолт заменён акцентом «Магма» #c2410c (синих правил в CSSOM 0); карточки #ffffff на #f7f7f5 с единым padding 24px; 2 правила с !important заменены эквивалентами; аудит 1280x800/390x844: сдвигов нет, карточки 24/24, шапка выровнена, логотип rgb(194,65,12) на первой отрисовке и после reload.
+- W75: попап «Управление сайтом» перестроен на 4 вкладки с человеческими названиями; выбор тем из попапа удалён; добавлен редактор меню навигации (menu_items) во вкладку «Клуб и меню»; «Тренеры и статьи» = тренеры (только чтение) + полный редактор статей; аудит попапа на 1280x800 и 390x844: тело 24/24, карточки 16/16, поля выровнены, скролл панели работает (2701/736 и 4160/780), панель в границах, ошибок JS нет.
 
 ## BENCH
 - site_check: med 0.11ms, база None, бюджет None — в бюджете (замеры G4: 1, все в бюджете).
 
 ## NEXT_PROMPT
-- W75: редизайн админ-попапа в понятные человеку секции.
-- Стыки на следующие волны (в W74 не входили): admin_content.js держит карточки тем cloud/strict/slate (теперь визуально неактивны), db.js по умолчанию отдаёт «cloud», blocks.js TONES содержит голубой #e0f2fe — заменить при правке JS.
+- W76: режим «На лету» — чекбокс рядом с «Управление», нулевой сдвиг раскладки при включении.
+- Стыки на следующие волны: db.js THEMES по умолчанию «cloud» (имя темы ни на что не влияет, но строка осталась); blocks.js TONES «brand-soft» #e0f2fe — голубой тон фона блока; seed.js bg_tone «slate-50».
 
 ## ATTACH
 

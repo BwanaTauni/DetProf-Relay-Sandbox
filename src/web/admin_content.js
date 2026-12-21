@@ -1,6 +1,6 @@
-/* admin_content.js — вкладки «Статьи» (Quill) и «Настройки клуба» */
+/* admin_content.js — вкладки «Клуб и меню» и «Тренеры и статьи» (Quill) */
 import { el, btn, field, toast, openModal, confirmDialog, emptyState } from "./ui.js";
-import { insertRow, updateRow, deleteRow, uploadMedia, getTheme, setTheme } from "./db.js";
+import { insertRow, updateRow, deleteRow, uploadMedia, loadRows } from "./db.js";
 
 const QUILL_JS = "https://cdn.jsdelivr.net/npm/quill@2.0.3/dist/quill.js";
 const QUILL_CSS = "https://cdn.jsdelivr.net/npm/quill@2.0.3/dist/quill.snow.css";
@@ -175,8 +175,26 @@ function articlesToolbar(opts, state, paint) {
   return el("div", { class: "row" }, search, catSelect, addBtn);
 }
 
-export function renderArticlesTab(opts) {
+function trainersSection(team) {
+  const box = el("div", { class: "grid" });
+  for (const row of team || []) {
+    const card = el("div", { class: "block-card" },
+      el("strong", { text: row.name || "Тренер" }));
+    if (row.role) card.append(el("p", { class: "muted text-sm", text: row.role }));
+    box.append(card);
+  }
+  if (!box.children.length) {
+    box.append(el("p", { class: "muted", text: "Список тренеров пока пуст." }));
+  }
+  return el("div", { class: "stack" },
+    el("h3", { text: "Тренеры" }),
+    el("span", { class: "muted text-sm", text: "Состав тренеров виден на странице «Тренеры»." }),
+    box);
+}
+
+export async function renderTeamArticlesTab(opts) {
   const data = opts.getData();
+  const team = (data.ctx && data.ctx.team) || [];
   const state = { query: "", category: "" };
   const listBox = el("div", { class: "stack" });
   const paint = () => {
@@ -195,7 +213,11 @@ export function renderArticlesTab(opts) {
     for (const article of rows) listBox.append(articleRow(article, opts, paint));
   };
   paint();
-  return el("div", { class: "stack" }, articlesToolbar(opts, state, paint), listBox);
+  return el("div", { class: "stack" },
+    trainersSection(team),
+    el("h3", { text: "Статьи" }),
+    articlesToolbar(opts, state, paint),
+    listBox);
 }
 
 async function saveSettings(patch, opts) {
@@ -237,71 +259,145 @@ function logoEditor(settings, opts) {
   return el("div", { class: "row" }, logoImg, logoBtn);
 }
 
-const THEMES = [
-  { id: "cloud", name: "Cloud", text: "Мягкие голубые карточки, текущий вид" },
-  { id: "strict", name: "Strict", text: "Швейцарская сетка, прямые углы, без теней" },
-  { id: "slate", name: "Slate", text: "Стальной серый фон и спокойные карточки" },
-  { id: "editorial", name: "Editorial", text: "Журнальные линии вместо карточек" },
-];
-
-const SWATCH = {
-  cloud: { bg: "#f8fafc", brand: "#0284c7", line: "#e2e8f0", radius: "10px" },
-  strict: { bg: "#f4f6f8", brand: "#1e40af", line: "#cbd5e1", radius: "0px" },
-  slate: { bg: "#f1f5f9", brand: "#3b6998", line: "#e2e8f0", radius: "8px" },
-  editorial: { bg: "#fafafa", brand: "#2b547e", line: "#e2e8f0", radius: "2px" },
-};
-
-async function applyTheme(id, opts) {
-  setTheme(id);
-  const res = await saveSettings({ theme: id }, opts);
-  if (res.error) toast("Тема показана, но в базу не сохранена: " + res.error, "warn");
-  else toast("Тема сохранена: " + id, "ok");
+function textInput(value, onChange) {
+  const input = el("input", { class: "input", attrs: { value: value || "" } });
+  input.addEventListener("change", () => onChange(input.value.trim()));
+  return input;
 }
 
-function markThemeCard(box, id) {
-  for (const card of box.children) {
-    const active = card.dataset.themeId === id;
-    card.classList.toggle("is-active", active);
-    card.setAttribute("aria-pressed", String(active));
-    card.style.borderColor = active ? "var(--brand)" : "var(--line)";
-    card.style.boxShadow = active ? "0 0 0 2px var(--brand-soft)" : "none";
+async function saveMenuItem(item, patch, opts) {
+  Object.assign(item, patch);
+  if (item.__demo) {
+    toast("Демо-данные: изменение видно в превью", "ok");
+    await opts.refresh();
+    return;
   }
+  const res = await updateRow("menu_items", item.id, patch);
+  if (res.error) {
+    toast(res.error, "warn");
+    return;
+  }
+  toast("Сохранено", "ok");
+  await opts.refresh();
 }
 
-function themeCard(item, opts, box) {
-  const tone = SWATCH[item.id];
-  const card = el("button", {
-    class: "theme-card", attrs: { type: "button", "data-theme-id": item.id },
-  },
-    el("span", { class: "theme-card__swatch" }),
-    el("span", { class: "theme-card__name", text: item.name }),
-    el("span", { class: "muted text-sm", text: item.text }));
-  card.querySelector(".theme-card__swatch").style.cssText =
-    "display:block;width:100%;height:34px;border:1px solid " + tone.line +
-    ";border-radius:" + tone.radius +
-    ";background:linear-gradient(90deg," + tone.bg + " 60%," + tone.brand + " 60%);";
-  card.style.cssText = "cursor:pointer;text-align:left;display:grid;gap:4px;padding:10px;" +
-    "background:var(--card);border:1px solid var(--line);border-radius:10px;" +
-    "color:var(--ink);font:inherit;";
-  card.addEventListener("click", async () => {
-    markThemeCard(box, item.id);
-    await applyTheme(item.id, opts);
+function moveMenuItem(item, dir, items, opts) {
+  const index = items.indexOf(item);
+  const target = index + dir;
+  if (index < 0 || target < 0 || target >= items.length) return;
+  const other = items[target];
+  items[target] = item;
+  items[index] = other;
+  items.forEach((row, i) => {
+    row.sort_order = (i + 1) * 10;
+    if (!row.__demo) updateRow("menu_items", row.id, { sort_order: row.sort_order });
   });
+  toast("Порядок обновлён", "ok");
+  opts.refresh();
+}
+
+function removeMenuItem(item, items, opts, repaint) {
+  confirmDialog("Удалить пункт меню «" + (item.title || "без названия") + "»?", {
+    danger: true, okText: "Удалить", title: "Удаление пункта меню",
+  }).then(async (ok) => {
+    if (!ok) return;
+    if (item.__demo) {
+      items.splice(items.indexOf(item), 1);
+      toast("Демо-пункт удалён", "ok");
+    } else {
+      const res = await deleteRow("menu_items", item.id);
+      if (res.error) {
+        toast(res.error, "warn");
+        return;
+      }
+      toast("Пункт удалён", "ok");
+    }
+    await opts.refresh();
+    repaint();
+  });
+}
+
+function visibleToggle(item, opts) {
+  const box = el("input", { attrs: { type: "checkbox" } });
+  box.checked = item.is_visible !== false;
+  box.addEventListener("change", () => saveMenuItem(item, { is_visible: box.checked }, opts));
+  return box;
+}
+
+async function addMenuItem(items, opts, repaint) {
+  const demo = items.some((row) => row.__demo);
+  const order = items.length ? (items[items.length - 1].sort_order || 0) + 10 : 10;
+  if (demo) {
+    items.push({ title: "", href: "#/", sort_order: order, is_visible: true, __demo: true });
+    toast("Демо-пункт добавлен", "ok");
+  } else {
+    const res = await insertRow("menu_items", {
+      title: "", href: "#/", sort_order: order, is_visible: true,
+    });
+    if (res.error) {
+      toast(res.error, "warn");
+      return;
+    }
+    toast("Пункт меню добавлен", "ok");
+  }
+  await opts.refresh();
+  repaint();
+}
+
+async function menuRows(opts) {
+  const items = opts.getData().menu || [];
+  if (items.some((row) => row.__demo)) return items;
+  const rows = await loadRows("menu_items", {
+    select: "id, title, href, sort_order, is_visible",
+  });
+  return rows.length ? rows : items;
+}
+
+function menuRow(item, items, opts, repaint) {
+  const card = el("div", { class: "block-card" });
+  const up = el("button", { class: "icon-btn", text: "↑", attrs: { "aria-label": "Выше" } });
+  const down = el("button", { class: "icon-btn", text: "↓", attrs: { "aria-label": "Ниже" } });
+  up.addEventListener("click", () => {
+    moveMenuItem(item, -1, items, opts);
+    repaint();
+  });
+  down.addEventListener("click", () => {
+    moveMenuItem(item, 1, items, opts);
+    repaint();
+  });
+  const del = btn("Удалить", "warn", () => removeMenuItem(item, items, opts, repaint));
+  card.append(el("div", { class: "row" }, up, down,
+    el("strong", { class: "grow", text: item.title || "Пункт меню" }), del));
+  const href = textInput(item.href, (v) => saveMenuItem(item, { href: v }, opts));
+  card.append(el("div", { class: "grid-2" },
+    field("Название", textInput(item.title, (v) => saveMenuItem(item, { title: v }, opts))),
+    field("Адрес (например #/schedule)", href)));
+  card.append(field("Показывать в меню", visibleToggle(item, opts)));
   return card;
 }
 
-function themeSelector(settings, opts) {
-  const current = settings.theme || getTheme();
-  const box = el("div", { class: "grid grid-2" });
-  for (const item of THEMES) box.append(themeCard(item, opts, box));
-  markThemeCard(box, current);
+async function renderMenuSection(opts) {
+  const items = [...(await menuRows(opts))].sort((a, b) => (a.sort_order || 0) - (b.sort_order || 0));
+  const box = el("div", { class: "block-list" });
+  const paint = () => {
+    box.replaceChildren();
+    for (const row of items) box.append(menuRow(row, items, opts, paint));
+    if (!items.length) {
+      box.append(el("p", { class: "muted", text: "Пунктов меню пока нет." }));
+    }
+  };
+  paint();
+  const addBtn = btn("Добавить пункт", "primary", () => addMenuItem(items, opts, paint));
   return el("div", { class: "stack" },
-    el("h3", { text: "Тема оформления" }),
-    el("p", { class: "muted text-sm", text: "Применяется мгновенно; выбор сохраняется в настройках клуба." }),
+    el("h3", { text: "Меню навигации" }),
+    el("div", { class: "row" },
+      el("span", { class: "muted text-sm grow",
+        text: "Порядок и видимость применяются к меню в шапке сайта." }),
+      addBtn),
     box);
 }
 
-export function renderSettingsTab(opts) {
+export async function renderClubTab(opts) {
   const data = opts.getData();
   const settings = data.settings || {};
   const make = (key, label) => {
@@ -314,11 +410,12 @@ export function renderSettingsTab(opts) {
     return field(label, input);
   };
   return el("div", { class: "stack" },
-    el("h3", { text: "Настройки клуба" }),
+    el("h3", { text: "Клуб" }),
     logoEditor(settings, opts),
-    make("club_name", "Название клуба"),
-    make("phone", "Телефон"),
+    el("div", { class: "grid-2" },
+      make("club_name", "Название клуба"),
+      make("phone", "Телефон")),
     make("city", "Город"),
-    themeSelector(settings, opts),
+    await renderMenuSection(opts),
     el("div", { class: "row" }, btn("Обновить превью", "ghost", () => opts.refresh())));
 }
