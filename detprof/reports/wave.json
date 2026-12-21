@@ -1,9 +1,8 @@
 {
- "wave": "CODE:src/web/inline_edit.js,src/web/blocks.js,MAP.md",
- "opened": "2026-12-21T17:43:02+00:00",
+ "wave": "CODE:src/web/themes.css,MAP.md",
+ "opened": "2026-12-21T17:45:55+00:00",
  "allow": [
-  "src/web/inline_edit.js",
-  "src/web/blocks.js",
+  "src/web/themes.css",
   "MAP.md"
  ],
  "snapshot": {
@@ -118,7 +117,6 @@
  },
  "backed": [
   "MAP.md",
-  "src/web/blocks.js",
-  "src/web/inline_edit.js"
+  "src/web/themes.css"
  ]
 }

@@ -1,5 +1,5 @@
 version: DetProf-v3.3
-built: 2026-12-21T17:43:09
+built: 2026-12-21T17:46:32
 seal_id: DFFBB4E0 - Abune - Nestor
 sha256 e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 src/.gitkeep
 sha256 071d0fe81c3f5672c43092c8514ee4d5e2e808fe2e46a2d9d71fdf0fc3cccafe src/nodes/site_check.py
@@ -16,5 +16,5 @@ sha256 5e9d6c13743338b2f1dd33140af7c513da5efd862ee2cd148179612d381dfafa src/web/
 sha256 bc60f0c142e3215406e8ad889380f8bd497285d94c96b01df9e98237ba63d8df src/web/seed.js
 sha256 ec513f9b27f14e42b0fe4c5bb02b24e34b9079828ea43a4a8d0cb2efa9bc05a4 src/web/styles.css
 sha256 360b321f6795658ea396e3708c17bb5d73994ebc5f850aff04ff4f376a6122d4 src/web/supabase_migration_v2.sql
-sha256 a8adc5eced3955dd656fdc4fe47b6415dbc6c860fb459f201c24e6318f74922b src/web/themes.css
+sha256 d77025f4b3d5bcf3361091314aeceddaad0835edf4cec94f087092f1d6309470 src/web/themes.css
 sha256 2ab21a8d97b8a08b0b6275fa606ee2818b94206fc61b9bf08ffc302c55d4df21 src/web/ui.js
