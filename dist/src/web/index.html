@@ -40,6 +40,10 @@
         </ul>
       </nav>
       <button class="btn btn--ghost header__admin" id="btn-admin" type="button" hidden>Управление</button>
+      <label class="check header__live" id="live-edit-wrap" hidden>
+        <input type="checkbox" id="live-edit-toggle">
+        <span>На лету</span>
+      </label>
       <button class="burger" id="burger" type="button" aria-label="Меню"
               aria-expanded="false" aria-controls="main-nav">
         <span class="burger__bar" aria-hidden="true"></span>
@@ -65,5 +69,6 @@
   <div class="modal-root" id="modal-root"></div>
   <div class="toast-root" id="toast-root" aria-live="polite"></div>
   <script type="module" src="app.js"></script>
+  <script type="module" src="inline_edit.js"></script>
 </body>
 </html>

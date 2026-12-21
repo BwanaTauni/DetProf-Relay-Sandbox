@@ -22,6 +22,8 @@ const TONES = [
 let on = false;
 let repaintTimer = null;
 let pop = null;
+let dragged = null;
+let dragging = false;
 
 function injectStyles() {
   if (document.getElementById("live-edit-style")) return;
@@ -40,6 +42,12 @@ function injectStyles() {
     "  color: var(--accent); font: inherit; font-size: 13px; cursor: pointer; z-index: 6; }",
     ".live-on .live-edit-btn { display: inline-flex; }",
     ".live-edit-btn:hover { border-color: var(--accent-strong); }",
+    ".live-edit-btn[draggable=\"true\"] { cursor: grab; }",
+    ".live-drop { outline: 2px dashed var(--accent); outline-offset: 4px; }",
+    ".trainer-head { display: grid; grid-template-columns: 56px minmax(0, 1fr);",
+    "  gap: var(--space-3); align-items: center; }",
+    ".trainer-head .card__title, .trainer-head .trainer-role { overflow: hidden;",
+    "  white-space: nowrap; text-overflow: ellipsis; }",
     ".live-pop { position: absolute; top: 38px; right: 8px; z-index: 7; width: 190px;",
     "  padding: var(--space-3); display: grid; gap: 10px; background: var(--card);",
     "  border: 1px solid var(--line); border-radius: 10px; box-shadow: var(--shadow); }",
@@ -194,10 +202,26 @@ function attach(shell, block) {
   if (body) bindEditable(body, "", (node) => saveBody(shell, node));
   const corner = el("button", {
     class: "live-edit-btn", text: "◐",
-    attrs: { type: "button", "aria-label": "Цвет заголовка и фона", title: "Цвет заголовка и фона" },
+    attrs: { type: "button", "aria-label": "Цвета и перетаскивание блока",
+      title: "Цвета и перетаскивание блока" },
+  });
+  corner.draggable = true;
+  corner.addEventListener("dragstart", (event) => {
+    dragged = shell;
+    dragging = true;
+    event.dataTransfer.setData("text/plain", "live-block");
+    event.dataTransfer.effectAllowed = "move";
+  });
+  corner.addEventListener("dragend", () => {
+    dragged = null;
+    setTimeout(() => { dragging = false; }, 0);
   });
   corner.addEventListener("click", (event) => {
     event.stopPropagation();
+    if (dragging) {
+      dragging = false;
+      return;
+    }
     togglePop(shell, shell.__liveBlock);
   });
   shell.append(corner);
@@ -242,6 +266,89 @@ function setMode(value) {
   toast(on ? "Режим «На лету» включён" : "Режим «На лету» выключен", "ok");
 }
 
+function slotOf(box) {
+  return box && box.id === "sidebar" ? "sidebar" : "main";
+}
+
+function shellsIn(box) {
+  return [...box.children].filter(isShell);
+}
+
+function renumber(box, updates) {
+  shellsIn(box).forEach((shell, i) => {
+    const block = shell.__liveBlock;
+    if (!block) return;
+    const order = (i + 1) * 10;
+    if (block.sort_order !== order) {
+      block.sort_order = order;
+      updates.push(block);
+    }
+  });
+}
+
+async function persistMoves(updates) {
+  if (!updates.length) return;
+  if (updates.some((b) => b.__demo)) {
+    toast("Демо-данные: порядок виден в превью", "ok");
+    return;
+  }
+  for (const block of updates) {
+    const res = await updateRow("page_blocks", block.id,
+      { slot: block.slot, sort_order: block.sort_order });
+    if (res.error) {
+      toast(res.error, "warn");
+      return;
+    }
+  }
+  toast("Порядок сохранён", "ok");
+}
+
+function insertBeforeAt(box, y) {
+  for (const shell of shellsIn(box)) {
+    if (shell === dragged) continue;
+    const r = shell.getBoundingClientRect();
+    if (y < r.top + r.height / 2) return shell;
+  }
+  return null;
+}
+
+function dropShell(box, y) {
+  if (!dragged) return;
+  const shell = dragged;
+  const block = shell.__liveBlock;
+  const before = insertBeforeAt(box, y);
+  if (before) box.insertBefore(shell, before);
+  else box.append(shell);
+  if (block) {
+    const updates = [];
+    block.slot = slotOf(box);
+    renumber(box, updates);
+    persistMoves(updates);
+  } else {
+    toast("Демо-данные: порядок виден в превью", "ok");
+  }
+}
+
+function wireDnD() {
+  for (const id of ["view", "sidebar"]) {
+    const box = document.getElementById(id);
+    if (!box) continue;
+    box.addEventListener("dragover", (event) => {
+      if (!on || !dragged) return;
+      event.preventDefault();
+      event.dataTransfer.dropEffect = "move";
+      box.classList.add("live-drop");
+    });
+    box.addEventListener("dragleave", () => box.classList.remove("live-drop"));
+    box.addEventListener("drop", (event) => {
+      box.classList.remove("live-drop");
+      if (!on || !dragged) return;
+      event.preventDefault();
+      dropShell(box, event.clientY);
+    });
+  }
+}
+
 function watchView() {
   const rerender = () => {
     if (!on) return;
@@ -278,6 +385,7 @@ function init() {
   syncAdmin();
   box.addEventListener("change", () => setMode(box.checked));
   watchView();
+  wireDnD();
 }
 
 init();
