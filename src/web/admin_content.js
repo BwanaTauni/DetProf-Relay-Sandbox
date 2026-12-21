@@ -1,6 +1,7 @@
 /* admin_content.js — вкладки «Клуб и меню» и «Тренеры и статьи» (Quill) */
-import { el, btn, field, toast, openModal, confirmDialog, emptyState } from "./ui.js";
-import { insertRow, updateRow, deleteRow, uploadMedia, loadRows } from "./db.js";
+import { el, btn, field, toast, openModal, emptyState } from "./ui.js";
+import { insertRow, updateRow, deleteRow, uploadMedia } from "./db.js";
+import { confirmAction } from "./admin.js";
 
 const QUILL_JS = "https://cdn.jsdelivr.net/npm/quill@2.0.3/dist/quill.js";
 const QUILL_CSS = "https://cdn.jsdelivr.net/npm/quill@2.0.3/dist/quill.snow.css";
@@ -26,11 +27,25 @@ function loadQuill() {
   });
 }
 
-function pickImage(quill) {
-  const input = el("input", { attrs: { type: "file", accept: "image/*" } });
-  input.addEventListener("change", async () => {
+function pickFile(accept, onFile) {
+  const input = el("input", { attrs: { type: "file", accept } });
+  input.addEventListener("change", () => {
     const file = input.files && input.files[0];
-    if (!file) return;
+    if (file) onFile(file);
+  });
+  input.click();
+}
+
+function imageOk(file) {
+  return /^image\//.test(file.type) && file.size <= 5 * 1024 * 1024;
+}
+
+function pickImage(quill) {
+  pickFile("image/*", async (file) => {
+    if (!imageOk(file)) {
+      toast("Файл не подходит: нужен изображение до 5 МБ", "warn");
+      return;
+    }
     const res = await uploadMedia(file, "articles");
     if (res.error) {
       toast(res.error, "warn");
@@ -40,7 +55,6 @@ function pickImage(quill) {
     quill.insertEmbed(range ? range.index : 0, "image", res.data.url, "user");
     toast("Изображение загружено", "ok");
   });
-  input.click();
 }
 
 function contentEditor(article) {
@@ -49,9 +63,10 @@ function contentEditor(article) {
   box.append(area);
   const state = { quill: null, area };
   loadQuill().then((Quill) => {
+    const typed = area.value;
     area.remove();
     state.quill = new Quill(box, { theme: "snow", placeholder: "Текст статьи…" });
-    state.quill.root.innerHTML = article.content_html || "";
+    state.quill.root.innerHTML = typed || article.content_html || "";
     state.quill.getModule("toolbar").addHandler("image", () => pickImage(state.quill));
   }).catch(() => {
     area.placeholder = "Редактор недоступен — текст сохранится как есть.";
@@ -70,11 +85,31 @@ async function saveArticle(article, values, opts) {
     await opts.refresh();
     return { data: article };
   }
-  const res = article.id
-    ? await updateRow("articles", article.id, values)
-    : await insertRow("articles", values);
-  if (!res.error) await opts.refresh();
-  return res;
+  try {
+    const res = article.id
+      ? await updateRow("articles", article.id, values)
+      : await insertRow("articles", values);
+    if (!res.error) await opts.refresh();
+    return res;
+  } catch (err) {
+    return { error: "Не удалось сохранить статью: проверьте соединение" };
+  }
+}
+
+async function saveArticleFrom(saveBtn, values, article, opts, modal, done) {
+  saveBtn.disabled = true;
+  try {
+    const res = await saveArticle(article, values, opts);
+    if (res.error) {
+      toast(res.error, "warn");
+      return;
+    }
+    toast("Статья сохранена", "ok");
+    modal.close();
+    done();
+  } finally {
+    saveBtn.disabled = false;
+  }
 }
 
 function articleEditor(article, opts, done) {
@@ -84,22 +119,12 @@ function articleEditor(article, opts, done) {
     class: "input", attrs: { type: "number", value: String(article.sort_order || 1) },
   });
   const editor = contentEditor(article);
-  const saveBtn = btn("Сохранить", "primary", async () => {
-    const values = {
-      title: titleInput.value.trim() || "Без названия",
-      category: catInput.value.trim() || "Новости",
-      content_html: editor.read(),
-      sort_order: Number(sortInput.value) || 1,
-    };
-    const res = await saveArticle(article, values, opts);
-    if (res.error) {
-      toast(res.error, "warn");
-      return;
-    }
-    toast("Статья сохранена", "ok");
-    modal.close();
-    done();
-  });
+  const saveBtn = btn("Сохранить", "primary", () => saveArticleFrom(saveBtn, {
+    title: titleInput.value.trim() || "Без названия",
+    category: catInput.value.trim() || "Новости",
+    content_html: editor.read(),
+    sort_order: Number(sortInput.value) || 1,
+  }, article, opts, modal, done));
   const previewBtn = btn("Предпросмотр", "ghost", () => {
     openModal({
       title: titleInput.value.trim() || "Предпросмотр",
@@ -120,7 +145,7 @@ function articleEditor(article, opts, done) {
 function articleRow(article, opts, paint) {
   const editBtn = btn("Изменить", "ghost", () => articleEditor(article, opts, paint));
   const delBtn = btn("Удалить", "warn", () => {
-    confirmDialog("Удалить статью «" + article.title + "»?", {
+    confirmAction("Удалить статью «" + article.title + "»?", {
       danger: true, okText: "Удалить", title: "Удаление статьи",
     }).then(async (ok) => {
       if (!ok) return;
@@ -236,10 +261,11 @@ function logoEditor(settings, opts) {
   const logoImg = el("img", { class: "avatar", attrs: { src: settings.logo_url || "", alt: "Логотип" } });
   if (!settings.logo_url) logoImg.setAttribute("hidden", "");
   const logoBtn = btn("Загрузить логотип", "ghost", () => {
-    const input = el("input", { attrs: { type: "file", accept: "image/*" } });
-    input.addEventListener("change", async () => {
-      const file = input.files && input.files[0];
-      if (!file) return;
+    pickFile("image/*", async (file) => {
+      if (!imageOk(file)) {
+        toast("Файл не подходит: нужен изображение до 5 МБ", "warn");
+        return;
+      }
       const res = await uploadMedia(file, "brand");
       if (res.error) {
         toast(res.error, "warn");
@@ -254,7 +280,6 @@ function logoEditor(settings, opts) {
       logoImg.removeAttribute("hidden");
       toast("Логотип обновлён", "ok");
     });
-    input.click();
   });
   return el("div", { class: "row" }, logoImg, logoBtn);
 }
@@ -272,37 +297,50 @@ async function saveMenuItem(item, patch, opts) {
     await opts.refresh();
     return;
   }
-  const res = await updateRow("menu_items", item.id, patch);
-  if (res.error) {
-    toast(res.error, "warn");
-    return;
+  try {
+    const res = await updateRow("menu_items", item.id, patch);
+    if (res.error) {
+      toast(res.error, "warn");
+      return;
+    }
+    toast("Сохранено", "ok");
+    await opts.refresh();
+  } catch (err) {
+    toast("Не удалось сохранить: проверьте соединение", "warn");
   }
-  toast("Сохранено", "ok");
-  await opts.refresh();
 }
 
-function moveMenuItem(item, dir, items, opts) {
-  const index = items.indexOf(item);
-  const target = index + dir;
-  if (index < 0 || target < 0 || target >= items.length) return;
-  const other = items[target];
-  items[target] = item;
-  items[index] = other;
-  items.forEach((row, i) => {
-    row.sort_order = (i + 1) * 10;
-    if (!row.__demo) updateRow("menu_items", row.id, { sort_order: row.sort_order });
-  });
+async function moveMenuItem(item, dir, opts) {
+  const data = opts.getData();
+  const rows = (data.menu || []).slice()
+    .sort((a, b) => (a.sort_order || 0) - (b.sort_order || 0));
+  const from = rows.indexOf(item);
+  const to = from + dir;
+  if (from < 0 || to < 0 || to >= rows.length) return;
+  const other = rows[to];
+  rows[to] = item;
+  rows[from] = other;
+  data.menu = rows;
+  for (let i = 0; i < rows.length; i += 1) {
+    rows[i].sort_order = (i + 1) * 10;
+    if (!rows[i].__demo && rows[i].id) {
+      const res = await updateRow("menu_items", rows[i].id, { sort_order: rows[i].sort_order });
+      if (res.error) toast(res.error, "warn");
+    }
+  }
   toast("Порядок обновлён", "ok");
   opts.refresh();
 }
 
-function removeMenuItem(item, items, opts, repaint) {
-  confirmDialog("Удалить пункт меню «" + (item.title || "без названия") + "»?", {
+function removeMenuItem(item, opts, repaint) {
+  confirmAction("Удалить пункт меню «" + (item.title || "без названия") + "»?", {
     danger: true, okText: "Удалить", title: "Удаление пункта меню",
   }).then(async (ok) => {
     if (!ok) return;
     if (item.__demo) {
-      items.splice(items.indexOf(item), 1);
+      const menu = opts.getData().menu || [];
+      const at = menu.indexOf(item);
+      if (at >= 0) menu.splice(at, 1);
       toast("Демо-пункт удалён", "ok");
     } else {
       const res = await deleteRow("menu_items", item.id);
@@ -324,11 +362,11 @@ function visibleToggle(item, opts) {
   return box;
 }
 
-async function addMenuItem(items, opts, repaint) {
-  const demo = items.some((row) => row.__demo);
-  const order = items.length ? (items[items.length - 1].sort_order || 0) + 10 : 10;
-  if (demo) {
-    items.push({ title: "", href: "#/", sort_order: order, is_visible: true, __demo: true });
+async function addMenuItem(opts, repaint) {
+  const menu = opts.getData().menu || [];
+  const order = menu.length ? (menu[menu.length - 1].sort_order || 0) + 10 : 10;
+  if (menu.some((row) => row.__demo)) {
+    menu.push({ title: "", href: "#/", sort_order: order, is_visible: true, __demo: true });
     toast("Демо-пункт добавлен", "ok");
   } else {
     const res = await insertRow("menu_items", {
@@ -344,28 +382,19 @@ async function addMenuItem(items, opts, repaint) {
   repaint();
 }
 
-async function menuRows(opts) {
-  const items = opts.getData().menu || [];
-  if (items.some((row) => row.__demo)) return items;
-  const rows = await loadRows("menu_items", {
-    select: "id, title, href, sort_order, is_visible",
-  });
-  return rows.length ? rows : items;
-}
-
-function menuRow(item, items, opts, repaint) {
+function menuRow(item, opts, repaint) {
   const card = el("div", { class: "block-card" });
   const up = el("button", { class: "icon-btn", text: "↑", attrs: { "aria-label": "Выше" } });
   const down = el("button", { class: "icon-btn", text: "↓", attrs: { "aria-label": "Ниже" } });
   up.addEventListener("click", () => {
-    moveMenuItem(item, -1, items, opts);
+    moveMenuItem(item, -1, opts);
     repaint();
   });
   down.addEventListener("click", () => {
-    moveMenuItem(item, 1, items, opts);
+    moveMenuItem(item, 1, opts);
     repaint();
   });
-  const del = btn("Удалить", "warn", () => removeMenuItem(item, items, opts, repaint));
+  const del = btn("Удалить", "warn", () => removeMenuItem(item, opts, repaint));
   card.append(el("div", { class: "row" }, up, down,
     el("strong", { class: "grow", text: item.title || "Пункт меню" }), del));
   const href = textInput(item.href, (v) => saveMenuItem(item, { href: v }, opts));
@@ -377,17 +406,18 @@ function menuRow(item, items, opts, repaint) {
 }
 
 async function renderMenuSection(opts) {
-  const items = [...(await menuRows(opts))].sort((a, b) => (a.sort_order || 0) - (b.sort_order || 0));
   const box = el("div", { class: "block-list" });
   const paint = () => {
     box.replaceChildren();
-    for (const row of items) box.append(menuRow(row, items, opts, paint));
+    const items = [...(opts.getData().menu || [])]
+      .sort((a, b) => (a.sort_order || 0) - (b.sort_order || 0));
+    for (const row of items) box.append(menuRow(row, opts, paint));
     if (!items.length) {
       box.append(el("p", { class: "muted", text: "Пунктов меню пока нет." }));
     }
   };
   paint();
-  const addBtn = btn("Добавить пункт", "primary", () => addMenuItem(items, opts, paint));
+  const addBtn = btn("Добавить пункт", "primary", () => addMenuItem(opts, paint));
   return el("div", { class: "stack" },
     el("h3", { text: "Меню навигации" }),
     el("div", { class: "row" },
@@ -417,5 +447,11 @@ export async function renderClubTab(opts) {
       make("phone", "Телефон")),
     make("city", "Город"),
     await renderMenuSection(opts),
-    el("div", { class: "row" }, btn("Обновить превью", "ghost", () => opts.refresh())));
+    el("div", { class: "row" }, btn("Обновить превью", "ghost", async () => {
+      try {
+        await opts.refresh();
+      } catch (err) {
+        toast("Не удалось обновить превью", "warn");
+      }
+    })));
 }
