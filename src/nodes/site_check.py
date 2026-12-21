@@ -7,6 +7,7 @@ UTF-8, переводы строк LF, лимиты строк и ширины (
 Запуск: python src/nodes/site_check.py [--root <путь>]
 Коды выхода: 0 — чисто, 10 — замечания, 20 — нарушения (КРАСНЫЙ).
 """
+import re
 import sys
 from pathlib import Path
 
@@ -17,6 +18,8 @@ ASSET_DIR = "src/web"
 ASSET_EXT = (".html", ".css", ".js", ".sql")
 SKIP_NAMES = ("config.local.js",)
 TAB_SIZE = 4
+THEME_IDS = ("cloud", "strict", "slate", "editorial")
+THEME_RE = re.compile(r'\[data-theme="([a-z0-9-]+)"\]')
 
 
 def parse_args(argv):
@@ -51,6 +54,19 @@ def asset_paths(root):
                   and p.name not in SKIP_NAMES)
 
 
+def theme_issues(rel, text):
+    """В CSS селекторы [data-theme=...] допускают только четыре светлые темы."""
+    if not rel.endswith(".css"):
+        return []
+    issues = []
+    for num, line in enumerate(text.splitlines(), 1):
+        for match in THEME_RE.finditer(line):
+            theme = match.group(1)
+            if theme not in THEME_IDS:
+                issues.append(f"строка {num}: неизвестная тема «{theme}»")
+    return issues
+
+
 def inspect_file(path, root):
     """Проверить файл: кодировка, LF, финальный перевод, лимиты строк и ширины."""
     rel = path.relative_to(root).as_posix()
@@ -77,6 +93,7 @@ def inspect_file(path, root):
         if width > max_cols:
             issues.append(f"строка {num}: ширина {width} > {max_cols}")
     issues.extend(check_asset(rel, text))
+    issues.extend(theme_issues(rel, text))
     return {"rel": rel, "loc": loc, "issues": issues, "notes": notes}
 
 

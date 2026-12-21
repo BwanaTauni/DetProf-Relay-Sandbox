@@ -1,13 +1,55 @@
 /* app.js — загрузка, hash-роутер, шапка без прыжков, сборка страниц из блоков */
 import { el, swap, skeleton, retryCard, toast, openModal, btn, field, emptyState } from "./ui.js";
 import {
-  ADMIN_PATH, FALLBACK, isAdmin, loadSettings, loadMenu, loadPages, loadBlocks,
+  ADMIN_PATH, FALLBACK, getTheme, isAdmin, loadSettings, loadMenu, loadPages, loadBlocks,
   loadGyms, loadSchedule, loadArticles, signIn, sendReset,
 } from "./db.js";
 import { DEMO, fill } from "./seed.js";
 import { renderBlock } from "./blocks.js";
 
 let data = null;
+
+function cacheRows(prefix) {
+  try {
+    for (let i = localStorage.length - 1; i >= 0; i -= 1) {
+      const key = localStorage.key(i);
+      if (!key || key.indexOf("magma-cache:" + prefix) !== 0) continue;
+      const rows = JSON.parse(localStorage.getItem(key) || "[]");
+      if (Array.isArray(rows) && rows.length) return rows;
+    }
+  } catch (err) {
+    return null;
+  }
+  return null;
+}
+
+function hydrateLocal() {
+  document.documentElement.dataset.theme = getTheme();
+  const settingsRows = cacheRows("site_settings|") || [];
+  if (!settingsRows.length) return;
+  const settings = settingsRows[0] || DEMO.settings;
+  const gyms = fill("gyms", cacheRows("gyms|") || []);
+  const schedule = fill("schedule", cacheRows("schedule|") || []);
+  const articles = fill("articles", cacheRows("articles|") || []);
+  data = {
+    settings,
+    menu: fill("menu", cacheRows("menu_items|") || []),
+    pages: fill("pages", cacheRows("pages|") || []),
+    blocks: fill("blocks", cacheRows("page_blocks|") || []),
+    gyms,
+    schedule,
+    articles,
+    ctx: {
+      settings,
+      gyms,
+      schedule,
+      articles,
+      team: fill("team", []),
+      awards: fill("awards", []),
+      contacts: fill("contacts", []),
+    },
+  };
+}
 
 async function loadAll() {
   const results = await Promise.all([
@@ -140,15 +182,19 @@ function markActive(slug) {
 async function route(slug, silent) {
   const view = document.getElementById("view");
   const side = document.getElementById("sidebar");
-  if (!silent) swap(view, skeleton("page"));
+  if (!silent && !data) swap(view, skeleton("page"));
   try {
     if (!data) data = await loadAll();
-    renderHeader();
-    renderFooter();
-    renderPage(slug, view, side);
+    renderAll(slug);
   } catch (err) {
     swap(view, retryCard("", () => { data = null; route(slug); }));
   }
+}
+
+function renderAll(slug) {
+  renderHeader();
+  renderFooter();
+  renderPage(slug, document.getElementById("view"), document.getElementById("sidebar"));
 }
 
 export async function refreshPage() {
@@ -287,9 +333,19 @@ function onHash() {
 }
 
 async function boot() {
+  hydrateLocal();
   wireHeader();
   window.addEventListener("hashchange", onHash);
-  await route(currentSlug());
+  const slug = currentSlug();
+  if (data) {
+    renderAll(slug);
+    loadAll().then((fresh) => {
+      data = fresh;
+      if (currentSlug() === slug) renderAll(slug);
+    }).catch(() => {});
+  } else {
+    await route(slug);
+  }
   await refreshAdminButton();
   if ((window.location.hash || "") === ADMIN_PATH) await openAdminFlow();
 }

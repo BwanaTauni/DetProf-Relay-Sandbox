@@ -19,7 +19,11 @@ function shell(block, inner, cls) {
     if (block.title_color) head.style.color = block.title_color;
     kids.push(head);
   }
-  if (block.__demo) kids.push(demoChip());
+  if (block.__demo) {
+    const chip = demoChip();
+    chip.style.marginLeft = "auto";
+    kids.push(chip);
+  }
   if (kids.length) card.append(el("div", { class: "card__head" }, ...kids));
   card.append(inner);
   return card;
@@ -36,8 +40,21 @@ function trainerNames(rows) {
 
 function gymMap(ctx) {
   const map = new Map();
-  for (const gym of ctx.gyms || []) map.set(gym.id, gym.name);
+  for (const gym of ctx.gyms || []) {
+    if (gym.id == null || !gym.name) continue;
+    map.set(gym.id, gym.name);
+    map.set(Number(gym.id), gym.name);
+    map.set(String(gym.id), gym.name);
+  }
   return map;
+}
+
+function gymLabel(names, row) {
+  const hit = names.get(row.gym_id) || names.get(Number(row.gym_id));
+  if (hit) return hit;
+  if (row.gym_name) return row.gym_name;
+  if (row.gym_id != null && row.gym_id !== "") return "Зал №" + row.gym_id;
+  return "";
 }
 
 function scheduleRows(block, ctx) {
@@ -73,8 +90,12 @@ function hero(block) {
       class: "btn btn--primary", text: s.cta_text, attrs: { href: s.cta_href || "#/" },
     }));
   }
-  if (block.__demo) actions.append(demoChip());
   wrap.append(actions);
+  if (block.__demo) {
+    const chip = demoChip();
+    chip.style.cssText = "position:absolute;top:14px;right:14px;margin:0;";
+    wrap.append(chip);
+  }
   return wrap;
 }
 
@@ -174,7 +195,7 @@ function scheduleTable(block, ctx) {
       ["Время", row.time_range || ""],
       ["Группа", row.group_name || ""],
       ["Тренер", row.trainer_name || ""],
-      ["Зал", names.get(row.gym_id) || ""],
+      ["Зал", gymLabel(names, row) || "—"],
     ];
     body.append(el("tr", {}, ...cells.map(([label, text]) =>
       el("td", { attrs: { "data-label": label }, text }))));
@@ -189,7 +210,7 @@ function scheduleCards(block, ctx) {
   const names = gymMap(ctx);
   const stack = el("div", { class: "stack" });
   for (const row of rows.slice(0, limit)) {
-    const meta = [row.trainer_name, names.get(row.gym_id)].filter(Boolean).join(" · ");
+    const meta = [row.trainer_name, gymLabel(names, row)].filter(Boolean).join(" · ");
     stack.append(el("div", { class: "card" },
       el("div", { class: "row" },
         el("span", { class: "chip", text: DAY_NAMES[row.day_of_week] || "" }),
