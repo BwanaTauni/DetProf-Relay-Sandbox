@@ -23,10 +23,10 @@ U wavelock detprof/wavelock.py - 220 -> raid:off bud:- entry:no nb:config,seals
 U gate_util detprof/gate_util.py - 153 -> raid:off bud:- entry:no nb:config,probe,heatmap,fixtures
 U site_check src/nodes/site_check.py - 176 -> raid:off bud:- entry:yes nb:site_rules
 U site_rules src/site_rules.py - 173 -> raid:off bud:- entry:no nb:-
-U web_index src/web/index.html - 62 -> raid:off bud:- entry:no nb:-
+U web_index src/web/index.html - 63 -> raid:off bud:- entry:no nb:-
 U web_styles src/web/styles.css - 390 -> raid:off bud:- entry:no nb:-
 U web_ui src/web/ui.js - 177 -> raid:off bud:- entry:no nb:-
-U web_db src/web/db.js - 242 -> raid:off bud:- entry:no nb:-
+U web_db src/web/db.js - 323 -> raid:off bud:- entry:no nb:-
 U web_seed src/web/seed.js - 293 -> raid:off bud:- entry:no nb:-
 U web_blocks src/web/blocks.js - 312 -> raid:off bud:- entry:no nb:-
 U web_app src/web/app.js - 297 -> raid:off bud:- entry:no nb:-
