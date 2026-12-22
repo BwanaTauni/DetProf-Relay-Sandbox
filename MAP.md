@@ -29,14 +29,18 @@ E web_inline_edit web_db # inline_edit.js: импортирует updateRow, loa
 U web_inline_edit src/web/inline_edit.js - 497 -> raid:off bud:- entry:no nb:web_ui,web_db
 U web_themes src/web/themes.css - 37 -> raid:off bud:- entry:no nb:-
 U web_styles src/web/styles.css - 430 -> raid:off bud:- entry:no nb:-
-U web_ui src/web/ui.js - 177 -> raid:off bud:- entry:no nb:-
+U web_ui src/web/ui.js - 92 -> raid:off bud:- entry:no nb:-
 E web_db web_seed # db.js: импортирует SEED из seed.js
 E web_db web_config # db.js: импортирует CONFIG из config.js
 U web_db src/web/db.js - 168 -> raid:off bud:- entry:no nb:web_seed,web_config
 U web_seed src/web/seed.js - 193 -> raid:off bud:- entry:no nb:-
 U web_config src/web/config.js - 18 -> raid:off bud:- entry:no nb:-
 U web_blocks src/web/blocks.js - 214 -> raid:off bud:- entry:no nb:-
-U web_app src/web/app.js - 441 -> raid:off bud:- entry:no nb:-
+E web_app web_blocks # app.js: импортирует renderBlock из blocks.js
+E web_app web_db # app.js: импортирует данные и настройки из db.js
+E web_app web_ui # app.js: импортирует el, toast, каркас из ui.js
+E web_app web_admin # app.js: динамически импортирует admin.js при маршруте #admin
+U web_app src/web/app.js - 94 -> raid:off bud:- entry:no nb:web_blocks,web_db,web_ui,web_admin
 U web_admin src/web/admin.js - 456 -> raid:off bud:- entry:no nb:web_admin_content
 E web_admin web_admin_content # вкладки: admin.js динамически импортирует renderClubTab/renderTeamArticlesTab
 U web_admin_content src/web/admin_content.js - 457 -> raid:off bud:- entry:no nb:web_admin
