@@ -22,6 +22,8 @@
 
 - W1 (волна 2.1): src/web/index.html (48 строк) + src/web/styles.css (430 строк) переписаны по варианту 1 «Редакционная колонка»; вход только по #admin; связь web_themes->web_styles убрана; run ЖЁЛТЫЙ (10), нарушений 0
 
+- W2 (волна 2.2): src/web/seed.js (120 строк) + src/web/config.js (18 строк) — демо-данные и конфиг Sandbox Demo DB mode (демо-вход admin/magma-demo); в MAP добавлена строка web_config; run ЖЁЛТЫЙ (10), нарушений 0
+
 ## BENCH
 - G4 (на старте): site_check/run медиана 0.119 мс (справочно, без блокировки)
 
