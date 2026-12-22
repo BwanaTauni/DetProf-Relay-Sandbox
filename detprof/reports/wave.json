@@ -1,9 +1,9 @@
 {
- "wave": "CODE:src/web/inline_edit.js,src/web/index.html,MAP.md",
- "opened": "2026-12-22T17:44:12+00:00",
+ "wave": "CODE:src/web/index.html,src/web/db.js,MAP.md",
+ "opened": "2026-12-22T18:27:47+00:00",
  "allow": [
-  "src/web/inline_edit.js",
   "src/web/index.html",
+  "src/web/db.js",
   "MAP.md"
  ],
  "snapshot": {
@@ -13,7 +13,7 @@
   ".gitignore": "b008856a07c59b23d2d32b6ce8d100609fef3f075b7edb0d2d4396f5ebcf8596",
   "AGENT.md": "1ca1e765605deb1738de5890a1e561eea6011b005c9fce72dc8afac25fadd753",
   "CONSTITUTION.md": "cbadfe6762a4ce853093226a6d5c9821bdf8804a328a45966bdd67823d612b23",
-  "MAP.md": "581e4dfbf3553a3661fe65ee86182f6d09dbe64a203bd7cdb1fec5093726adcc",
+  "MAP.md": "e58ee40407f68b487bd845c3110e265ea5ce97acdc08a9751e15797f9a22977f",
   "README.md": "5c52594ffcc8a8bc3228205ba2e5159fec856ab9cfddf7d7b75ff1e0c8c96f1f",
   "contracts/REGISTRY.json": "b3db3e60a72e3f5c6bbf5f7f7b3d5ff2a88f7753842a4bb37353046a5cf483c0",
   "demo/MAP.md": "5679fb0a690888f5009c02c17261f0c22ed540309bbf76ef566af48161ef7d18",
@@ -106,8 +106,8 @@
   "src/web/blocks.js": "5f445f5fb6f1ca7774b92f57fa1253ed64a33e1891b84d687da6d3dbfe37e8d2",
   "src/web/config.js": "130e03887f86cb916662fc9672e73a8bba4b4b4e1d1585ee455a1d4dea13a9f6",
   "src/web/db.js": "c8045f2457e5fc9549e8c7a19f1b216ddcf688ca920ca7c1c10ef7215f6e5aaf",
-  "src/web/index.html": "e7d62f998c58bd0b4e7dfe5c4aa36057f38fc58debfe5381b78e3a3255015287",
-  "src/web/inline_edit.js": "26feb76cda7bfd113f41d726d6a1c741699b7fc92ccb3bfb920f3a258166acbc",
+  "src/web/index.html": "f4e2d7c61273e72e20f335fee2df72be02e2af6fcfbab145a190becbef6d8ebe",
+  "src/web/inline_edit.js": "f8d275a555d0dd8a6db94ddc9af35eba3201aff237b511d2aa985e0ee66bd76f",
   "src/web/seed.js": "e49d4cebafb66a5b8c65623792fcca7c960493392a957b54a3cf48c30dabf17b",
   "src/web/styles.css": "ad4f411655f97762cd5793eb3c354231fcf3a00a94a7ab891b12dadf3e7725f0",
   "src/web/supabase_migration_v2.sql": "360b321f6795658ea396e3708c17bb5d73994ebc5f850aff04ff4f376a6122d4",
@@ -118,7 +118,7 @@
  },
  "backed": [
   "MAP.md",
-  "src/web/index.html",
-  "src/web/inline_edit.js"
+  "src/web/db.js",
+  "src/web/index.html"
  ]
 }

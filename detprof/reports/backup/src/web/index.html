@@ -10,39 +10,45 @@
 <body class="public-mode">
   <!-- Публичная шапка: одна строка. Кнопки «Войти» нет: вход в админку только по адресу #admin. -->
   <header class="topbar">
-    <a class="brand" href="#/" aria-label="Magma — главная">MAG<b>MA</b></a>
+    <a class="brand" href="#home" aria-label="Magma — главная">MAG<b>MA</b></a>
     <nav class="topnav" id="topnav" aria-label="Разделы">
-      <a href="#/" data-route="#/">Главная</a>
-      <a href="#/team" data-route="#/team">Команда</a>
-      <a href="#/clubs" data-route="#/clubs">Клубы</a>
-      <a href="#/articles" data-route="#/articles">Статьи</a>
+      <a href="#home" data-route="#home">Главная</a>
+      <a href="#team" data-route="#team">Команда</a>
+      <a href="#clubs" data-route="#clubs">Клубы</a>
+      <a href="#articles" data-route="#articles">Статьи</a>
     </nav>
     <div class="topbar-side">
       <span class="topbar-hint">Акцент</span>
       <div class="swatches" id="swatches" aria-label="Цвет-акцент">
-        <button class="sw" type="button" data-accent="#e8590c" style="--sw:#e8590c" aria-label="Магма"></button>
-        <button class="sw" type="button" data-accent="#2f6f4e" style="--sw:#2f6f4e" aria-label="Изумруд"></button>
-        <button class="sw" type="button" data-accent="#3b5bdb" style="--sw:#3b5bdb" aria-label="Ультрамарин"></button>
-        <button class="sw" type="button" data-accent="#b03060" style="--sw:#b03060" aria-label="Рубин"></button>
+        <button class="sw" type="button" data-accent="#e8590c"
+          style="--sw:#e8590c" aria-label="Магма"></button>
+        <button class="sw" type="button" data-accent="#2f6f4e"
+          style="--sw:#2f6f4e" aria-label="Изумруд"></button>
+        <button class="sw" type="button" data-accent="#3b5bdb"
+          style="--sw:#3b5bdb" aria-label="Ультрамарин"></button>
+        <button class="sw" type="button" data-accent="#b03060"
+          style="--sw:#b03060" aria-label="Рубин"></button>
       </div>
     </div>
   </header>
 
-  <!-- Точка монтирования: сюда app.js рисует страницы, admin.js — конструктор #admin -->
+  <!-- Точка монтирования: сюда app.js рисует страницы, admin.js — конструктор #admin.
+       Правка On-Air правит тексты блоков прямо здесь и сохраняет их в демо-базу. -->
   <div id="view" class="view"></div>
 
   <!-- Подвал: одна строка -->
   <footer class="footer">
     <span class="footer-copy">© 2026 Magma</span>
     <nav class="footer-nav" aria-label="Подвал">
-      <a href="#/" data-route="#/">Главная</a>
-      <a href="#/team" data-route="#/team">Команда</a>
-      <a href="#/clubs" data-route="#/clubs">Клубы</a>
-      <a href="#/articles" data-route="#/articles">Статьи</a>
+      <a href="#home" data-route="#home">Главная</a>
+      <a href="#team" data-route="#team">Команда</a>
+      <a href="#clubs" data-route="#clubs">Клубы</a>
+      <a href="#articles" data-route="#articles">Статьи</a>
     </nav>
     <span class="footer-note">Демо-режим: данные хранятся в браузере</span>
   </footer>
 
   <script type="module" src="app.js"></script>
+  <script type="module" src="inline_edit.js"></script>
 </body>
 </html>
