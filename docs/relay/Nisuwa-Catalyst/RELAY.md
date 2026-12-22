@@ -20,6 +20,8 @@
 - Состояние стенда до волн: `python -m detprof run` — КРАСНЫЙ (код 20), G1: 4 нарушения «вне билета» (вывод назвал src/web/admin.js, src/web/blocks.js, src/web/inline_edit.js), G2/G3b/G4/G5 зелёные
 - Служебные файлы (STATUS.md, HEATMAP.md, detprof/reports/) меняли только команды стенда
 
+- W1 (волна 2.1): src/web/index.html (48 строк) + src/web/styles.css (430 строк) переписаны по варианту 1 «Редакционная колонка»; вход только по #admin; связь web_themes->web_styles убрана; run ЖЁЛТЫЙ (10), нарушений 0
+
 ## BENCH
 - G4 (на старте): site_check/run медиана 0.119 мс (справочно, без блокировки)
 
