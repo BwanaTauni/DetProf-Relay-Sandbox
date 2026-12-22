@@ -42,12 +42,13 @@ U web_blocks src/web/blocks.js - 308 -> raid:off bud:- entry:no nb:web_admin_con
 E web_app web_blocks # app.js: импортирует renderBlock из blocks.js
 E web_app web_db # app.js: импортирует данные и настройки из db.js
 E web_app web_ui # app.js: импортирует el, toast, каркас из ui.js
-E web_app web_admin # app.js: динамически импортирует admin.js при маршруте #admin
-U web_app src/web/app.js - 94 -> raid:off bud:- entry:no nb:web_blocks,web_db,web_ui,web_admin
+E web_app web_admin # app.js: динамически импортирует admin.js (mountAdmin или default)
+U web_app src/web/app.js - 100 -> raid:off bud:- entry:no nb:web_blocks,web_db,web_ui,web_admin
+E web_admin web_db # admin.js: вход signIn (Supabase Auth + rpc is_admin)
 E web_admin web_admin_data # admin.js: таблицы Studio, темы по email, блоки конструктора
 E web_admin web_ui # admin.js: импортирует toast из ui.js
 E web_admin web_inline_edit # admin.js: динамически импортирует inline_edit.js (On-Air)
-U web_admin src/web/admin.js - 661 -> raid:off bud:- entry:no nb:web_admin_data,web_ui,web_inline_edit
+U web_admin src/web/admin.js - 666 -> raid:off bud:- entry:no nb:web_admin_data,web_db,web_ui,web_inline_edit
 E web_admin_content web_db # admin_content.js: импортирует данные из db.js
 U web_admin_content src/web/admin_content.js - 254 -> raid:off bud:- entry:no nb:web_db
 E web_admin_data web_config # admin_data.js: импортирует CONFIG из config.js

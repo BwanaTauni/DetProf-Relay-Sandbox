@@ -9,7 +9,6 @@ import {
   insertTableRow,
   deleteTableRows,
   demoCreds,
-  checkAdmin,
   adminNow,
   adminIn,
   adminOut,
@@ -25,6 +24,7 @@ import {
   themeSet
 } from "./admin_data.js";
 import { toast } from "./ui.js";
+import { signIn } from "./db.js";
 
 const state = {
   table: "articles",
@@ -143,11 +143,13 @@ function renderLogin(view) {
   bindLogin(view);
 }
 
+// Вход: Supabase Auth (signInWithPassword) + rpc('is_admin'), демо — локально.
 function bindLogin(view) {
-  const tryLogin = () => {
+  const tryLogin = async () => {
     const name = view.querySelector("#login-name").value.trim();
     const pass = view.querySelector("#login-pass").value;
-    if (checkAdmin(name, pass)) {
+    const res = await signIn(name, pass);
+    if (res && res.ok) {
       adminIn();
       renderStudio(view);
     } else {
@@ -659,3 +661,6 @@ function fallbackOnAir(view) {
     });
   }
 }
+
+// Именованный и default-экспорт для app.js (проверка загрузки модуля).
+export default mountAdmin;

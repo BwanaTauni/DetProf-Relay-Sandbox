@@ -46,6 +46,8 @@
 
 - W04: db.js (728) + blocks.js (308) — адаптер legacy-схемы Supabase (module/settings/page_id, content_html/category/created_at, gyms->clubs), записи без поломки legacy-колонок, без SEED-вспышки, живой фолбэк главной; renderBlock для обеих форм блоков; QA 16/16; пломбы предодобрены
 
+- W05: app.js (100) + admin.js (666) — #admin монтируется без заглушки, mountAdmin именованный+default, импорты admin↔admin_data сверены (21 имя), вход Supabase Auth + rpc('is_admin'); QA 6/6 + 5/5; dist пересобран; push по одобрению
+
 ## BENCH
 - G4 (на старте): site_check/run медиана 0.119 мс (справочно, без блокировки)
 

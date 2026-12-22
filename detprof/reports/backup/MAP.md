@@ -32,13 +32,13 @@ U web_themes src/web/themes.css - 177 -> raid:off bud:- entry:no nb:-
 E web_styles web_themes # styles.css: @import тем админки themes.css
 U web_styles src/web/styles.css - 432 -> raid:off bud:- entry:no nb:web_themes
 U web_ui src/web/ui.js - 92 -> raid:off bud:- entry:no nb:-
-E web_db web_seed # db.js: импортирует SEED - резервный режим при заглушках/без сети
+E web_db web_seed # db.js: SEED - резерв при заглушках/без сети; при ключах - пустое состояние до загрузки
 E web_db web_config # db.js: namespace-импорт config.js (CONFIG, SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, CLUB_FALLBACK)
-U web_db src/web/db.js - 537 -> raid:off bud:- entry:no nb:web_seed,web_config
+U web_db src/web/db.js - 728 -> raid:off bud:- entry:no nb:web_seed,web_config
 U web_seed src/web/seed.js - 193 -> raid:off bud:- entry:no nb:-
 U web_config src/web/config.js - 18 -> raid:off bud:- entry:no nb:-
-E web_blocks web_admin_content # blocks.js подключает редакторы контента (admin_content.js)
-U web_blocks src/web/blocks.js - 262 -> raid:off bud:- entry:no nb:web_admin_content
+E web_blocks web_admin_content # blocks.js: редакторы контента + renderBlock для обеих форм блоков
+U web_blocks src/web/blocks.js - 308 -> raid:off bud:- entry:no nb:web_admin_content
 E web_app web_blocks # app.js: импортирует renderBlock из blocks.js
 E web_app web_db # app.js: импортирует данные и настройки из db.js
 E web_app web_ui # app.js: импортирует el, toast, каркас из ui.js

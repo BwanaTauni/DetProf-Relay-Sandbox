@@ -1,11 +1,11 @@
 {
   "cmd": "relay",
-  "ts": "2026-12-22T19:24:17+00:00",
+  "ts": "2026-12-22T19:31:06+00:00",
   "seal_id": "DFFBB4E0 - Abune - Nestor",
   "gates": {},
   "color": "GREEN",
   "status": "OK",
   "next": "можно коммитить",
   "warnings": [],
-  "wall_ms": 10
+  "wall_ms": 12
 }

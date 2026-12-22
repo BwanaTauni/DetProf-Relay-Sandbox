@@ -56,19 +56,25 @@ function bindSwatches() {
   }
 }
 
-// Скрытая админка: сначала заглушка, затем модуль admin.js (волна W05).
-function mountAdmin(view) {
-  view.innerHTML = '<div class="login-wrap"><div class="login-card">' +
-    "<h1>#admin</h1>" +
-    '<p class="hint">Адрес скрытый: вход только по #admin.</p>' +
-    "<p>Конструктор блоков и правка On-Air — волна W05.</p>" +
-    "</div></div>";
+// Скрытая админка: admin.js монтирует панель Table Editor (имя или default).
+function mountAdminRoute(view) {
   import("./admin.js")
     .then((mod) => {
-      const mount = mod && (mod.mountAdmin || mod.default);
-      if (typeof mount === "function") mount(view);
+      const mount = (mod && (mod.mountAdmin || mod.default)) || null;
+      if (typeof mount !== "function") {
+        throw new Error("admin.js: нет mountAdmin(view)");
+      }
+      mount(view);
     })
-    .catch(() => toast("Админка пока недоступна"));
+    .catch((e) => {
+      console.error("admin.js:", e);
+      const msg = String((e && e.message) || e).replace(/</g, "&lt;");
+      view.innerHTML = '<div class="login-wrap"><div class="login-card">' +
+        "<h1>#admin</h1>" +
+        '<p class="err">Ошибка загрузки админки: ' + msg + "</p>" +
+        '<p><a href="#home">← вернуться на сайт</a></p>' +
+        "</div></div>";
+    });
 }
 
 function render() {
@@ -78,7 +84,7 @@ function render() {
   document.body.classList.toggle("admin-mode", route === "admin");
   markActiveNav(route);
   if (route === "admin") {
-    mountAdmin(view);
+    mountAdminRoute(view);
     return;
   }
   view.innerHTML = renderPage(route);
