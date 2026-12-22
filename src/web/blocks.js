@@ -1,5 +1,6 @@
-// Реестр блоков Magma и их вывод на публичных страницах.
-// Модуль чистый: данные приходят аргументами, ничего не хранит.
+// Полный каталог модульных блоков Magma: типы, параметры, вывод, перестановка.
+// Подключает редакторы контента (admin_content.js) к панели администратора.
+import "./admin_content.js";
 
 export const BLOCK_TYPES = {
   hero: {
@@ -8,7 +9,7 @@ export const BLOCK_TYPES = {
     fields: [
       { key: "kicker", label: "Надзаголовок" },
       { key: "title", label: "Заголовок" },
-      { key: "lead", label: "Лид" }
+      { key: "lead", label: "Лид", kind: "textarea" }
     ],
     defaults: {
       kicker: "Клуб Magma",
@@ -21,7 +22,7 @@ export const BLOCK_TYPES = {
     moreLabel: "",
     fields: [
       { key: "title", label: "Заголовок" },
-      { key: "body", label: "Текст" }
+      { key: "body", label: "Текст", kind: "textarea" }
     ],
     defaults: { title: "Заголовок раздела", body: "Текст раздела." }
   },
@@ -29,7 +30,7 @@ export const BLOCK_TYPES = {
     label: "Цитата",
     moreLabel: "",
     fields: [
-      { key: "text", label: "Цитата" },
+      { key: "text", label: "Цитата", kind: "textarea" },
       { key: "cite", label: "Автор" }
     ],
     defaults: { text: "Текст цитаты.", cite: "Автор" }
@@ -69,7 +70,7 @@ export const BLOCK_TYPES = {
     moreLabel: "",
     fields: [
       { key: "title", label: "Заголовок" },
-      { key: "text", label: "Текст" },
+      { key: "text", label: "Текст", kind: "textarea" },
       { key: "button", label: "Кнопка" }
     ],
     defaults: {
@@ -77,6 +78,24 @@ export const BLOCK_TYPES = {
       text: "Заявка занимает минуту.",
       button: "Заполнить заявку"
     }
+  },
+  list: {
+    label: "Список",
+    moreLabel: "",
+    fields: [
+      { key: "title", label: "Заголовок" },
+      { key: "items", label: "Пункты через «;»", kind: "textarea" }
+    ],
+    defaults: { title: "Разделы", items: "Первый пункт; Второй пункт" }
+  },
+  tags: {
+    label: "Метки",
+    moreLabel: "",
+    fields: [
+      { key: "title", label: "Заголовок" },
+      { key: "items", label: "Метки через «;»", kind: "textarea" }
+    ],
+    defaults: { title: "Теги", items: "новости; гайд; события" }
   }
 };
 
@@ -94,11 +113,9 @@ function escapeHtml(value) {
 function formatDate(iso) {
   const parts = String(iso || "").split("-");
   if (parts.length < 3) return String(iso || "");
-  const month = MONTHS[Number(parts[1]) - 1] || "";
-  return Number(parts[2]) + " " + month;
+  return Number(parts[2]) + " " + (MONTHS[Number(parts[1]) - 1] || "");
 }
 
-// Разметка для правки «On-Air»: блок и поле, которые правятся на месте.
 function ed(blockId, prop) {
   return ' data-block="' + escapeHtml(blockId) +
     '" data-prop="' + prop + '"';
@@ -112,10 +129,9 @@ function moreLink(props, type) {
     escapeHtml(label) + "</a>";
 }
 
-function secTitle(props, type) {
-  return '<div class="sec-title"><h2' + ed(type.blockId, "title") + ">" +
-    escapeHtml(props.title || "") + "</h2>" + moreLink(props, type.name) +
-    "</div>";
+function splitItems(value) {
+  return String(value || "").split(";").map((s) => s.trim())
+    .filter(Boolean);
 }
 
 function renderHero(props, data, blockId) {
@@ -196,6 +212,25 @@ function renderCta(props, data, blockId) {
     ">" + escapeHtml(props.button || "") + "</button></div></section>";
 }
 
+function renderList(props, data, blockId) {
+  const items = splitItems(props.items).map((s, i) =>
+    '<li><span class="num">' + String(i + 1).padStart(2, "0") +
+    "</span><span>" + escapeHtml(s) + "</span></li>"
+  ).join("");
+  return '<section class="block"><div class="card"><h4' +
+    ed(blockId, "title") + ">" + escapeHtml(props.title || "") +
+    '</h4><ul class="list">' + items + "</ul></div></section>";
+}
+
+function renderTags(props, data, blockId) {
+  const chips = splitItems(props.items).map((s) =>
+    '<span class="chip">' + escapeHtml(s) + "</span>"
+  ).join("");
+  return '<section class="block"><div class="card"><h4' +
+    ed(blockId, "title") + ">" + escapeHtml(props.title || "") +
+    '</h4><div class="chips">' + chips + "</div></div></section>";
+}
+
 const RENDERERS = {
   hero: renderHero,
   text: renderText,
@@ -203,7 +238,9 @@ const RENDERERS = {
   article_list: renderArticleList,
   club_grid: renderClubGrid,
   team_grid: renderTeamGrid,
-  cta: renderCta
+  cta: renderCta,
+  list: renderList,
+  tags: renderTags
 };
 
 export function renderBlock(block, data) {
@@ -211,4 +248,15 @@ export function renderBlock(block, data) {
   const props = (block && block.props) || {};
   const render = RENDERERS[type] || renderText;
   return render(props, data || {}, block && block.id);
+}
+
+// Перестановка блоков в списке: from — откуда, to — куда (индекс вставки).
+export function moveInArray(items, from, to) {
+  const list = items.slice();
+  const i = Math.max(0, Math.min(from, list.length - 1));
+  let j = Math.max(0, Math.min(to, list.length));
+  const moved = list.splice(i, 1)[0];
+  if (j > i) j = j - 1;
+  list.splice(j, 0, moved);
+  return list;
 }

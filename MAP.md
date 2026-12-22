@@ -35,7 +35,8 @@ E web_db web_config # db.js: импортирует CONFIG из config.js
 U web_db src/web/db.js - 168 -> raid:off bud:- entry:no nb:web_seed,web_config
 U web_seed src/web/seed.js - 193 -> raid:off bud:- entry:no nb:-
 U web_config src/web/config.js - 18 -> raid:off bud:- entry:no nb:-
-U web_blocks src/web/blocks.js - 214 -> raid:off bud:- entry:no nb:-
+E web_blocks web_admin_content # blocks.js подключает редакторы контента (admin_content.js)
+U web_blocks src/web/blocks.js - 262 -> raid:off bud:- entry:no nb:web_admin_content
 E web_app web_blocks # app.js: импортирует renderBlock из blocks.js
 E web_app web_db # app.js: импортирует данные и настройки из db.js
 E web_app web_ui # app.js: импортирует el, toast, каркас из ui.js
@@ -45,7 +46,8 @@ E web_admin web_admin_data # admin.js: импортирует слой данн�
 E web_admin web_ui # admin.js: импортирует toast из ui.js
 E web_admin web_inline_edit # admin.js: динамически импортирует inline_edit.js (On-Air)
 U web_admin src/web/admin.js - 426 -> raid:off bud:- entry:no nb:web_admin_data,web_ui,web_inline_edit
-U web_admin_content src/web/admin_content.js - 457 -> raid:off bud:- entry:no nb:-
+E web_admin_content web_db # admin_content.js: импортирует данные из db.js
+U web_admin_content src/web/admin_content.js - 254 -> raid:off bud:- entry:no nb:web_db
 E web_admin_data web_config # admin_data.js: импортирует CONFIG из config.js
 E web_admin_data web_blocks # admin_data.js: импортирует BLOCK_TYPES из blocks.js
 E web_admin_data web_db # admin_data.js: импортирует данные из db.js

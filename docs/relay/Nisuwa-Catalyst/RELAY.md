@@ -34,6 +34,8 @@
 
 - W05 (волна 2.5): admin.js (426 строк) + admin_data.js (171 строка) — полностраничный вход #admin и панель: акцент в реальном времени, конструктор с перетаскиванием и стрелками, вкладки контента; стыки web_admin->web_admin_data/web_ui/web_inline_edit и web_admin_data->web_config/web_blocks/web_db; старая связь admin->admin_content убрана; run ЖЁЛТЫЙ (10), нарушений 0
 
+- W06 (волна 2.6): admin_content.js (254 строки) + blocks.js (262 строки) — полное редактирование команды/клубов/статей/рубрик с выбором рубрик, каталог из 9 типов блоков с параметрами и перестановкой moveInArray; стыки web_blocks->web_admin_content и web_admin_content->web_db; run ЖЁЛТЫЙ (10), нарушений 0
+
 ## BENCH
 - G4 (на старте): site_check/run медиана 0.119 мс (справочно, без блокировки)
 

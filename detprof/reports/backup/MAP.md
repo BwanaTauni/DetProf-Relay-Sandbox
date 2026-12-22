@@ -41,10 +41,15 @@ E web_app web_db # app.js: импортирует данные и настрой
 E web_app web_ui # app.js: импортирует el, toast, каркас из ui.js
 E web_app web_admin # app.js: динамически импортирует admin.js при маршруте #admin
 U web_app src/web/app.js - 94 -> raid:off bud:- entry:no nb:web_blocks,web_db,web_ui,web_admin
-U web_admin src/web/admin.js - 456 -> raid:off bud:- entry:no nb:web_admin_content
-E web_admin web_admin_content # вкладки: admin.js динамически импортирует renderClubTab/renderTeamArticlesTab
-U web_admin_content src/web/admin_content.js - 457 -> raid:off bud:- entry:no nb:web_admin
-U web_admin_data src/web/admin_data.js - 326 -> raid:off bud:- entry:no nb:-
+E web_admin web_admin_data # admin.js: импортирует слой данных панели из admin_data.js
+E web_admin web_ui # admin.js: импортирует toast из ui.js
+E web_admin web_inline_edit # admin.js: динамически импортирует inline_edit.js (On-Air)
+U web_admin src/web/admin.js - 426 -> raid:off bud:- entry:no nb:web_admin_data,web_ui,web_inline_edit
+U web_admin_content src/web/admin_content.js - 457 -> raid:off bud:- entry:no nb:-
+E web_admin_data web_config # admin_data.js: импортирует CONFIG из config.js
+E web_admin_data web_blocks # admin_data.js: импортирует BLOCK_TYPES из blocks.js
+E web_admin_data web_db # admin_data.js: импортирует данные из db.js
+U web_admin_data src/web/admin_data.js - 171 -> raid:off bud:- entry:no nb:web_config,web_blocks,web_db
 U pages_sql supabase/migrations/001_pages_blocks.sql - 138 -> raid:off bud:- entry:no nb:-
 U core_tests tests/test_core_regression.py - 51 -> raid:off bud:- entry:no nb:site_check
 U web_migration_v2 src/web/supabase_migration_v2.sql - 160 -> [create if not exists pages, page_blocks; alter page_blocks (show_title, title_color, settings, slot); демо-данные on conflict do nothing] | nb:-
