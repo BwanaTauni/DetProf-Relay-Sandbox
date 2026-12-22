@@ -29,8 +29,10 @@ export const PAGES = [
 
 export const TABLES = [
   { name: "admins", icon: "◉", fallbackCols: ["id", "email", "created_at"] },
-  { name: "articles", icon: "▤", fallbackCols: ["id", "title", "date", "tag", "body"] },
-  { name: "gyms", icon: "▣", fallbackCols: ["id", "name", "schedule", "members", "note"] },
+  { name: "articles", icon: "▤",
+    fallbackCols: ["id", "title", "tag", "date", "author", "body", "lead"] },
+  { name: "gyms", icon: "▣",
+    fallbackCols: ["id", "name", "schedule", "members", "note"] },
   {
     name: "menu_items", icon: "☰",
     fallbackCols: ["id", "kind", "name", "role", "label", "href"]
@@ -199,8 +201,11 @@ function settingsRows(db) {
 export function tableRows(name) {
   const db = getDB();
   if (name === "admins") return adminRows();
-  if (name === "articles") return (db.articles || []).slice();
-  if (name === "gyms") return (db.clubs || []).slice();
+  if (name === "articles") return (db.articles || []).map((r) =>
+    Object.assign({ title: "", tag: "", date: "", author: "",
+      body: "", lead: "" }, r));
+  if (name === "gyms") return (db.clubs || []).map((r) =>
+    Object.assign({ name: "", schedule: "", members: 0, note: "" }, r));
   if (name === "menu_items") return menuRows(db);
   if (name === "page_blocks") return blockGridRows(db);
   if (name === "pages") return pageGridRows(db);
@@ -296,7 +301,8 @@ export function insertTableRow(name, extra) {
   if (name === "articles") {
     const row = {
       id: genId("a", (db.articles || []).map((r) => r.id)),
-      title: "Новая статья", date: "", tag: "", lead: "", body: ""
+      title: "Новая статья", tag: "", date: "", author: "",
+      body: "", lead: ""
     };
     db.articles = db.articles || [];
     db.articles.push(row);
