@@ -1,5 +1,6 @@
-// Правка On-Air: плавающая панель и текст прямо на странице.
-// Сохранение идёт точечно через updateRow/updateBlockProps (без вычистки таблиц).
+// Правка On-Air: плавающая панель на публичных страницах для админа.
+// Тумблер «Режим правки: ВКЛ/ВЫКЛ» и живой статус; запись идёт точечно
+// через updateRow (статьи) и updateBlockProps (блоки) — без вычистки таблиц.
 import {
   getPageBlocks,
   updateBlockProps,
@@ -42,7 +43,7 @@ function saveProp(blockId, prop, value) {
   return updateBlockProps(pageId, blockId, { [prop]: value });
 }
 
-// ————— плавающая панель On-Air —————
+// ————— плавающая панель On-Air (правый нижний угол) —————
 
 function status(msg, ok) {
   const node = document.getElementById("onair-status");
@@ -57,20 +58,10 @@ function toolbar() {
   bar = el("div", { id: "onair-bar", class: "onair-bar" }, [
     el("span", { class: "onair-title", text: "● On-Air" }),
     el("button", {
-      id: "onair-toggle", type: "button", text: "Правка: вкл"
+      id: "onair-toggle", type: "button", text: "Режим правки: ВКЛ"
     }),
     el("span", { id: "onair-status", text: "правьте текст на странице" })
   ]);
-  bar.style.cssText = "position:fixed;right:18px;bottom:18px;z-index:60;" +
-    "display:flex;align-items:center;gap:10px;background:#1c2433;" +
-    "color:#e8eef7;border:1px solid #2c3a52;border-radius:12px;" +
-    "padding:8px 14px;font-size:13px;box-shadow:0 8px 24px rgba(10,20,40,.25)";
-  const btn = document.getElementById("onair-toggle");
-  if (btn && btn.style) {
-    btn.style.cssText = "cursor:pointer;border:1px solid #3b82f6;" +
-      "background:#2563eb;color:#fff;border-radius:8px;padding:4px 10px;" +
-      "font-size:12px";
-  }
   return bar;
 }
 
@@ -93,6 +84,57 @@ function syncToolbar() {
   }
   toolbar();
   return true;
+}
+
+// ————— поля статей: title/lead/body -> updateRow —————
+
+function tagRow(node, id, key) {
+  node.setAttribute("data-edit-table", "articles");
+  node.setAttribute("data-edit-id", id);
+  node.setAttribute("data-edit-key", key);
+}
+
+function markArticles() {
+  const rows = loadRows("articles");
+  for (const sec of document.querySelectorAll("section.block")) {
+    const items = sec.querySelectorAll(".art-row");
+    for (let i = 0; i < items.length; i++) {
+      const a = rows[i];
+      if (!a) continue;
+      const h3 = items[i].querySelector("h3");
+      const p = items[i].querySelector("p");
+      const body = items[i].querySelector(".body");
+      if (h3) tagRow(h3, a.id, "title");
+      if (p) tagRow(p, a.id, "lead");
+      if (body) tagRow(body, a.id, "body");
+    }
+  }
+}
+
+// ————— категории правого сайдбара: ссылки с активом —————
+
+function markCategories() {
+  for (const h4 of document.querySelectorAll(".rail .card h4")) {
+    if (String(h4.textContent).trim() !== "Рубрики") continue;
+    const ul = h4.parentNode && h4.parentNode.querySelector("ul.list");
+    if (!ul) continue;
+    for (const li of ul.querySelectorAll("li")) {
+      const spans = li.querySelectorAll("span");
+      const label = spans[spans.length - 1];
+      if (!label || label.classList.contains("num")) continue;
+      const a = document.createElement("a");
+      a.className = "cat";
+      a.href = "#articles";
+      a.textContent = label.textContent;
+      if (li.replaceChild) li.replaceChild(a, label);
+      a.addEventListener("click", () => {
+        for (const x of ul.querySelectorAll("a.cat")) {
+          x.classList.remove("active");
+        }
+        a.classList.add("active");
+      });
+    }
+  }
 }
 
 // ————— сохранение при уходе с поля —————
@@ -144,7 +186,10 @@ function targets(root) {
 export function enableOnAir(root) {
   mode = true;
   const scope = root || document;
-  if (!root) syncToolbar();
+  if (!root) {
+    syncToolbar();
+    markArticles();
+  }
   const nodes = targets(scope);
   for (const node of nodes) makeEditable(node);
   status("правьте текст на странице");
@@ -161,7 +206,7 @@ export function disableOnAir(root) {
   status("правка выключена");
 }
 
-// ————— самоподключение: панель, переключатель и смена маршрута —————
+// ————— самоподключение: панель, тумблер и смена маршрута —————
 
 function bindToggle() {
   document.addEventListener("click", (e) => {
@@ -170,24 +215,29 @@ function bindToggle() {
     if (!btn) return;
     if (mode) {
       disableOnAir();
-      btn.textContent = "Правка: выкл";
+      btn.textContent = "Режим правки: ВЫКЛ";
+      btn.classList.add("off");
     } else {
       enableOnAir();
-      btn.textContent = "Правка: вкл";
+      btn.textContent = "Режим правки: ВКЛ";
+      btn.classList.remove("off");
+      toast("On-Air включён");
     }
   });
 }
 
 function boot() {
   installContentEditors();
+  markCategories();
   bindToggle();
-  if (syncToolbar() && !mode) {
+  if (syncToolbar()) {
     enableOnAir();
     toast("On-Air включён");
   }
   window.addEventListener("hashchange", () => {
     window.setTimeout(() => {
       if (syncToolbar()) {
+        markCategories();
         if (mode) enableOnAir();
       } else {
         mode = false;

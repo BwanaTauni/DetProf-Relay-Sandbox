@@ -1,9 +1,9 @@
 {
- "wave": "CODE:src/web/admin.js,src/web/admin_data.js,MAP.md",
- "opened": "2026-12-22T20:21:07+00:00",
+ "wave": "CODE:src/web/styles.css,src/web/inline_edit.js,MAP.md",
+ "opened": "2026-12-22T20:47:31+00:00",
  "allow": [
-  "src/web/admin.js",
-  "src/web/admin_data.js",
+  "src/web/styles.css",
+  "src/web/inline_edit.js",
   "MAP.md"
  ],
  "snapshot": {
@@ -118,7 +118,7 @@
  },
  "backed": [
   "MAP.md",
-  "src/web/admin.js",
-  "src/web/admin_data.js"
+  "src/web/inline_edit.js",
+  "src/web/styles.css"
  ]
 }
