@@ -69,7 +69,7 @@ const STYLE = [
   ".studio .chip{border:1px solid var(--adm-line,#2e2e2e);border-radius:999px;",
   "padding:3px 10px;font-size:12px;color:var(--adm-muted,#a3a3a3)}
 ",
-  ".studio .chip.ok{color:#4ade80;border-color:#4ade80}
+  ".studio .chip.ok{color:#4ade80;border-color:#4ade80},
 ",
   ".studio .grid-wrap{flex:1;overflow:auto;padding:0 14px 10px}\n",
   ".studio .grid{width:100%;border-collapse:collapse;font-size:13px}\n",
