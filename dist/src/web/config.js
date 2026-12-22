@@ -1,16 +1,18 @@
-// Настройки подключения сайта к Supabase.
-// Заполните два поля ниже значениями из панели вашего проекта Supabase.
-// Публичный ключ (publishable / anon) безопасен для браузера: доступ к данным
-// ограничивают политики безопасности в самой базе, а не этот файл.
+// Конфиг Magma — Sandbox Demo DB mode.
+// Локальные переопределения (не попадают в git и dist): config.local.js
+// может задать window.MAGMA_CONFIG_LOCAL = {...} до загрузки модулей.
+const local = (typeof window !== "undefined" && window.MAGMA_CONFIG_LOCAL) || {};
 
-export const SUPABASE_URL = "https://your-project.supabase.co";
-export const SUPABASE_PUBLISHABLE_KEY = "заполните-публичный-ключ";
-
-// Бакет хранилища, куда админка загружает логотип и фотографии залов.
-export const MEDIA_BUCKET = "media";
-
-// Адрес, который открывает визуальную админку.
-export const ADMIN_HASH = "#admin";
-
-// Название клуба на случай, пока не загрузились настройки из базы.
-export const CLUB_FALLBACK = "Магма";
+export const CONFIG = {
+  version: "3.3",
+  dbMode: "demo",
+  storageKey: "magma_demo_db_v1",
+  sessionKey: "magma_demo_admin",
+  demoAdmin: {
+    login: "admin",
+    password: "magma-demo",
+    note: "демо-вход для проверки двух ролей: гость и админ"
+  },
+  accentPresets: ["#e8590c", "#2f6f4e", "#3b5bdb", "#b03060"],
+  ...local
+};

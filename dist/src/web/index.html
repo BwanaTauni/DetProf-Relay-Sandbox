@@ -1,67 +1,53 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="ru">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="color-scheme" content="light">
-  <title>Магма — спортивный клуб</title>
-  <meta name="description" content="Спортивный клуб «Магма»: залы, расписание, тренеры и статьи.">
+  <title>Magma — клуб</title>
+  <meta name="description" content="Magma — платформа клуба: статьи, клубы, команда.">
   <link rel="stylesheet" href="styles.css">
-  <link rel="stylesheet" href="themes.css">
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 </head>
-<body>
-  <a class="skip-link" href="#view">Перейти к содержанию</a>
-  <noscript><p class="container notice">Для работы сайта нужен JavaScript.</p></noscript>
-  <header class="header" id="top">
-    <div class="header__inner">
-      <a class="logo" href="#/" id="logo-home" aria-label="Магма — на главную">
-        <img class="logo__img" id="club-logo" alt="" hidden>
-        <svg class="logo__mark" viewBox="0 0 32 32" width="32" height="32" aria-hidden="true">
-          <rect x="1" y="1" width="30" height="30" rx="9" fill="#0369a1"></rect>
-          <path d="M8 24V9l8 8 8-8v15" fill="none" stroke="#ffffff" stroke-width="3"></path>
-        </svg>
-        <span class="logo__name" id="club-name">Магма</span>
-      </a>
-      <nav class="nav" id="main-nav" aria-label="Основное меню">
-        <ul class="nav__list" id="menu-list">
-          <li class="nav__item">
-            <button class="nav__link nav__drop-btn" type="button" id="btn-club"
-                    aria-expanded="false" aria-controls="drop-club">Клуб</button>
-            <div class="dropdown" id="drop-club"></div>
-          </li>
-        </ul>
-      </nav>
-      <span class="chip chip--warn" id="net-status" role="status" hidden></span>
-      <button class="btn btn--ghost header__admin" id="btn-admin" type="button" hidden>Управление</button>
-      <label class="check header__live" id="live-edit-wrap" hidden>
-        <input type="checkbox" id="live-edit-toggle">
-        <span>На лету</span>
-      </label>
-      <button class="burger" id="burger" type="button" aria-label="Меню"
-              aria-expanded="false" aria-controls="main-nav">
-        <span class="burger__bar" aria-hidden="true"></span>
-        <span class="burger__bar" aria-hidden="true"></span>
-        <span class="burger__bar" aria-hidden="true"></span>
-      </button>
+<body class="public-mode">
+  <!-- Публичная шапка: одна строка. Кнопки «Войти» нет: вход в админку только по адресу #admin. -->
+  <header class="topbar">
+    <a class="brand" href="#home" aria-label="Magma — главная">MAG<b>MA</b></a>
+    <nav class="topnav" id="topnav" aria-label="Разделы">
+      <a href="#home" data-route="#home">Главная</a>
+      <a href="#team" data-route="#team">Команда</a>
+      <a href="#clubs" data-route="#clubs">Клубы</a>
+      <a href="#articles" data-route="#articles">Статьи</a>
+    </nav>
+    <div class="topbar-side">
+      <span class="topbar-hint">Акцент</span>
+      <div class="swatches" id="swatches" aria-label="Цвет-акцент">
+        <button class="sw" type="button" data-accent="#e8590c"
+          style="--sw:#e8590c" aria-label="Магма"></button>
+        <button class="sw" type="button" data-accent="#2f6f4e"
+          style="--sw:#2f6f4e" aria-label="Изумруд"></button>
+        <button class="sw" type="button" data-accent="#3b5bdb"
+          style="--sw:#3b5bdb" aria-label="Ультрамарин"></button>
+        <button class="sw" type="button" data-accent="#b03060"
+          style="--sw:#b03060" aria-label="Рубин"></button>
+      </div>
     </div>
   </header>
-  <main class="layout container" id="layout">
-    <div class="layout__main" id="view" tabindex="-1"></div>
-    <aside class="layout__aside" id="sidebar" aria-label="Боковая колонка"></aside>
-  </main>
+
+  <!-- Точка монтирования: сюда app.js рисует страницы, admin.js — конструктор #admin.
+       Правка On-Air правит тексты блоков прямо здесь и сохраняет их в демо-базу. -->
+  <div id="view" class="view"></div>
+
+  <!-- Подвал: одна строка -->
   <footer class="footer">
-    <div class="container footer__inner">
-      <p class="footer__club" id="footer-club">Спортивный клуб «Магма»</p>
-      <p class="footer__meta">
-        <span id="footer-city">Красноярск</span>
-        <span aria-hidden="true">·</span>
-        <span id="footer-phone">—</span>
-      </p>
-    </div>
+    <span class="footer-copy">© 2026 Magma</span>
+    <nav class="footer-nav" aria-label="Подвал">
+      <a href="#home" data-route="#home">Главная</a>
+      <a href="#team" data-route="#team">Команда</a>
+      <a href="#clubs" data-route="#clubs">Клубы</a>
+      <a href="#articles" data-route="#articles">Статьи</a>
+    </nav>
+    <span class="footer-note">Демо-режим: данные хранятся в браузере</span>
   </footer>
-  <div class="modal-root" id="modal-root"></div>
-  <div class="toast-root" id="toast-root" aria-live="polite"></div>
+
   <script type="module" src="app.js"></script>
   <script type="module" src="inline_edit.js"></script>
 </body>

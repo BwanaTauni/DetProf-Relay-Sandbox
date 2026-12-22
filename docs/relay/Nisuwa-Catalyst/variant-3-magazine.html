@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Magma — Вариант 3 «Журнальная сетка» (схема)</title>
+<style>
+  :root {
+    --accent: #e8590c;
+    --bg: #f7f7f4;
+    --paper: #ffffff;
+    --ink: #242424;
+    --muted: #70706a;
+    --line: #e6e6df;
+    --radius: 14px;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font: 16px/1.55 "Segoe UI", system-ui, -apple-system, sans-serif;
+  }
+  h1, h2, h3 { margin: 0 0 10px; line-height: 1.2; }
+  a { color: inherit; text-decoration: none; }
+
+  /* ——— шапка: одна строка ——— */
+  .top {
+    display: flex; align-items: center; gap: 24px;
+    background: var(--paper); border-bottom: 1px solid var(--line);
+    padding: 14px 30px; border-radius: 0 0 var(--radius) var(--radius);
+  }
+  .brand { display: flex; align-items: center; gap: 10px; font-size: 21px; font-weight: 800; letter-spacing: 2px; }
+  .logo { width: 28px; height: 28px; border-radius: 9px; background: var(--accent); }
+  .top nav { display: flex; gap: 20px; font-size: 14px; }
+  .top nav a { padding: 6px 12px; border-radius: 999px; }
+  .top nav a:hover { background: var(--bg); color: var(--accent); }
+  .top .spacer { flex: 1; }
+  .swatches { display: flex; gap: 6px; align-items: center; font-size: 12px; color: var(--muted); }
+  .sw { width: 16px; height: 16px; border-radius: 50%; border: 1px solid var(--line); cursor: pointer; padding: 0; }
+  .btn {
+    border: 1px solid var(--line); background: var(--paper); color: var(--ink);
+    border-radius: 999px; padding: 8px 18px; font-size: 13px; cursor: pointer;
+  }
+  .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+
+  .note {
+    max-width: 1160px; margin: 16px auto 0; padding: 9px 15px;
+    background: var(--paper); border: 1px dashed var(--accent); border-radius: var(--radius);
+    font-size: 13px; color: var(--muted);
+  }
+
+  /* ——— каркас: контент слева, липкие списки справа ——— */
+  .shell {
+    max-width: 1160px; margin: 22px auto 40px; padding: 0 30px;
+    display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 28px; align-items: start;
+  }
+  .kicker { font-size: 11px; letter-spacing: 2.5px; text-transform: uppercase; color: var(--accent); font-weight: 700; }
+
+  /* крупная карточка-заставка */
+  .feature {
+    background: var(--paper); border: 1px solid var(--line); border-left: 5px solid var(--accent);
+    border-radius: var(--radius); padding: 30px; margin-bottom: 22px;
+  }
+  .feature h1 { font-size: 38px; margin-top: 10px; }
+  .feature .lead { color: var(--muted); font-size: 17px; margin: 0 0 16px; }
+  .badges { display: flex; gap: 10px; flex-wrap: wrap; font-size: 12px; color: var(--muted); }
+  .badge { border: 1px solid var(--line); border-radius: 999px; padding: 4px 12px; }
+  .badge.on { border-color: var(--accent); color: var(--accent); }
+
+  .sec-head { display: flex; align-items: baseline; gap: 12px; margin: 26px 0 14px; }
+  .sec-head h2 { font-size: 23px; margin: 0; }
+  .sec-head a { margin-left: auto; font-size: 13px; color: var(--accent); }
+
+  /* сетка карточек статей */
+  .cards { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .card {
+    background: var(--paper); border: 1px solid var(--line); border-radius: var(--radius);
+    padding: 18px 20px; box-shadow: 0 1px 2px rgba(30, 30, 20, .04);
+  }
+  .card .thumb { height: 64px; border-radius: 8px; background: var(--bg); border: 1px solid var(--line); margin-bottom: 12px; position: relative; }
+  .card .thumb::after { content: "фото"; position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: var(--muted); font-size: 11px; }
+  .card h3 { font-size: 17px; margin-bottom: 6px; }
+  .card p { margin: 0 0 10px; font-size: 13px; color: var(--muted); }
+  .card .m { font-size: 12px; color: var(--muted); display: flex; gap: 10px; }
+
+  /* полоса клубов */
+  .clubs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+  .club {
+    background: var(--paper); border: 1px solid var(--line); border-radius: var(--radius);
+    padding: 18px; text-align: left;
+  }
+  .club .ic { width: 34px; height: 34px; border-radius: 10px; background: var(--accent); opacity: .9; margin-bottom: 10px; }
+  .club b { display: block; margin-bottom: 3px; }
+  .club small { color: var(--muted); }
+
+  /* правая колонка */
+  .rail { position: sticky; top: 18px; display: flex; flex-direction: column; gap: 16px; }
+  .rcard { background: var(--paper); border: 1px solid var(--line); border-radius: var(--radius); padding: 18px; }
+  .rcard h4 { margin: 0 0 12px; font-size: 12px; letter-spacing: 1.6px; text-transform: uppercase; color: var(--muted); }
+  .mini { display: flex; gap: 12px; padding: 9px 0; border-bottom: 1px solid var(--line); font-size: 14px; align-items: baseline; }
+  .mini:last-child { border-bottom: 0; }
+  .mini .d { color: var(--muted); font-size: 12px; margin-left: auto; flex: none; }
+  .team-mini { display: flex; gap: 10px; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--line); }
+  .team-mini:last-child { border-bottom: 0; }
+  .ava { width: 32px; height: 32px; border-radius: 50%; background: var(--accent); opacity: .85; color: #fff; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 700; flex: none; }
+  .team-mini small { color: var(--muted); display: block; font-size: 11px; }
+  .cta { border: 1px solid var(--accent); border-radius: var(--radius); padding: 18px; }
+  .cta b { display: block; margin-bottom: 6px; }
+  .cta small { color: var(--muted); }
+  .cta .b2 { display: inline-block; margin-top: 12px; background: var(--accent); color: #fff; border-radius: 999px; padding: 8px 16px; font-size: 13px; font-weight: 600; }
+
+  /* ——— схема #admin: выдвижная палитра + холст-карточки ——— */
+  .admin {
+    max-width: 1160px; margin: 0 auto 40px; padding: 0 30px;
+    background: var(--paper); border: 1px solid var(--line); border-radius: var(--radius);
+  }
+  .admin h2 { font-size: 23px; margin: 22px 0 4px; }
+  .admin .sub { color: var(--muted); font-size: 14px; margin: 0 0 6px; }
+  .admin .onair { display: flex; align-items: center; gap: 10px; font-size: 13px; margin: 12px 0 16px; }
+  .switch { width: 38px; height: 20px; border-radius: 999px; background: var(--accent); position: relative; flex: none; }
+  .switch::after { content: ""; position: absolute; right: 2px; top: 2px; width: 16px; height: 16px; border-radius: 50%; background: var(--paper); }
+  .builder { display: grid; grid-template-columns: 190px minmax(0, 1fr); gap: 18px; padding-bottom: 22px; }
+  .drawer {
+    border: 1px solid var(--line); border-radius: var(--radius); background: var(--bg);
+    padding: 12px; align-self: start;
+  }
+  .drawer h5 { margin: 0 0 10px; font-size: 12px; letter-spacing: 1.2px; text-transform: uppercase; color: var(--muted); }
+  .block-item {
+    display: flex; align-items: center; gap: 8px; font-size: 13px;
+    background: var(--paper); border: 1px solid var(--line); border-radius: 10px;
+    padding: 9px 11px; margin-bottom: 8px; cursor: grab;
+  }
+  .grip { color: var(--muted); letter-spacing: -2px; }
+  .drop {
+    border: 1px dashed var(--line); border-radius: var(--radius); padding: 14px;
+    display: grid; grid-template-columns: 1fr 1fr; gap: 12px;
+  }
+  .blk {
+    background: var(--bg); border: 1px solid var(--line); border-radius: 10px;
+    padding: 14px; font-size: 13px;
+  }
+  .blk .head { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
+  .blk .type { margin-left: auto; font-size: 11px; color: var(--muted); }
+  .blk .demo { height: 30px; border-radius: 6px; background: var(--paper); border: 1px solid var(--line); }
+  .blk.wide { grid-column: 1 / -1; }
+  .blk.live { border: 1px dashed var(--accent); }
+  .blk .live-t { font-size: 15px; font-weight: 600; }
+  .blk .ghost-btn { margin-left: auto; font-size: 11px; border: 1px solid var(--accent); color: var(--accent); border-radius: 6px; padding: 3px 8px; }
+  .drop .new { border: 1px dashed var(--accent); border-radius: 10px; padding: 14px; color: var(--accent); font-size: 13px; text-align: center; }
+
+  /* ——— мини-карта страниц ——— */
+  .pages { max-width: 1160px; margin: 0 auto 40px; padding: 0 30px; }
+  .pages h2 { font-size: 20px; }
+  .frames { display: grid; grid-template-columns: repeat(5, 1fr); gap: 14px; }
+  .fr { background: var(--paper); border: 1px solid var(--line); border-radius: var(--radius); padding: 10px; }
+  .fr b { font-size: 12px; display: block; margin-bottom: 8px; color: var(--muted); }
+  .sk { background: var(--bg); border-radius: 4px; margin-bottom: 5px; }
+  .sk.h { height: 10px; background: var(--accent); opacity: .25; }
+  .sk.t { height: 6px; }
+  .sk.g { height: 26px; }
+
+  /* ——— подвал: одна строка ——— */
+  .foot {
+    display: flex; align-items: center; gap: 18px;
+    border-top: 1px solid var(--line); background: var(--paper);
+    padding: 14px 30px; font-size: 13px; color: var(--muted);
+  }
+  .foot a:hover { color: var(--accent); }
+  .foot .spacer { flex: 1; }
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="brand"><span class="logo"></span> MAGMA</div>
+  <nav>
+    <a href="#">Главная</a><a href="#">Команда</a><a href="#">Клубы</a><a href="#">Статьи</a>
+  </nav>
+  <div class="spacer"></div>
+  <div class="swatches">Акцент:
+    <button class="sw" data-accent="#e8590c" style="background:#e8590c" title="магма"></button>
+    <button class="sw" data-accent="#2f6f4e" style="background:#2f6f4e" title="изумруд"></button>
+    <button class="sw" data-accent="#3b5bdb" style="background:#3b5bdb" title="ультрамарин"></button>
+    <button class="sw" data-accent="#b03060" style="background:#b03060" title="рубин"></button>
+  </div>
+  <button class="btn">Войти</button>
+  <button class="btn primary">Вступить</button>
+</header>
+
+<p class="note">Схема 3 из 3 — «Журнальная сетка». Крупная карточка-заставка, ниже сетка карточек и полоса клубов; справа — липкая колонка с мини-списками и командой. Шапка и подвал в одну строку, всё светлое, без чёрных плашек, --accent переключается.</p>
+
+<main class="shell">
+  <div>
+    <section class="feature">
+      <div class="kicker">Клуб Magma · схема главной</div>
+      <h1>Журнал клуба: люди, встречи, истории</h1>
+      <p class="lead">Одна большая карточка-заставка задаёт тему дня, а ниже — сетка статей и клубов, как на развороте журнала.</p>
+      <div class="badges">
+        <span class="badge on">сезон 2026</span>
+        <span class="badge">12 статей</span>
+        <span class="badge">5 клубов</span>
+        <span class="badge">24 участника</span>
+      </div>
+    </section>
+
+    <div class="sec-head"><h2>Статьи</h2><a href="#">все статьи →</a></div>
+    <div class="cards">
+      <div class="card">
+        <div class="thumb"></div>
+        <h3>Как мы собирали первый сезон</h3>
+        <p>Пересказ главных событий и планы на следующий сезон.</p>
+        <div class="m"><span>22 дек</span><span>новости</span></div>
+      </div>
+      <div class="card">
+        <div class="thumb"></div>
+        <h3>Руководство для новых участников</h3>
+        <p>С чего начать, куда смотреть и как вступить в клуб.</p>
+        <div class="m"><span>18 дек</span><span>гайд</span></div>
+      </div>
+      <div class="card">
+        <div class="thumb"></div>
+        <h3>Итоги декабрьской встречи</h3>
+        <p>Тезисы, фото и решения общего собрания.</p>
+        <div class="m"><span>11 дек</span><span>события</span></div>
+      </div>
+      <div class="card">
+        <div class="thumb"></div>
+        <h3>Как устроен наш сезон</h3>
+        <p>Календарь, традиции и правила клуба.</p>
+        <div class="m"><span>08 дек</span><span>статья</span></div>
+      </div>
+    </div>
+
+    <div class="sec-head"><h2>Клубы</h2><a href="#">все клубы →</a></div>
+    <div class="clubs">
+      <div class="club"><div class="ic"></div><b>Настольные игры</b><small>по четвергам · 18 человек</small></div>
+      <div class="club"><div class="ic"></div><b>Книга</b><small>книга в месяц · 12 человек</small></div>
+      <div class="club"><div class="ic"></div><b>Походы</b><small>раз в две недели · 9 человек</small></div>
+    </div>
+  </div>
+
+  <aside class="rail">
+    <div class="rcard">
+      <h4>Свежее</h4>
+      <div class="mini">Итоги декабря <span class="d">11 дек</span></div>
+      <div class="mini">Новый клуб походов <span class="d">15 дек</span></div>
+      <div class="mini">Гайд для новичков <span class="d">18 дек</span></div>
+      <div class="mini">Календарь января <span class="d">20 дек</span></div>
+    </div>
+    <div class="rcard">
+      <h4>Команда</h4>
+      <div class="team-mini"><span class="ava">АК</span><div><b>Анна К.</b><small>организатор</small></div></div>
+      <div class="team-mini"><span class="ava">ПМ</span><div><b>Пётр М.</b><small>редактор</small></div></div>
+      <div class="team-mini"><span class="ava">ЛС</span><div><b>Лия С.</b><small>клубы</small></div></div>
+      <div class="team-mini"><span class="ava">МВ</span><div><b>Марк В.</b><small>медиа</small></div></div>
+    </div>
+    <div class="cta">
+      <b>Вступить в Magma</b>
+      <small>Заявка — минута, приглашение на ближайшую встречу.</small><br>
+      <span class="b2">Заполнить заявку</span>
+    </div>
+  </aside>
+</main>
+
+<section class="admin">
+  <h2>#admin — конструктор блоков (схема)</h2>
+  <p class="sub">Палитра блоков выдвигается слева, холст — сетка карточек: перетащить блок из палитры в свободную ячейку. Сверху — переключатель On-Air.</p>
+  <div class="onair"><span class="switch"></span><b>On-Air включён</b> — текст в блоках правится прямо на странице</div>
+  <div class="builder">
+    <div class="drawer">
+      <h5>Палитра (перетащить)</h5>
+      <div class="block-item"><span class="grip">⋮⋮</span> Заголовок</div>
+      <div class="block-item"><span class="grip">⋮⋮</span> Текст</div>
+      <div class="block-item"><span class="grip">⋮⋮</span> Галерея</div>
+      <div class="block-item"><span class="grip">⋮⋮</span> Цитата</div>
+      <div class="block-item"><span class="grip">⋮⋮</span> Карточка клуба</div>
+      <div class="block-item"><span class="grip">⋮⋮</span> Команда</div>
+    </div>
+    <div class="drop">
+      <div class="blk wide">
+        <div class="head"><span class="grip">⋮⋮</span> Заставка: заголовок + лид <span class="type">Feature</span></div>
+        <div class="demo"></div>
+      </div>
+      <div class="blk live">
+        <div class="head"><span class="grip">⋮⋮</span> <span class="live-t">Журнал клуба: люди, встречи, истории</span></div>
+        <span class="ghost-btn">править на месте</span>
+      </div>
+      <div class="blk">
+        <div class="head"><span class="grip">⋮⋮</span> Карточка статьи <span class="type">Card</span></div>
+        <div class="demo"></div>
+      </div>
+      <div class="blk">
+        <div class="head"><span class="grip">⋮⋮</span> Карточка статьи <span class="type">Card</span></div>
+        <div class="demo"></div>
+      </div>
+      <div class="blk">
+        <div class="head"><span class="grip">⋮⋮</span> Карточка клуба <span class="type">Club</span></div>
+        <div class="demo"></div>
+      </div>
+      <div class="new">+ перетащите блок из палитры</div>
+    </div>
+  </div>
+</section>
+
+<section class="pages">
+  <h2>Карта страниц платформы (общая для варианта)</h2>
+  <div class="frames">
+    <div class="fr"><b>Главная</b><div class="sk h"></div><div class="sk t" style="width:80%"></div><div class="sk t" style="width:60%"></div><div class="sk g"></div></div>
+    <div class="fr"><b>Команда</b><div class="sk h" style="width:50%"></div><div class="sk g"></div><div class="sk g"></div><div class="sk t" style="width:70%"></div></div>
+    <div class="fr"><b>Клубы</b><div class="sk h" style="width:40%"></div><div class="sk g"></div><div class="sk g"></div><div class="sk g"></div></div>
+    <div class="fr"><b>Статьи</b><div class="sk h" style="width:45%"></div><div class="sk t" style="width:90%"></div><div class="sk t" style="width:85%"></div><div class="sk t" style="width:75%"></div></div>
+    <div class="fr"><b>#admin</b><div class="sk h" style="width:65%"></div><div class="sk g"></div><div class="sk g"></div><div class="sk t" style="width:50%"></div></div>
+  </div>
+</section>
+
+<footer class="foot">
+  <span>© 2026 Magma</span>
+  <a href="#">Главная</a><a href="#">Команда</a><a href="#">Клубы</a><a href="#">Статьи</a><a href="#">#admin</a>
+  <span class="spacer"></span>
+  <span>Схема макета · DetProf v3.3</span>
+</footer>
+
+<script>
+  document.querySelectorAll("[data-accent]").forEach(function (b) {
+    b.addEventListener("click", function () {
+      document.documentElement.style.setProperty("--accent", b.dataset.accent);
+    });
+  });
+</script>
+</body>
+</html>

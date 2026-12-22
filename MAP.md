@@ -23,22 +23,36 @@ U wavelock detprof/wavelock.py - 220 -> raid:off bud:- entry:no nb:config,seals
 U gate_util detprof/gate_util.py - 153 -> raid:off bud:- entry:no nb:config,probe,heatmap,fixtures
 U site_check src/nodes/site_check.py - 193 -> raid:off bud:- entry:yes nb:site_rules
 U site_rules src/site_rules.py - 173 -> raid:off bud:- entry:no nb:-
-U web_index src/web/index.html - 68 -> raid:off bud:- entry:no nb:-
+U web_index src/web/index.html - 54 -> raid:off bud:- entry:no nb:-
 E web_inline_edit web_ui # inline_edit.js: импортирует el, toast из ui.js
-E web_inline_edit web_db # inline_edit.js: импортирует updateRow, loadRows из db.js
-U web_inline_edit src/web/inline_edit.js - 497 -> raid:off bud:- entry:no nb:web_ui,web_db
-U web_themes src/web/themes.css - 37 -> raid:off bud:- entry:no nb:web_styles
-E web_themes web_styles # темы: styles.css потребляет токены themes.css (--space/--radius/--accent)
-U web_styles src/web/styles.css - 379 -> raid:off bud:- entry:no nb:web_themes
-U web_ui src/web/ui.js - 177 -> raid:off bud:- entry:no nb:-
-U web_db src/web/db.js - 323 -> raid:off bud:- entry:no nb:-
-U web_seed src/web/seed.js - 293 -> raid:off bud:- entry:no nb:-
-U web_blocks src/web/blocks.js - 406 -> raid:off bud:- entry:no nb:-
-U web_app src/web/app.js - 441 -> raid:off bud:- entry:no nb:-
-U web_admin src/web/admin.js - 456 -> raid:off bud:- entry:no nb:web_admin_content
-E web_admin web_admin_content # вкладки: admin.js динамически импортирует renderClubTab/renderTeamArticlesTab
-U web_admin_content src/web/admin_content.js - 457 -> raid:off bud:- entry:no nb:web_admin
-U web_admin_data src/web/admin_data.js - 326 -> raid:off bud:- entry:no nb:-
+E web_inline_edit web_db # inline_edit.js: импортирует getPageBlocks, updateBlockProps, loadRows, updateRow из db.js
+E web_inline_edit web_admin_content # inline_edit.js: подключает редакторы контента к панели
+U web_inline_edit src/web/inline_edit.js - 150 -> raid:off bud:- entry:no nb:web_ui,web_db,web_admin_content
+U web_themes src/web/themes.css - 37 -> raid:off bud:- entry:no nb:-
+U web_styles src/web/styles.css - 430 -> raid:off bud:- entry:no nb:-
+U web_ui src/web/ui.js - 92 -> raid:off bud:- entry:no nb:-
+E web_db web_seed # db.js: импортирует SEED из seed.js
+E web_db web_config # db.js: импортирует CONFIG из config.js
+U web_db src/web/db.js - 168 -> raid:off bud:- entry:no nb:web_seed,web_config
+U web_seed src/web/seed.js - 193 -> raid:off bud:- entry:no nb:-
+U web_config src/web/config.js - 18 -> raid:off bud:- entry:no nb:-
+E web_blocks web_admin_content # blocks.js подключает редакторы контента (admin_content.js)
+U web_blocks src/web/blocks.js - 262 -> raid:off bud:- entry:no nb:web_admin_content
+E web_app web_blocks # app.js: импортирует renderBlock из blocks.js
+E web_app web_db # app.js: импортирует данные и настройки из db.js
+E web_app web_ui # app.js: импортирует el, toast, каркас из ui.js
+E web_app web_admin # app.js: динамически импортирует admin.js при маршруте #admin
+U web_app src/web/app.js - 94 -> raid:off bud:- entry:no nb:web_blocks,web_db,web_ui,web_admin
+E web_admin web_admin_data # admin.js: импортирует слой данных панели из admin_data.js
+E web_admin web_ui # admin.js: импортирует toast из ui.js
+E web_admin web_inline_edit # admin.js: динамически импортирует inline_edit.js (On-Air)
+U web_admin src/web/admin.js - 426 -> raid:off bud:- entry:no nb:web_admin_data,web_ui,web_inline_edit
+E web_admin_content web_db # admin_content.js: импортирует данные из db.js
+U web_admin_content src/web/admin_content.js - 254 -> raid:off bud:- entry:no nb:web_db
+E web_admin_data web_config # admin_data.js: импортирует CONFIG из config.js
+E web_admin_data web_blocks # admin_data.js: импортирует BLOCK_TYPES из blocks.js
+E web_admin_data web_db # admin_data.js: импортирует данные из db.js
+U web_admin_data src/web/admin_data.js - 171 -> raid:off bud:- entry:no nb:web_config,web_blocks,web_db
 U pages_sql supabase/migrations/001_pages_blocks.sql - 138 -> raid:off bud:- entry:no nb:-
 U core_tests tests/test_core_regression.py - 51 -> raid:off bud:- entry:no nb:site_check
 U web_migration_v2 src/web/supabase_migration_v2.sql - 160 -> [create if not exists pages, page_blocks; alter page_blocks (show_title, title_color, settings, slot); демо-данные on conflict do nothing] | nb:-

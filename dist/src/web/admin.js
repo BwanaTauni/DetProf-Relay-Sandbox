@@ -1,456 +1,426 @@
-/* admin.js — модалка «Управление»: блоки страниц, вкладки, живое превью */
-import { el, btn, field, toast, openModal, emptyState, skeleton } from "./ui.js";
-import { updateRow, insertRow, deleteRow, signOut } from "./db.js";
-import { DAY_NAMES } from "./seed.js";
+// Полностраничный вход #admin и панель управления Magma.
+// mountAdmin(view) подключается из app.js при маршруте #admin.
+import {
+  PAGES,
+  TABS,
+  CONTENT,
+  accentPresets,
+  demoCreds,
+  checkAdmin,
+  adminNow,
+  adminIn,
+  adminOut,
+  saveAccent,
+  resetDemo,
+  blockCatalog,
+  blockFields,
+  listRows,
+  saveRow,
+  addRow,
+  dropRow,
+  pageBlocks,
+  addPageBlock,
+  dropPageBlock,
+  movePageBlock,
+  saveBlockProps
+} from "./admin_data.js";
+import { toast } from "./ui.js";
 
-// Подтверждение с корректным порядком: resolve ПЕРЕД закрытием модалки,
-// иначе onClose отменяет ответ (способ, которым ui.confirmDialog ломает OK).
-export function confirmAction(message, opts = {}) {
-  return new Promise((resolve) => {
-    let done = false;
-    const finish = (value) => {
-      if (done) return;
-      done = true;
-      resolve(value);
-    };
-    const okBtn = btn(opts.okText || "Подтвердить", opts.danger ? "warn" : "primary", () => {
-      finish(true);
-      modal.close();
-    });
-    const cancelBtn = btn("Отмена", "ghost", () => {
-      finish(false);
-      modal.close();
-    });
-    const content = el("div", { class: "stack" },
-      el("p", { text: message }),
-      el("div", { class: "row" }, okBtn, cancelBtn));
-    const modal = openModal({ title: opts.title || "Подтверждение", content,
-      onClose: () => finish(false) });
-    okBtn.focus();
-  });
-}
+const state = { tab: "builder", page: "home", selected: null, onair: false };
 
-const MODULES = [
-  ["hero", "Баннер"],
-  ["stats", "Цифры"],
-  ["gyms_grid", "Сетка залов"],
-  ["trainers_grid", "Сетка тренеров"],
-  ["schedule_table", "Таблица расписания"],
-  ["schedule_cards", "Карточки расписания"],
-  ["articles_reader", "Список статей"],
-  ["rich_text", "Текстовый блок"],
-  ["awards", "Достижения"],
-  ["contacts", "Контакты"],
-  ["custom", "Кастомный код"],
-];
-
-const PALETTE = ["#c2410c", "#9a3412", "#1c1917", "#57534e", "#047857", "#b45309"];
-
-// Номер активной вкладки: загрузка пишет контент только для текущей вкладки.
-let tabSeq = 0;
-
-export function openAdmin(opts) {
-  const tabs = [
-    ["club", "Клуб и меню"],
-    ["blocks", "Блоки страниц"],
-    ["data", "Залы и расписание"],
-    ["content", "Тренеры и статьи"],
-  ];
-  const body = el("div", { class: "stack" });
-  const tabsBox = el("div", { class: "tabs" });
-  const content = el("div", { class: "stack" });
-  const buttons = [];
-  for (const [key, label] of tabs) {
-    const button = btn(label, null, () => switchTab(key, content, opts, buttons));
-    button.dataset.tab = key;
-    buttons.push(button);
-    tabsBox.append(button);
-  }
-  const refreshBtn = btn("Обновить превью", "ghost", () => refreshPreview(refreshBtn, opts));
-  const logoutBtn = btn("Выйти", "ghost", () => signOutFlow(logoutBtn, modal));
-  body.append(tabsBox, content, el("div", { class: "row" }, refreshBtn, logoutBtn));
-  const modal = openModal({ title: "Управление сайтом", content: body });
-  switchTab("club", content, opts, buttons);
-}
-
-async function refreshPreview(button, opts) {
-  button.disabled = true;
-  try {
-    await opts.refresh();
-    toast("Превью обновлено", "ok");
-  } catch (err) {
-    toast("Не удалось обновить превью", "warn");
-  } finally {
-    button.disabled = false;
-  }
-}
-
-async function signOutFlow(button, modal) {
-  button.disabled = true;
-  try {
-    await signOut();
-    toast("Сеанс завершён", "ok");
-  } finally {
-    button.disabled = false;
-  }
-  modal.close();
-}
-
-function switchTab(name, content, opts, buttons) {
-  for (const button of buttons) {
-    button.classList.toggle("is-active", button.dataset.tab === name);
-  }
-  const seq = tabSeq + 1;
-  tabSeq = seq;
-  content.replaceChildren(skeleton("page"));
-  if (name === "blocks") {
-    renderBlocksTab(content, opts);
+export function mountAdmin(view) {
+  if (!adminNow()) {
+    renderLogin(view);
     return;
   }
-  loadTabModule(name, content, opts, seq);
+  renderPanel(view);
 }
 
-async function loadTabModule(name, content, opts, seq) {
-  try {
-    const mod = await import(name === "data" ? "./admin_data.js" : "./admin_content.js");
-    const fn = name === "data" ? mod.renderGymsTab
-      : (name === "content" ? mod.renderTeamArticlesTab : mod.renderClubTab);
-    const node = await fn(opts);
-    if (seq !== tabSeq) return;
-    content.replaceChildren(node || emptyState({ title: "Вкладка пуста" }));
-  } catch (err) {
-    if (seq !== tabSeq) return;
-    content.replaceChildren(errorState(err, () => loadTabModule(name, content, opts, seq)));
-  }
+function renderLogin(view) {
+  const cred = demoCreds();
+  view.innerHTML = '<div class="login-wrap"><div class="login-card">' +
+    "<h1>#admin</h1>" +
+    '<p class="hint">Демо-вход для проверки двух ролей: ' +
+    cred.login + " / " + cred.password + "</p>" +
+    '<div class="field"><label>Логин</label>' +
+    '<input id="login-name" autocomplete="username"></div>' +
+    '<div class="field"><label>Пароль</label>' +
+    '<input id="login-pass" type="password" ' +
+    'autocomplete="current-password"></div>' +
+    '<p class="err" id="login-err" hidden>Не подходит логин или пароль</p>' +
+    '<button class="btn solid" id="login-go" type="button">Войти</button>' +
+    '<p><a href="#home">← вернуться на сайт</a></p>' +
+    "</div></div>";
+  bindLogin(view);
 }
 
-function errorState(err, onRetry) {
-  return emptyState({
-    title: "Вкладку не удалось загрузить",
-    text: String((err && err.message) || err || "Проверьте соединение и попробуйте ещё раз."),
-    actionText: "Повторить",
-    onAction: onRetry,
-  });
-}
-
-async function save(block, patch, opts) {
-  Object.assign(block, patch);
-  if (block.__demo) {
-    toast("Демо-данные: изменение видно в превью", "ok");
-    await opts.refresh();
-    return;
-  }
-  try {
-    const res = await updateRow("page_blocks", block.id, patch);
-    if (res.error) {
-      toast(res.error, "warn");
-      return;
-    }
-    toast("Сохранено", "ok");
-    await opts.refresh();
-  } catch (err) {
-    toast("Не удалось сохранить: проверьте соединение", "warn");
-  }
-}
-
-function saveSetting(block, key, value, opts) {
-  const settings = Object.assign({}, block.settings || {});
-  settings[key] = value;
-  save(block, { settings }, opts);
-}
-
-async function moveBlock(block, dir, opts) {
-  const data = opts.getData();
-  const all = data.blocks || [];
-  const slots = [];
-  for (let i = 0; i < all.length; i += 1) {
-    if (Number(all[i].page_id) === Number(block.page_id)) slots.push(i);
-  }
-  const from = slots.indexOf(all.indexOf(block));
-  const to = from + dir;
-  if (from < 0 || to < 0 || to >= slots.length) return;
-  const first = slots[from];
-  const second = slots[to];
-  const tmp = all[first];
-  all[first] = all[second];
-  all[second] = tmp;
-  for (let k = 0; k < slots.length; k += 1) {
-    const item = all[slots[k]];
-    item.sort_order = (k + 1) * 10;
-    if (!item.__demo && item.id) {
-      const res = await updateRow("page_blocks", item.id, { sort_order: item.sort_order });
-      if (res.error) toast(res.error, "warn");
-    }
-  }
-  toast("Порядок обновлён", "ok");
-  opts.refresh();
-  opts.repaint();
-}
-
-function removeBlock(block, opts) {
-  confirmAction("Удалить блок «" + (block.title || block.module) + "»?", {
-    danger: true, okText: "Удалить", title: "Удаление блока",
-  }).then(async (ok) => {
-    if (!ok) return;
-    if (block.__demo) {
-      const data = opts.getData();
-      const at = data.blocks.indexOf(block);
-      if (at >= 0) data.blocks.splice(at, 1);
-      toast("Демо-блок удалён", "ok");
+function bindLogin(view) {
+  const tryLogin = () => {
+    const name = view.querySelector("#login-name").value.trim();
+    const pass = view.querySelector("#login-pass").value;
+    if (checkAdmin(name, pass)) {
+      adminIn();
+      renderPanel(view);
     } else {
-      const res = await deleteRow("page_blocks", block.id);
-      if (res.error) {
-        toast(res.error, "warn");
-        return;
-      }
-      toast("Блок удалён", "ok");
-    }
-    await opts.refresh();
-    opts.repaint();
-  });
-}
-
-function colorEditor(block, opts) {
-  const wrap = el("div", { class: "swatches" });
-  for (const color of PALETTE) {
-    const swatch = el("button", {
-      class: "swatch" + (block.title_color === color ? " is-active" : ""),
-      attrs: { type: "button", "aria-label": "Цвет заголовка " + color },
-    });
-    swatch.style.background = color;
-    swatch.addEventListener("click", () => save(block, { title_color: color }, opts));
-    wrap.append(swatch);
-  }
-  const input = el("input", {
-    class: "color-input",
-    attrs: { type: "color", value: block.title_color || PALETTE[0], "aria-label": "Свой цвет" },
-  });
-  input.addEventListener("change", () => save(block, { title_color: input.value }, opts));
-  wrap.append(input);
-  return wrap;
-}
-
-function textEditor(value, onChange) {
-  const input = el("input", { class: "input", attrs: { value: value || "" } });
-  input.addEventListener("change", () => onChange(input.value.trim()));
-  return input;
-}
-
-function areaEditor(value, onChange) {
-  const area = el("textarea", { class: "textarea", text: value || "" });
-  area.addEventListener("change", () => onChange(area.value.trim()));
-  return area;
-}
-
-function statsItemsEditor(block, opts) {
-  const items = (block.settings && block.settings.items) || [];
-  return areaEditor(items.map((i) => i.value + " | " + i.label).join("\n"), (v) => {
-    const items = v.split("\n").filter(Boolean).map((line) => {
-      const parts = line.split("|");
-      return { value: (parts[0] || "").trim(), label: (parts[1] || "").trim() };
-    });
-    saveSetting(block, "items", items, opts);
-  });
-}
-
-function scheduleSettings(block, opts, add) {
-  const s = block.settings || {};
-  const data = opts.getData();
-  const gymSelect = el("select", { class: "select" },
-    el("option", { text: "Все залы", attrs: { value: "" } }),
-    ...(data.gyms || []).map((g) => el("option", { text: g.name, attrs: { value: g.id } })));
-  gymSelect.value = String(s.gymFilter || "");
-  gymSelect.addEventListener("change", () => saveSetting(block, "gymFilter", gymSelect.value, opts));
-  add("Фильтр по залу", gymSelect);
-  const daysBox = el("div", { class: "chips" });
-  const chosen = Array.isArray(s.days) ? s.days.map(Number) : [];
-  for (let d = 1; d <= 7; d += 1) {
-    const check = el("input", { attrs: { type: "checkbox" } });
-    check.checked = !chosen.length || chosen.includes(d);
-    check.addEventListener("change", () => {
-      const picked = [...daysBox.querySelectorAll("input")]
-        .map((box, i) => (box.checked ? i + 1 : 0))
-        .filter(Boolean);
-      saveSetting(block, "days", picked, opts);
-    });
-    daysBox.append(el("label", { class: "check" }, check, DAY_NAMES[d]));
-  }
-  add("Дни недели", daysBox);
-}
-
-function settingsFields(block, opts) {
-  const s = block.settings || {};
-  const fields = [];
-  const add = (label, node) => fields.push([label, node]);
-  const text = (key, label) => add(label, textEditor(s[key], (v) => saveSetting(block, key, v, opts)));
-  const lines = (key, label) => add(label, areaEditor((s[key] || []).join("\n"), (v) => {
-    const list = v ? v.split("\n").map((x) => x.trim()).filter(Boolean) : [];
-    saveSetting(block, key, list, opts);
-  }));
-  if (block.module === "hero") {
-    text("badge", "Бейдж");
-    text("subtitle", "Подзаголовок");
-    text("cta_text", "Текст кнопки");
-    text("cta_href", "Ссылка кнопки");
-    lines("bullets", "Преимущества (по одному в строке)");
-  }
-  if (block.module === "stats") add("Показатели «значение | подпись»", statsItemsEditor(block, opts));
-  if (block.module === "gyms_grid") text("note", "Подпись под залами");
-  if (block.module === "schedule_table") scheduleSettings(block, opts, add);
-  if (block.module === "schedule_cards") text("limit", "Максимум карточек");
-  if (block.module === "articles_reader") {
-    lines("categories", "Рубрики (по одной в строке)");
-    text("limit", "Максимум статей");
-  }
-  if (block.module === "rich_text") text("cols", "Колонки текста");
-  if (block.module === "contacts") {
-    text("address", "Адрес");
-    text("hours", "Часы работы");
-    text("note", "Примечание");
-  }
-  return fields;
-}
-
-function toggleField(label, checked, onChange) {
-  const box = el("input", { attrs: { type: "checkbox" } });
-  box.checked = Boolean(checked);
-  box.addEventListener("change", () => onChange(box.checked));
-  return field(label, box);
-}
-
-function blockCard(block, opts) {
-  const card = el("div", {
-    class: "block-card" + (block.is_visible === false ? " is-hidden" : ""),
-  });
-  const moduleLabel = MODULES.find((m) => m[0] === block.module);
-  const up = el("button", { class: "icon-btn", text: "↑", attrs: { "aria-label": "Выше" } });
-  const down = el("button", { class: "icon-btn", text: "↓", attrs: { "aria-label": "Ниже" } });
-  up.addEventListener("click", () => moveBlock(block, -1, opts));
-  down.addEventListener("click", () => moveBlock(block, 1, opts));
-  const del = btn("Удалить", "warn", () => removeBlock(block, opts));
-  card.append(el("div", { class: "row" }, up, down,
-    el("strong", { class: "grow", text: (moduleLabel ? moduleLabel[1] : block.module) }),
-    del));
-  card.append(field("Заголовок", textEditor(block.title, (v) => save(block, { title: v }, opts))));
-  card.append(toggleField("Показывать заголовок", block.show_title !== false,
-    (v) => save(block, { show_title: v }, opts)));
-  card.append(toggleField("Блок виден", block.is_visible !== false,
-    (v) => save(block, { is_visible: v }, opts)));
-  card.append(field("Цвет заголовка", colorEditor(block, opts)));
-  const tone = el("select", { class: "select" },
-    el("option", { text: "Белый", attrs: { value: "white" } }),
-    el("option", { text: "Светло-серый", attrs: { value: "slate-50" } }),
-    el("option", { text: "Мягкий синий", attrs: { value: "brand-soft" } }));
-  tone.value = block.bg_tone || "white";
-  tone.addEventListener("change", () => save(block, { bg_tone: tone.value }, opts));
-  card.append(field("Фон блока", tone));
-  if (block.module === "rich_text") {
-    card.append(field("HTML-текст",
-      areaEditor(block.content_html, (v) => save(block, { content_html: v }, opts))));
-  }
-  card.append(field("HTML блока (кастомный код)",
-    areaEditor(block.custom_html, (v) => save(block, { custom_html: v }, opts))));
-  card.append(field("CSS блока",
-    areaEditor(block.custom_css, (v) => save(block, { custom_css: v }, opts))));
-  for (const [label, node] of settingsFields(block, opts)) card.append(field(label, node));
-  return card;
-}
-
-function pagePicker(pages, state, paint) {
-  const pageSelect = el("select", { class: "select" });
-  for (const page of pages) {
-    pageSelect.append(el("option", {
-      text: (page.title || page.slug) + (page.__demo ? " · демо" : ""),
-      attrs: { value: page.id },
-    }));
-  }
-  pageSelect.addEventListener("change", () => {
-    state.pageId = Number(pageSelect.value);
-    paint();
-  });
-  return pageSelect;
-}
-
-function addControls(state, opts) {
-  const modSelect = el("select", { class: "select" });
-  for (const [key, label] of MODULES) {
-    modSelect.append(el("option", { text: label, attrs: { value: key } }));
-  }
-  const slotSelect = el("select", { class: "select" },
-    el("option", { text: "Основная колонка", attrs: { value: "main" } }),
-    el("option", { text: "Боковая колонка", attrs: { value: "sidebar" } }));
-  const addBtn = btn("Добавить модуль", "primary", () => {
-    addBlock(state.pageId, slotSelect.value, modSelect.value, opts);
-  });
-  return el("div", { class: "row" }, modSelect, slotSelect, addBtn);
-}
-
-function renderBlocksTab(content, opts) {
-  const data = opts.getData();
-  const pages = data.pages || [];
-  const state = { pageId: pages[0] ? pages[0].id : null };
-  const lists = el("div", { class: "stack" });
-  const paint = () => {
-    lists.replaceChildren();
-    for (const slot of ["main", "sidebar"]) {
-      const rows = (data.blocks || [])
-        .filter((b) => Number(b.page_id) === Number(state.pageId) && b.slot === slot)
-        .sort((a, b) => (a.sort_order || 0) - (b.sort_order || 0));
-      const box = el("div", { class: "block-list" });
-      for (const block of rows) box.append(blockCard(block, opts));
-      if (!rows.length) {
-        box.append(el("p", { class: "muted", text: "В этой колонке пока нет блоков." }));
-      }
-      lists.append(el("div", { class: "stack" },
-        el("h3", { text: slot === "main" ? "Основная колонка" : "Боковая колонка" }), box));
+      view.querySelector("#login-err").hidden = false;
     }
   };
-  opts.repaint = paint;
-  paint();
-  content.replaceChildren(
-    el("div", { class: "row" }, field("Страница", pagePicker(pages, state, paint))),
-    addControls(state, opts),
-    lists,
-  );
+  view.querySelector("#login-go").addEventListener("click", tryLogin);
+  view.querySelector("#login-pass").addEventListener("keydown", (e) => {
+    if (e.key === "Enter") tryLogin();
+  });
 }
 
-async function addBlock(pageId, slot, module, opts) {
-  if (!pageId) {
-    toast("Сначала выберите страницу", "warn");
+function renderPanel(view) {
+  view.innerHTML = '<div class="admin-page">' + renderToolbar() +
+    renderTabs() + '<div id="admin-body"></div>' +
+    '<div class="admin-status" id="admin-status">Готово. Данные' +
+    " хранятся в браузере (демо-режим).</div></div>";
+  bindPanel(view);
+  renderTabBody(view);
+}
+
+function renderToolbar() {
+  const swatches = accentPresets().map((c) =>
+    '<button class="sw" type="button" data-accent="' + c +
+    '" style="--sw:' + c + '" aria-label="' + c + '"></button>'
+  ).join("");
+  return '<div class="admin-toolbar"><span class="title">#admin</span>' +
+    '<span class="onair-box">On-Air <button class="switch" id="onair" ' +
+    'type="button" aria-label="Правка текста на месте"></button></span>' +
+    '<div class="spacer"></div><span class="topbar-hint">Акцент</span>' +
+    '<div class="swatches" id="admin-swatches">' + swatches +
+    '<input type="color" id="accent-pick" value="#e8590c" ' +
+    'aria-label="Свой цвет"></div>' +
+    '<button class="icon-btn" id="reset-demo" type="button">' +
+    "Сбросить демо</button>" +
+    '<button class="icon-btn" id="logout" type="button">Выйти</button>' +
+    "</div>";
+}
+
+function renderTabs() {
+  const tabs = TABS.map((t) =>
+    '<button class="' + (t.id === state.tab ? "active" : "") +
+    '" type="button" data-tab="' + t.id + '">' + t.label + "</button>"
+  ).join("");
+  return '<div class="admin-tabs" id="admin-tabs">' + tabs + "</div>";
+}
+
+function bindPanel(view) {
+  for (const btn of view.querySelectorAll("[data-tab]")) {
+    btn.addEventListener("click", () => {
+      state.tab = btn.dataset.tab;
+      state.selected = null;
+      renderPanel(view);
+    });
+  }
+  for (const btn of view.querySelectorAll("[data-accent]")) {
+    btn.addEventListener("click", () => accentLive(view, btn.dataset.accent));
+  }
+  const pick = view.querySelector("#accent-pick");
+  pick.addEventListener("input", () => accentLive(view, pick.value, true));
+  pick.addEventListener("change", () => saveAccent(pick.value));
+  view.querySelector("#logout").addEventListener("click", () => {
+    adminOut();
+    renderLogin(view);
+  });
+  view.querySelector("#reset-demo").addEventListener("click", () => {
+    resetDemo();
+    toast("Демо-данные сброшены");
+    renderPanel(view);
+  });
+  view.querySelector("#onair").addEventListener("click", () => {
+    onAirToggle(view);
+  });
+}
+
+function accentLive(view, color, soft) {
+  if (!color) return;
+  document.documentElement.style.setProperty("--accent", color);
+  for (const btn of view.querySelectorAll("[data-accent]")) {
+    btn.classList.toggle("active", btn.dataset.accent === color);
+  }
+  const pick = view.querySelector("#accent-pick");
+  if (pick && pick.value !== color) pick.value = color;
+  if (!soft) saveAccent(color);
+  const status = view.querySelector("#admin-status");
+  if (status) status.textContent = "Акцент: " + color + " (применён сразу)";
+}
+
+function renderTabBody(view) {
+  if (state.tab === "builder") renderBuilder(view);
+  else if (state.tab === "look") renderLook(view);
+  else renderTable(view, state.tab);
+}
+
+// ————— вкладка «Конструктор»: палитра, холст, свойства —————
+
+function renderBuilder(view) {
+  const body = view.querySelector("#admin-body");
+  const pageBtns = PAGES.map((p) =>
+    '<button class="' + (p.id === state.page ? "active" : "") +
+    '" type="button" data-page="' + p.id + '">' + p.title + "</button>"
+  ).join("");
+  const title = (PAGES.find((p) => p.id === state.page) || {}).title || "";
+  body.innerHTML = '<div class="admin-grid">' +
+    '<div class="panel" id="palette"><h5>Блоки (перетащить)</h5>' +
+    renderPalette() + "</div>" +
+    '<div class="panel"><h5>Страница: ' + title + "</h5>" +
+    '<div class="admin-tabs" id="page-tabs">' + pageBtns + "</div>" +
+    '<div class="canvas" id="canvas">' + renderCanvas() + "</div></div>" +
+    '<div class="panel" id="props"><h5>Свойства блока</h5>' +
+    renderProps() + "</div></div>";
+  bindBuilder(view);
+}
+
+function renderPalette() {
+  return blockCatalog().map((b) =>
+    '<div class="palette-item" draggable="true" data-type="' + b.type +
+    '"><span class="grip">⋮⋮</span>' + b.label + "</div>"
+  ).join("");
+}
+
+function renderCanvas() {
+  const blocks = pageBlocks(state.page);
+  if (!blocks.length) {
+    return '<div class="drop-note">Перетащите блок из палитры сюда</div>';
+  }
+  return blocks.map((b, i) => {
+    const label = (b.props && (b.props.title || b.props.name)) || b.type;
+    return '<div class="canvas-block' +
+      (state.selected === b.id ? " selected" : "") +
+      '" draggable="true" data-id="' + b.id + '" data-index="' + i + '">' +
+      '<span class="grip">⋮⋮</span><span class="blk-title" data-row="' +
+      b.id + '">' + label + "</span>" +
+      '<button class="icon-btn" type="button" data-move="up" data-index="' +
+      i + '" title="Выше">▲</button>' +
+      '<button class="icon-btn" type="button" data-move="down" data-index="' +
+      i + '" title="Ниже">▼</button>' +
+      '<button class="icon-btn" type="button" data-del="' + b.id +
+      '" title="Удалить">✕</button>' +
+      '<span class="type">' + b.type + "</span></div>";
+  }).join("");
+}
+
+function renderProps() {
+  const blocks = pageBlocks(state.page);
+  const block = blocks.find((b) => b.id === state.selected);
+  if (!block) {
+    return '<div class="drop-note">Выберите блок на холсте, чтобы ' +
+      "править его свойства</div>";
+  }
+  const fields = blockFields(block.type).map((f) => {
+    const val = (block.props && block.props[f.key]) || "";
+    return '<div class="field"><label>' + f.label + "</label>" +
+      '<input data-prop-key="' + f.key + '" value="' + String(val)
+        .replace(/"/g, "&quot;") + '"></div>';
+  }).join("");
+  return '<p class="topbar-hint">Блок ' + block.id + " (" + block.type +
+    ")</p>" + fields;
+}
+
+function bindBuilder(view) {
+  for (const btn of view.querySelectorAll("[data-page]")) {
+    btn.addEventListener("click", () => {
+      state.page = btn.dataset.page;
+      state.selected = null;
+      renderBuilder(view);
+    });
+  }
+  bindDnD(view);
+  bindRowButtons(view);
+  bindProps(view);
+}
+
+function bindDnD(view) {
+  const canvas = view.querySelector("#canvas");
+  for (const item of view.querySelectorAll(".palette-item")) {
+    item.addEventListener("dragstart", (e) => {
+      e.dataTransfer.setData("text/plain",
+        JSON.stringify({ kind: "new", type: item.dataset.type }));
+    });
+  }
+  for (const row of view.querySelectorAll(".canvas-block")) {
+    row.addEventListener("dragstart", (e) => {
+      row.classList.add("dragging");
+      e.dataTransfer.setData("text/plain",
+        JSON.stringify({ kind: "move", index: Number(row.dataset.index) }));
+    });
+    row.addEventListener("dragend", () => row.classList.remove("dragging"));
+  }
+  canvas.addEventListener("dragover", (e) => {
+    e.preventDefault();
+    canvas.classList.add("drop-target");
+  });
+  canvas.addEventListener("dragleave", () => {
+    canvas.classList.remove("drop-target");
+  });
+  canvas.addEventListener("drop", (e) => {
+    e.preventDefault();
+    canvas.classList.remove("drop-target");
+    let data = {};
+    try {
+      data = JSON.parse(e.dataTransfer.getData("text/plain"));
+    } catch (err) {
+      data = {};
+    }
+    const at = dropIndex(canvas, e.clientY);
+    if (data.kind === "new") addPageBlock(state.page, data.type, at);
+    else if (data.kind === "move") movePageBlock(state.page, data.index, at);
+    state.selected = null;
+    renderBuilder(view);
+  });
+}
+
+function dropIndex(canvas, clientY) {
+  const rows = Array.from(canvas.querySelectorAll(".canvas-block"));
+  for (let i = 0; i < rows.length; i++) {
+    const r = rows[i].getBoundingClientRect();
+    if (clientY < r.top + r.height / 2) return i;
+  }
+  return rows.length;
+}
+
+function bindRowButtons(view) {
+  for (const btn of view.querySelectorAll("[data-move]")) {
+    btn.addEventListener("click", () => {
+      const i = Number(btn.dataset.index);
+      const to = btn.dataset.move === "up" ? i - 1 : i + 2;
+      movePageBlock(state.page, i, to);
+      renderBuilder(view);
+    });
+  }
+  for (const btn of view.querySelectorAll("[data-del]")) {
+    btn.addEventListener("click", () => {
+      dropPageBlock(state.page, btn.dataset.del);
+      state.selected = null;
+      renderBuilder(view);
+    });
+  }
+  for (const row of view.querySelectorAll(".canvas-block")) {
+    row.addEventListener("click", (e) => {
+      if (e.target.closest("[data-move],[data-del]")) return;
+      state.selected = row.dataset.id;
+      renderBuilder(view);
+    });
+  }
+}
+
+function bindProps(view) {
+  for (const input of view.querySelectorAll("[data-prop-key]")) {
+    input.addEventListener("change", () => {
+      const key = input.dataset.propKey;
+      saveBlockProps(state.page, state.selected, { [key]: input.value });
+      renderBuilder(view);
+    });
+  }
+}
+
+// ————— вкладки контента: статьи, клубы, команда —————
+
+function renderTable(view, table) {
+  const conf = CONTENT[table];
+  const rows = listRows(table).map((row) => {
+    const inputs = conf.fields.map((f) =>
+      '<div class="field"><label>' + f.label + "</label>" +
+      '<input data-row="' + row.id + '" data-key="' + f.key + '" value="' +
+      String(row[f.key] === undefined ? "" : row[f.key])
+        .replace(/"/g, "&quot;") + '"></div>'
+    ).join("");
+    return '<div class="canvas-block" style="display:block">' +
+      '<div style="display:flex;align-items:center;gap:10px">' +
+      "<b>" + (row[conf.fields[0].key] || row.id) + "</b>" +
+      '<button class="icon-btn" type="button" data-drop-row="' + row.id +
+      '" style="margin-left:auto">Удалить</button></div>' + inputs + "</div>";
+  }).join("");
+  view.querySelector("#admin-body").innerHTML =
+    '<div class="panel" style="margin:18px 22px">' +
+    '<h5>Управление: ' + table + "</h5>" +
+    '<button class="btn" type="button" id="add-row">+ добавить</button>' +
+    '<div class="canvas" style="margin-top:14px">' +
+    (rows || '<div class="drop-note">Пока пусто</div>') + "</div></div>";
+  bindTable(view, table);
+}
+
+function bindTable(view, table) {
+  for (const input of view.querySelectorAll("[data-row][data-key]")) {
+    input.addEventListener("change", () => {
+      saveRow(table, input.dataset.row, { [input.dataset.key]: input.value });
+      toast("Сохранено");
+    });
+  }
+  for (const btn of view.querySelectorAll("[data-drop-row]")) {
+    btn.addEventListener("click", () => {
+      dropRow(table, btn.dataset.dropRow);
+      renderTable(view, table);
+    });
+  }
+  view.querySelector("#add-row").addEventListener("click", () => {
+    addRow(table);
+    renderTable(view, table);
+  });
+}
+
+// ————— вкладка «Оформление»: акцент и сброс —————
+
+function renderLook(view) {
+  const swatches = accentPresets().map((c) =>
+    '<button class="sw" type="button" data-accent="' + c +
+    '" style="--sw:' + c + ';width:28px;height:28px" aria-label="' + c +
+    '"></button>'
+  ).join("");
+  view.querySelector("#admin-body").innerHTML =
+    '<div class="panel" style="margin:18px 22px"><h5>Цвет-акцент</h5>' +
+    '<p class="topbar-hint">Меняется в реальном времени для всего сайта.</p>' +
+    '<div class="swatches" style="gap:12px;margin:12px 0">' + swatches +
+    '<input type="color" id="look-pick" value="#e8590c"></div>' +
+    '<button class="btn ghost" id="look-reset" type="button">' +
+    "Сбросить демо-данные</button></div>";
+  bindLook(view);
+}
+
+function bindLook(view) {
+  for (const btn of view.querySelectorAll("[data-accent]")) {
+    btn.addEventListener("click", () => accentLive(view, btn.dataset.accent));
+  }
+  const pick = view.querySelector("#look-pick");
+  pick.addEventListener("input", () => accentLive(view, pick.value, true));
+  pick.addEventListener("change", () => saveAccent(pick.value));
+  view.querySelector("#look-reset").addEventListener("click", () => {
+    resetDemo();
+    toast("Демо-данные сброшены");
+    renderPanel(view);
+  });
+}
+
+// ————— On-Air: правка текста прямо на странице —————
+
+function onAirToggle(view) {
+  state.onair = !state.onair;
+  view.querySelector("#onair").classList.toggle("on", state.onair);
+  if (!state.onair) {
+    renderTabBody(view);
+    toast("On-Air выключен");
     return;
   }
-  const data = opts.getData();
-  const rows = (data.blocks || [])
-    .filter((b) => Number(b.page_id) === Number(pageId) && b.slot === slot);
-  const order = rows.length ? (rows[rows.length - 1].sort_order || 0) + 10 : 10;
-  const draft = {
-    page_id: pageId,
-    slot,
-    module,
-    title: "",
-    show_title: true,
-    title_color: "",
-    bg_tone: "white",
-    content_html: "",
-    custom_html: "",
-    custom_css: "",
-    settings: {},
-    sort_order: order,
-    is_visible: true,
-    __demo: true,
-  };
-  const page = (data.pages || []).find((p) => Number(p.id) === Number(pageId));
-  if (page && !page.__demo) {
-    const res = await insertRow("page_blocks", draft);
-    if (res.error) {
-      toast(res.error, "warn");
-      return;
-    }
-    toast("Модуль добавлен", "ok");
-  } else {
-    data.blocks.push(draft);
-    toast("Демо-модуль добавлен", "ok");
+  toast("On-Air включён: правьте текст прямо на холсте");
+  import("./inline_edit.js")
+    .then((mod) => {
+      const start = mod && (mod.enableOnAir || mod.startOnAir || mod.default);
+      if (typeof start === "function") start(view);
+      else fallbackOnAir(view);
+    })
+    .catch(() => fallbackOnAir(view));
+}
+
+function fallbackOnAir(view) {
+  for (const node of view.querySelectorAll(".blk-title")) {
+    node.setAttribute("contenteditable", "true");
+    node.addEventListener("blur", () => {
+      saveBlockProps(state.page, node.dataset.row, {
+        title: node.textContent.trim()
+      });
+      toast("Текст сохранён");
+    });
   }
-  await opts.refresh();
-  opts.repaint();
 }
