@@ -1,0 +1,33 @@
+# RELAY — транспорт передачи (машинный формат)
+
+## META
+- Сессия: Nisuwa-Catalyst
+- Ветка: arena/ced44147-detprof-relay-sandbox (от main 266ca15a)
+- Дата: 2026-12-22
+- Протокол: DetProf_v3.3
+- Режим: PILOT_DRIVEN
+- Задача: новая платформа клуба Magma (Главная, Команда, Клубы, Статьи + #admin)
+
+## FILE_MAP
+- docs/relay/Nisuwa-Catalyst/variant-1-editorial.html — схема «Редакционная колонка»
+- docs/relay/Nisuwa-Catalyst/variant-2-split.html — схема «Разделённый экран»
+- docs/relay/Nisuwa-Catalyst/variant-3-magazine.html — схема «Журнальная сетка»
+- docs/relay/Nisuwa-Catalyst/RELAY.md — этот файл
+- docs/relay/Nisuwa-Catalyst/JOURNAL.md — журнал сессии
+
+## DIFFS
+- Волна 1.0: созданы 3 схемы макета в docs/relay/Nisuwa-Catalyst/ (docs/relay/** вне лимитов и вне проверок G1–G5)
+- Состояние стенда до волн: `python -m detprof run` — КРАСНЫЙ (код 20), G1: 4 нарушения «вне билета» (вывод назвал src/web/admin.js, src/web/blocks.js, src/web/inline_edit.js), G2/G3b/G4/G5 зелёные
+- Служебные файлы (STATUS.md, HEATMAP.md, detprof/reports/) меняли только команды стенда
+
+## BENCH
+- G4 (на старте): site_check/run медиана 0.119 мс (справочно, без блокировки)
+
+## NEXT_PROMPT
+- Заказчик выбирает вариант макета (1/2/3) → далее волны кода в src/web/* по директивам [PILOT|WAVE:...]: brief → правка ≤2 файлов + MAP.md → run → отчёт 10 строк → relay check → локальный коммит
+- При кодировании: вычистить старый интерфейс (файлы вне билета), не переиспользовать старые стили Magma
+
+## ATTACH
+- variant-1-editorial.html
+- variant-2-split.html
+- variant-3-magazine.html
