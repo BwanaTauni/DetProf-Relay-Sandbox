@@ -31,7 +31,8 @@ U web_themes src/web/themes.css - 37 -> raid:off bud:- entry:no nb:-
 U web_styles src/web/styles.css - 430 -> raid:off bud:- entry:no nb:-
 U web_ui src/web/ui.js - 177 -> raid:off bud:- entry:no nb:-
 U web_db src/web/db.js - 323 -> raid:off bud:- entry:no nb:-
-U web_seed src/web/seed.js - 293 -> raid:off bud:- entry:no nb:-
+U web_seed src/web/seed.js - 120 -> raid:off bud:- entry:no nb:-
+U web_config src/web/config.js - 18 -> raid:off bud:- entry:no nb:-
 U web_blocks src/web/blocks.js - 406 -> raid:off bud:- entry:no nb:-
 U web_app src/web/app.js - 441 -> raid:off bud:- entry:no nb:-
 U web_admin src/web/admin.js - 456 -> raid:off bud:- entry:no nb:web_admin_content
