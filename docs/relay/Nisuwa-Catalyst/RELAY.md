@@ -60,6 +60,8 @@
 
 - W12: admin.js (657) + admin_data.js (440) — 6 колонок статей точечно, маппинг gyms name->title/schedule->hours/note->description без 400, page_blocks «заголовок/текст», плашка «✓ сохранено в page_blocks»; dist пересобран; QA 4/4 + 8/8; push
 
+- W13: db.js (800) + inline_edit.js (319) — gyms пишут name без переименования (400 устранён), строковые id статей + getArticle, тумблер On-Air в шапке вместо образцов акцента, все тексты правятся с outline-подсветкой; QA 4/4 + 10/10
+
 ## BENCH
 - G4 (на старте): site_check/run медиана 0.119 мс (справочно, без блокировки)
 

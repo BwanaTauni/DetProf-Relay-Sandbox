@@ -48,13 +48,13 @@ E web_admin web_db # admin.js: вход signIn (Supabase Auth + rpc is_admin)
 E web_admin web_admin_data # admin.js: таблицы Studio, темы по email, блоки конструктора
 E web_admin web_ui # admin.js: импортирует toast из ui.js
 E web_admin web_inline_edit # admin.js: динамически импортирует inline_edit.js (On-Air)
-U web_admin src/web/admin.js - 639 -> raid:off bud:- entry:no nb:web_admin_data,web_db,web_ui,web_inline_edit
+U web_admin src/web/admin.js - 657 -> raid:off bud:- entry:no nb:web_admin_data,web_db,web_ui,web_inline_edit
 E web_admin_content web_db # admin_content.js: импортирует данные из db.js
 U web_admin_content src/web/admin_content.js - 254 -> raid:off bud:- entry:no nb:web_db
 E web_admin_data web_config # admin_data.js: импортирует CONFIG из config.js
 E web_admin_data web_blocks # admin_data.js: импортирует BLOCK_TYPES из blocks.js
 E web_admin_data web_db # admin_data.js: импортирует данные из db.js
-U web_admin_data src/web/admin_data.js - 425 -> raid:off bud:- entry:no nb:web_config,web_blocks,web_db
+U web_admin_data src/web/admin_data.js - 440 -> raid:off bud:- entry:no nb:web_config,web_blocks,web_db
 U pages_sql supabase/migrations/001_pages_blocks.sql - 138 -> raid:off bud:- entry:no nb:-
 U core_tests tests/test_core_regression.py - 51 -> raid:off bud:- entry:no nb:site_check
 U web_migration_v2 src/web/supabase_migration_v2.sql - 160 -> [create if not exists pages, page_blocks; alter page_blocks (show_title, title_color, settings, slot); демо-данные on conflict do nothing] | nb:-

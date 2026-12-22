@@ -143,7 +143,7 @@ function mapBlockRow(r) {
 function mapArticleRow(r) {
   const html = r.content_html || r.body || "";
   return {
-    id: r.id,
+    id: String(r.id),
     title: r.title || r.name || "",
     tag: r.tag || r.category || "",
     date: String(r.date || r.created_at || "").slice(0, 10),
@@ -519,7 +519,7 @@ const CLOUD_TABLE = { clubs: "gyms", team: "menu_items", menu: "menu_items" };
 const PK = { site_settings: "key" };
 const WRITE_MAP = {
   articles: { body: "content_html", tag: "category", date: "created_at" },
-  clubs: { name: "title", note: "description", schedule: "hours" },
+  clubs: { note: "description", schedule: "hours" },
   team: { name: "title", photo: "avatar_url", role: "section" },
   page_blocks: { type: "module", props: "settings" }
 };
@@ -655,11 +655,14 @@ export function deleteRows(table, ids) {
 }
 
 export function deleteRow(table, id) {
-  return deleteRows(table, [id]).then(() => true);
-}
+  return deleteRows(table, [id]).then(() => true); }
 
 export function listArticles() {
   return loadRows("articles");
+}
+
+export function getArticle(id) {
+  return listArticles().find((a) => String(a.id) === String(id)) || null;
 }
 
 export function listClubs() {
