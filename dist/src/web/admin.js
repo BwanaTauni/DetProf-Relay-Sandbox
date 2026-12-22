@@ -67,7 +67,10 @@ const STYLE = [
   "padding:10px 14px;border-bottom:1px solid var(--adm-line,#2e2e2e)}\n",
   ".studio .studio-bar input[type=text]{flex:1;min-width:180px;max-width:420px}\n",
   ".studio .chip{border:1px solid var(--adm-line,#2e2e2e);border-radius:999px;",
-  "padding:3px 10px;font-size:12px;color:var(--adm-muted,#a3a3a3)}\n",
+  "padding:3px 10px;font-size:12px;color:var(--adm-muted,#a3a3a3)}
+",
+  ".studio .chip.ok{color:#4ade80;border-color:#4ade80}
+",
   ".studio .grid-wrap{flex:1;overflow:auto;padding:0 14px 10px}\n",
   ".studio .grid{width:100%;border-collapse:collapse;font-size:13px}\n",
   ".studio .grid th{position:sticky;top:0;text-align:left;cursor:pointer;",
@@ -407,9 +410,9 @@ function bindGridToolbar(view) {
 
 function bindGridCells(view, def) {
   for (const input of view.querySelectorAll("input.cell")) {
-    input.addEventListener("change", () => {
-      const ok = setCell(state.table, input.dataset.id, input.dataset.col,
-        input.value);
+    input.addEventListener("change", async () => {
+      const ok = await setCell(state.table, input.dataset.id,
+        input.dataset.col, input.value);
       toast(ok ? "Сохранено" : "Только чтение");
       renderMain(view);
     });
@@ -465,6 +468,16 @@ function bindPager(view) {
   });
 }
 
+// Видимое подтверждение записи блоков в page_blocks.
+function markSaved(view) {
+  const note = view.querySelector("#pb-note");
+  if (note) {
+    note.textContent = "✓ сохранено в page_blocks";
+    note.classList.add("ok");
+  }
+  toast("Сохранено в page_blocks");
+}
+
 // ——— вкладка «Конструктор блоков»: палитра, холст, свойства ———
 function renderConstructor() {
   const pageBtns = PAGES.map((p) =>
@@ -473,6 +486,7 @@ function renderConstructor() {
   ).join("");
   return '<div class="studio-bar"><span class="chip">Конструктор: ' +
     esc(state.cpage) + "</span>" +
+    '<span class="chip" id="pb-note">page_blocks</span>' +
     '<div class="spacer"></div><span class="topbar-hint">' +
     "Перетащите блок или меняйте порядок стрелками ▼▲</span></div>" +
     '<div class="admin-tabs" id="page-tabs">' + pageBtns + "</div>" +
@@ -585,6 +599,7 @@ function bindDnD(view) {
     else if (data.kind === "move") movePageBlock(state.cpage, data.index, at);
     state.block = null;
     renderMain(view);
+    markSaved(view);
   });
 }
 
@@ -604,6 +619,7 @@ function bindRowButtons(view) {
       const to = btn.dataset.move === "up" ? i - 1 : i + 2;
       movePageBlock(state.cpage, i, to);
       renderMain(view);
+      markSaved(view);
     });
   }
   for (const btn of view.querySelectorAll("[data-del]")) {
@@ -611,6 +627,7 @@ function bindRowButtons(view) {
       dropPageBlock(state.cpage, btn.dataset.del);
       state.block = null;
       renderMain(view);
+      markSaved(view);
     });
   }
   for (const row of view.querySelectorAll(".canvas-block")) {
@@ -628,6 +645,7 @@ function bindProps(view) {
       const key = input.dataset.propKey;
       saveBlockProps(state.cpage, state.block, { [key]: input.value });
       renderMain(view);
+      markSaved(view);
     });
   }
 }

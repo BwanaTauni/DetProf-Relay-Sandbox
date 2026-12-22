@@ -472,3 +472,62 @@ body.admin-mode .studio .icon-rail button::after {
   font-size: 13px;
   white-space: nowrap;
 }
+
+/* ————— W10: липкий подвал (контент короткий — футер у нижнего края) ————— */
+body:not(.admin-mode) {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+#view { flex: 1 0 auto; }
+
+/* ————— W10: категории правого сайдбара ————— */
+.rail .list a {
+  color: inherit;
+  text-decoration: none;
+}
+.rail .list a:hover { color: var(--accent); }
+.rail .list a.active {
+  color: var(--accent);
+  font-weight: 600;
+}
+.rail .list a.cat { cursor: pointer; }
+
+/* ————— W10: плавающая панель On-Air (правый нижний угол) ————— */
+.onair-bar {
+  position: fixed;
+  right: 18px;
+  bottom: 18px;
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: #1c2433;
+  color: #e8eef7;
+  border: 1px solid #2c3a52;
+  border-radius: 12px;
+  padding: 8px 14px;
+  font-size: 13px;
+  box-shadow: 0 8px 24px rgba(10, 20, 40, .25);
+}
+.onair-bar .onair-title {
+  font-weight: 600;
+  letter-spacing: .04em;
+}
+.onair-bar button {
+  cursor: pointer;
+  border: 1px solid #3b82f6;
+  background: #2563eb;
+  color: #fff;
+  border-radius: 8px;
+  padding: 4px 10px;
+  font-size: 12px;
+}
+.onair-bar button.off {
+  background: transparent;
+  color: #9fb3d1;
+  border-color: #3a4a63;
+}
+.onair-bar #onair-status { color: #9fb3d1; }
+.onair-bar #onair-status.ok { color: #4ade80; }
+.onair-bar #onair-status.err { color: #f87171; }

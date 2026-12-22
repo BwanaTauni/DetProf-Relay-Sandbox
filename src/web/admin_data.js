@@ -17,6 +17,7 @@ import {
   removeBlock,
   moveBlock,
   updateBlockProps,
+  updateRow,
   getPageBlocks
 } from "./db.js";
 
@@ -168,12 +169,14 @@ function blockGridRows(db) {
   const out = [];
   for (const page of Object.keys(db.pages || {})) {
     (db.pages[page] || []).forEach((b, i) => {
+      const props = b.props || {};
       out.push({
         id: b.id,
         page: page,
         type: b.type,
         ord: i,
-        props: JSON.stringify(b.props || {})
+        title: props.title || "",
+        text: props.text || props.body || props.lead || ""
       });
     });
   }
@@ -265,6 +268,15 @@ function setBlockCell(id, key, value) {
       const at = Math.max(0, Math.min(Number(value), list.length - 1));
       list.splice(list.indexOf(b), 1);
       list.splice(at, 0, b);
+    } else if (key === "title") {
+      b.props = b.props || {};
+      b.props.title = value;
+    } else if (key === "text") {
+      b.props = b.props || {};
+      if (b.props.text !== undefined) b.props.text = value;
+      else if (b.props.body !== undefined) b.props.body = value;
+      else if (b.props.lead !== undefined) b.props.lead = value;
+      else b.props.text = value;
     } else if (key === "props") {
       try {
         b.props = JSON.parse(value);
@@ -278,22 +290,25 @@ function setBlockCell(id, key, value) {
   return false;
 }
 
+const UI_TABLE = { gyms: "clubs" };
+
 export function setCell(name, id, key, value) {
-  if (key === "id" || name === "admins" || name === "pages") return false;
-  const db = getDB();
-  if (name === "menu_items") return setMenuCell(id, key, value);
-  if (name === "page_blocks") return setBlockCell(id, key, value);
-  if (name === "site_settings") {
-    if (key !== "value") return false;
-    setSetting(id, value);
-    return true;
+  if (key === "id" || name === "admins" || name === "pages") {
+    return Promise.resolve(false);
   }
-  const arr = name === "gyms" ? db.clubs : db[name];
-  const row = (arr || []).find((r) => r.id === id);
-  if (!row) return false;
-  row[key] = value;
-  saveDB(db);
-  return true;
+  if (name === "menu_items") {
+    return Promise.resolve(setMenuCell(id, key, value));
+  }
+  if (name === "page_blocks") {
+    return Promise.resolve(setBlockCell(id, key, value));
+  }
+  if (name === "site_settings") {
+    if (key !== "value") return Promise.resolve(false);
+    setSetting(id, value);
+    return Promise.resolve(true);
+  }
+  const table = UI_TABLE[name] || name;
+  return updateRow(table, id, { [key]: value }).then((row) => Boolean(row));
 }
 
 export function insertTableRow(name, extra) {

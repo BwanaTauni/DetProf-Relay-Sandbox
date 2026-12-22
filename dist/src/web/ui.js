@@ -12,8 +12,25 @@ export function normalizeRoute(hash) {
   const clean = String(hash || "").replace(/^#\/?/, "").split("?")[0];
   const name = clean || "home";
   if (name === "admin") return "admin";
+  if (name.indexOf("article/") === 0) return "article";
   if (name === "team" || name === "clubs" || name === "articles") return name;
   return "home";
+}
+
+// Аргументы маршрута: id статьи (#article/<id>) и рубрика (?cat=).
+export function routeArgs(hash) {
+  const raw = String(hash || "").replace(/^#\/?/, "");
+  const parts = raw.split("?");
+  const head = parts[0].split("/");
+  let cat = "";
+  for (const pair of String(parts[1] || "").split("&")) {
+    const kv = pair.split("=");
+    if (kv[0] === "cat") cat = decodeURIComponent(kv[1] || "");
+  }
+  return {
+    id: head[0] === "article" ? (head[1] || "") : "",
+    cat: cat
+  };
 }
 
 export function el(tag, attrs, children) {
@@ -65,18 +82,38 @@ function card(title, itemsHtml) {
 }
 
 // Правый сайдбар: вертикальные списки навигации, рубрик и статей.
-export function renderSidebar(route, data) {
-  const rail = (data && data.db && data.db.rail) || {};
+function escHtml(value) {
+  return String(value === undefined || value === null ? "" : value)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
+// Уникальные категории статей (поле tag) для блока «Рубрики».
+function categories(articles) {
+  const out = [];
+  for (const a of articles || []) {
+    const tag = String(a.tag || "").trim();
+    if (tag && out.indexOf(tag) < 0) out.push(tag);
+  }
+  return out;
+}
+
+export function renderSidebar(route, data, cat) {
   const nav = NAV.map((n) =>
     '<li><span class="num">' + num(NAV.indexOf(n)) + '</span><a href="' +
     n.href + '">' + n.label + "</a></li>"
   ).join("");
-  const rubrics = (rail.sections || []).map((s, i) =>
-    '<li><span class="num">' + num(i) + "</span><span>" + s + "</span></li>"
+  const active = String(cat || "");
+  const rubrics = categories((data && data.articles) || []).map((s, i) =>
+    '<li><span class="num">' + num(i) + '</span><a class="cat' +
+    (s === active ? " active" : "") + '" href="#articles?cat=' +
+    encodeURIComponent(s) + '">' + escHtml(s) + "</a></li>"
   ).join("");
   const arts = ((data && data.articles) || []).slice(0, 4).map((a, i) =>
-    '<li><span class="num">' + num(i) + '</span><a href="#articles">' +
-    a.title + "</a></li>"
+    '<li><span class="num">' + num(i) + '</span><a href="#article/' +
+    encodeURIComponent(a.id) + '">' + escHtml(a.title) + "</a></li>"
   ).join("");
   return card("Навигация", nav) + card("Рубрики", rubrics) +
     card("Статьи", arts);

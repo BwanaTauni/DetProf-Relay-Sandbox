@@ -58,6 +58,8 @@
 
 - W11: app.js (215) + ui.js (129) — рубрики из категорий статей с фильтром ленты, полный текст #article/<id> по клику, #clubs (залы+расписание), #team (тренеры); QA 6/6 + 6/6; push запрещён
 
+- W12: admin.js (657) + admin_data.js (440) — 6 колонок статей точечно, маппинг gyms name->title/schedule->hours/note->description без 400, page_blocks «заголовок/текст», плашка «✓ сохранено в page_blocks»; dist пересобран; QA 4/4 + 8/8; push
+
 ## BENCH
 - G4 (на старте): site_check/run медиана 0.119 мс (справочно, без блокировки)
 
