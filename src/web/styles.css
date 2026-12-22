@@ -1,8 +1,10 @@
+@import url("themes.css");
+
 /* Magma — светлая редакционная тема (вариант 1 «Редакционная колонка»).
    Контент слева, липкие списки справа, шапка/подвал в одну строку,
    без чёрных плашек, динамический --accent. Старые стили не переиспользованы. */
 :root {
-  --accent: #e8590c;
+  --accent: #2563eb;
   --bg: #f6f6f3;
   --paper: #ffffff;
   --ink: #232323;
@@ -384,7 +386,7 @@ body.admin-mode .topbar, body.admin-mode .footer { display: none; }
 .on-air-on [data-onair] { outline: 1px dashed var(--accent); cursor: text; }
 .on-air-on [data-onair]:focus {
   outline: 2px solid var(--accent);
-  background: #fffdf5;
+  background: #f2f6ff;
 }
 .onair-badge {
   display: inline-block;
@@ -419,7 +421,7 @@ body.admin-mode .topbar, body.admin-mode .footer { display: none; }
   padding: 8px 10px;
   margin: 12px 0;
 }
-.login-card .err { color: #b03060; font-size: 13px; margin: 8px 0; }
+.login-card .err { color: #1e40af; font-size: 13px; margin: 8px 0; }
 .login-card .btn { width: 100%; text-align: center; margin-top: 6px; }
 
 /* служебная строка состояния админки */

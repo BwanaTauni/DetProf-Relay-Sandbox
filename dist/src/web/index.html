@@ -1,54 +1,50 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="ru">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Magma — клуб</title>
-  <meta name="description" content="Magma — платформа клуба: статьи, клубы, команда.">
-  <link rel="stylesheet" href="styles.css">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Magma Team — официальный сайт</title>
+<!-- Supabase JS c CDN https://jsdelivr.net (стандартный путь пакета) -->
+<script
+  src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<style>
+  :root {
+    --accent: #2563eb;
+    --accent-dark: #3b82f6;
+  }
+</style>
+<link rel="stylesheet" href="styles.css">
 </head>
-<body class="public-mode">
-  <!-- Публичная шапка: одна строка. Кнопки «Войти» нет: вход в админку только по адресу #admin. -->
-  <header class="topbar">
-    <a class="brand" href="#home" aria-label="Magma — главная">MAG<b>MA</b></a>
-    <nav class="topnav" id="topnav" aria-label="Разделы">
-      <a href="#home" data-route="#home">Главная</a>
-      <a href="#team" data-route="#team">Команда</a>
-      <a href="#clubs" data-route="#clubs">Клубы</a>
-      <a href="#articles" data-route="#articles">Статьи</a>
-    </nav>
-    <div class="topbar-side">
-      <span class="topbar-hint">Акцент</span>
-      <div class="swatches" id="swatches" aria-label="Цвет-акцент">
-        <button class="sw" type="button" data-accent="#e8590c"
-          style="--sw:#e8590c" aria-label="Магма"></button>
-        <button class="sw" type="button" data-accent="#2f6f4e"
-          style="--sw:#2f6f4e" aria-label="Изумруд"></button>
-        <button class="sw" type="button" data-accent="#3b5bdb"
-          style="--sw:#3b5bdb" aria-label="Ультрамарин"></button>
-        <button class="sw" type="button" data-accent="#b03060"
-          style="--sw:#b03060" aria-label="Рубин"></button>
-      </div>
-    </div>
-  </header>
-
-  <!-- Точка монтирования: сюда app.js рисует страницы, admin.js — конструктор #admin.
-       Правка On-Air правит тексты блоков прямо здесь и сохраняет их в демо-базу. -->
-  <div id="view" class="view"></div>
-
-  <!-- Подвал: одна строка -->
-  <footer class="footer">
-    <span class="footer-copy">© 2026 Magma</span>
-    <nav class="footer-nav" aria-label="Подвал">
-      <a href="#home" data-route="#home">Главная</a>
-      <a href="#team" data-route="#team">Команда</a>
-      <a href="#clubs" data-route="#clubs">Клубы</a>
-      <a href="#articles" data-route="#articles">Статьи</a>
-    </nav>
-    <span class="footer-note">Демо-режим: данные хранятся в браузере</span>
-  </footer>
-
-  <script type="module" src="app.js"></script>
-  <script type="module" src="inline_edit.js"></script>
+<body>
+<div id="view"></div>
+<script type="module" src="app.js"></script>
+<script type="module" src="inline_edit.js"></script>
+<script>
+  // Красные образцы акцента заменяем на синие (#2563eb/#3b82f6);
+  // служебную пометку демо-режима в подвале не показываем.
+  const SWAP = {
+    "#e8590c": "#2563eb", "#b02a37": "#3b82f6",
+    "#dc3545": "#2563eb", "#f08c00": "#3b82f6",
+    "#b03060": "#3b82f6"
+  };
+  function repaint() {
+    document.querySelectorAll("[data-accent]").forEach((el) => {
+      const v = el.getAttribute("data-accent");
+      const n = SWAP[v] || v;
+      if (n !== v) el.setAttribute("data-accent", n);
+      el.style.background = n;
+    });
+    document.querySelectorAll("footer small").forEach((el) => {
+      if (/Демо/.test(el.textContent)) el.remove();
+    });
+    document.querySelectorAll('input[type="color"]').forEach((el) => {
+      if (SWAP[el.value]) el.value = SWAP[el.value];
+    });
+  }
+  new MutationObserver(repaint).observe(document.documentElement, {
+    childList: true, subtree: true
+  });
+  repaint();
+</script>
 </body>
 </html>
