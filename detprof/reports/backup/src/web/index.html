@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Magma Team — официальный сайт</title>
+<!-- Supabase JS c CDN https://jsdelivr.net (стандартный путь пакета) -->
+<script
+  src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<style>
+  :root {
+    --accent: #2563eb;
+    --accent-dark: #3b82f6;
+  }
+</style>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div id="view"></div>
+<script type="module" src="app.js"></script>
+<script type="module" src="inline_edit.js"></script>
+<script>
+  // Красные образцы акцента заменяем на синие (#2563eb/#3b82f6);
+  // служебную пометку демо-режима в подвале не показываем.
+  const SWAP = {
+    "#e8590c": "#2563eb", "#b02a37": "#3b82f6",
+    "#dc3545": "#2563eb", "#f08c00": "#3b82f6",
+    "#b03060": "#3b82f6"
+  };
+  function repaint() {
+    document.querySelectorAll("[data-accent]").forEach((el) => {
+      const v = el.getAttribute("data-accent");
+      const n = SWAP[v] || v;
+      if (n !== v) el.setAttribute("data-accent", n);
+      el.style.background = n;
+    });
+    document.querySelectorAll("footer small").forEach((el) => {
+      if (/Демо/.test(el.textContent)) el.remove();
+    });
+    document.querySelectorAll('input[type="color"]').forEach((el) => {
+      if (SWAP[el.value]) el.value = SWAP[el.value];
+    });
+  }
+  new MutationObserver(repaint).observe(document.documentElement, {
+    childList: true, subtree: true
+  });
+  repaint();
+</script>
+</body>
+</html>
