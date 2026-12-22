@@ -42,6 +42,8 @@
 
 - W02: styles.css (432 строки) + themes.css (177 строк) — публичный акцент стал синим #2563eb; изолированные темы админки .admin-studio-dark (Studio #171717/#1f1f1f/#2e2e2e, акцент #3b82f6) и .admin-studio-light (#2563eb); контракт сохранения темы по email (magma_theme::<email>); QA 11/11; пломбы у заказчика
 
+- W03: admin.js (661) + admin_data.js (419) — #admin как Supabase Table Editor: 8 таблиц, сетка с фильтром/сортировкой/+ Insert/массовым удалением/пагинацией, конструктор блоков с On-Air, темы по email (magma_theme::<email>); QA 18/18; dist пересобран; push по одобрению
+
 ## BENCH
 - G4 (на старте): site_check/run медиана 0.119 мс (справочно, без блокировки)
 

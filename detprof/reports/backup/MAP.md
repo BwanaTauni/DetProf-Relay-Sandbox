@@ -28,8 +28,9 @@ E web_inline_edit web_ui # inline_edit.js: импортирует el, toast из
 E web_inline_edit web_db # inline_edit.js: импортирует getPageBlocks, updateBlockProps, loadRows, updateRow из db.js
 E web_inline_edit web_admin_content # inline_edit.js: подключает редакторы контента к панели
 U web_inline_edit src/web/inline_edit.js - 150 -> raid:off bud:- entry:no nb:web_ui,web_db,web_admin_content
-U web_themes src/web/themes.css - 37 -> raid:off bud:- entry:no nb:-
-U web_styles src/web/styles.css - 430 -> raid:off bud:- entry:no nb:-
+U web_themes src/web/themes.css - 177 -> raid:off bud:- entry:no nb:-
+E web_styles web_themes # styles.css: @import тем админки themes.css
+U web_styles src/web/styles.css - 432 -> raid:off bud:- entry:no nb:web_themes
 U web_ui src/web/ui.js - 92 -> raid:off bud:- entry:no nb:-
 E web_db web_seed # db.js: импортирует SEED - резервный режим при заглушках/без сети
 E web_db web_config # db.js: namespace-импорт config.js (CONFIG, SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, CLUB_FALLBACK)
