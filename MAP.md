@@ -23,10 +23,11 @@ U wavelock detprof/wavelock.py - 220 -> raid:off bud:- entry:no nb:config,seals
 U gate_util detprof/gate_util.py - 153 -> raid:off bud:- entry:no nb:config,probe,heatmap,fixtures
 U site_check src/nodes/site_check.py - 193 -> raid:off bud:- entry:yes nb:site_rules
 U site_rules src/site_rules.py - 173 -> raid:off bud:- entry:no nb:-
-U web_index src/web/index.html - 48 -> raid:off bud:- entry:no nb:-
+U web_index src/web/index.html - 54 -> raid:off bud:- entry:no nb:-
 E web_inline_edit web_ui # inline_edit.js: импортирует el, toast из ui.js
-E web_inline_edit web_db # inline_edit.js: импортирует updateRow, loadRows из db.js
-U web_inline_edit src/web/inline_edit.js - 497 -> raid:off bud:- entry:no nb:web_ui,web_db
+E web_inline_edit web_db # inline_edit.js: импортирует getPageBlocks, updateBlockProps, loadRows, updateRow из db.js
+E web_inline_edit web_admin_content # inline_edit.js: подключает редакторы контента к панели
+U web_inline_edit src/web/inline_edit.js - 150 -> raid:off bud:- entry:no nb:web_ui,web_db,web_admin_content
 U web_themes src/web/themes.css - 37 -> raid:off bud:- entry:no nb:-
 U web_styles src/web/styles.css - 430 -> raid:off bud:- entry:no nb:-
 U web_ui src/web/ui.js - 92 -> raid:off bud:- entry:no nb:-
