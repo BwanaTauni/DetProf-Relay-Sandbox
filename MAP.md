@@ -27,14 +27,14 @@ U web_index src/web/index.html - 80 -> raid:off bud:- entry:no nb:-
 E web_inline_edit web_ui # inline_edit.js: импортирует el, toast из ui.js
 E web_inline_edit web_db # inline_edit.js: импортирует getPageBlocks, updateBlockProps, loadRows, updateRow из db.js
 E web_inline_edit web_admin_content # inline_edit.js: подключает редакторы контента к панели
-U web_inline_edit src/web/inline_edit.js - 150 -> raid:off bud:- entry:no nb:web_ui,web_db,web_admin_content
+U web_inline_edit src/web/inline_edit.js - 201 -> raid:off bud:- entry:no nb:web_ui,web_db,web_admin_content
 U web_themes src/web/themes.css - 177 -> raid:off bud:- entry:no nb:-
 E web_styles web_themes # styles.css: @import тем админки themes.css
 U web_styles src/web/styles.css - 474 -> raid:off bud:- entry:no nb:web_themes
 U web_ui src/web/ui.js - 92 -> raid:off bud:- entry:no nb:-
 E web_db web_seed # db.js: SEED - резерв при заглушках/без сети; при ключах - пустое состояние до загрузки
 E web_db web_config # db.js: namespace-импорт config.js (CONFIG, SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, CLUB_FALLBACK)
-U web_db src/web/db.js - 728 -> raid:off bud:- entry:no nb:web_seed,web_config
+U web_db src/web/db.js - 797 -> raid:off bud:- entry:no nb:web_seed,web_config
 U web_seed src/web/seed.js - 193 -> raid:off bud:- entry:no nb:-
 U web_config src/web/config.js - 18 -> raid:off bud:- entry:no nb:-
 E web_blocks web_admin_content # blocks.js: редакторы контента + renderBlock для обеих форм блоков
