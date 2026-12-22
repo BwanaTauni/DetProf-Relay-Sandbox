@@ -1,41 +1,130 @@
-// Полностраничный вход #admin и панель управления Magma.
+// admin.js — панель администратора Magma: Supabase Table Editor + Конструктор.
 // mountAdmin(view) подключается из app.js при маршруте #admin.
 import {
   PAGES,
-  TABS,
-  CONTENT,
-  accentPresets,
+  TABLES,
+  tableCols,
+  tableRows,
+  setCell,
+  insertTableRow,
+  deleteTableRows,
   demoCreds,
   checkAdmin,
   adminNow,
   adminIn,
   adminOut,
-  saveAccent,
   resetDemo,
   blockCatalog,
   blockFields,
-  listRows,
-  saveRow,
-  addRow,
-  dropRow,
   pageBlocks,
   addPageBlock,
   dropPageBlock,
   movePageBlock,
-  saveBlockProps
+  saveBlockProps,
+  themeGet,
+  themeSet
 } from "./admin_data.js";
 import { toast } from "./ui.js";
 
-const state = { tab: "builder", page: "home", selected: null, onair: false };
+const state = {
+  table: "articles",
+  filter: "",
+  sortKey: "id",
+  sortDir: 1,
+  page: 1,
+  perPage: 100,
+  selected: {},
+  cpage: "home",
+  block: null,
+  onair: false
+};
+
+const STYLE = [
+  "<style>",
+  ".studio{display:flex;min-height:100vh;background:var(--adm-bg,#171717);",
+  "color:var(--adm-ink,#e5e5e5)}\n",
+  ".studio .icon-rail{width:52px;flex:0 0 52px;display:flex;",
+  "flex-direction:column;align-items:center;gap:6px;padding:10px 0;",
+  "border-right:1px solid var(--adm-line,#2e2e2e)}\n",
+  ".studio .icon-rail .logo{font:700 18px Georgia,serif;",
+  "color:var(--accent,#3b82f6);margin-bottom:8px}\n",
+  ".studio .icon-rail button{width:36px;height:36px;border-radius:8px;",
+  "border:1px solid transparent;background:transparent;cursor:pointer;",
+  "color:var(--adm-muted,#a3a3a3)}\n",
+  ".studio .icon-rail button:hover,.studio .icon-rail button.active{",
+  "background:var(--adm-panel,#1f1f1f);color:var(--accent,#3b82f6)}\n",
+  ".studio .table-list{width:220px;flex:0 0 220px;padding:12px 10px;",
+  "border-right:1px solid var(--adm-line,#2e2e2e);font-size:13px}\n",
+  ".studio .table-list .schema{color:var(--adm-muted,#a3a3a3);",
+  "margin:10px 0 6px;font-size:11px;letter-spacing:.06em;text-transform:uppercase}\n",
+  ".studio .table-list button.row{display:flex;width:100%;gap:8px;",
+  "align-items:center;padding:6px 8px;border:0;border-radius:6px;",
+  "background:transparent;color:inherit;cursor:pointer;text-align:left}\n",
+  ".studio .table-list button.row:hover,.studio .table-list button.row.active{",
+  "background:var(--adm-panel,#1f1f1f);color:var(--accent,#3b82f6)}\n",
+  ".studio .table-list .cnt{margin-left:auto;color:var(--adm-muted,#a3a3a3)}\n",
+  ".studio .admin-main{flex:1;display:flex;flex-direction:column;min-width:0}\n",
+  ".studio .studio-bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;",
+  "padding:10px 14px;border-bottom:1px solid var(--adm-line,#2e2e2e)}\n",
+  ".studio .studio-bar input[type=text]{flex:1;min-width:180px;max-width:420px}\n",
+  ".studio .chip{border:1px solid var(--adm-line,#2e2e2e);border-radius:999px;",
+  "padding:3px 10px;font-size:12px;color:var(--adm-muted,#a3a3a3)}\n",
+  ".studio .grid-wrap{flex:1;overflow:auto;padding:0 14px 10px}\n",
+  ".studio .grid{width:100%;border-collapse:collapse;font-size:13px}\n",
+  ".studio .grid th{position:sticky;top:0;text-align:left;cursor:pointer;",
+  "white-space:nowrap;padding:8px 10px;background:var(--adm-panel,#1f1f1f);",
+  "border-bottom:1px solid var(--adm-line,#2e2e2e)}\n",
+  ".studio .grid td{padding:3px 6px;max-width:280px;overflow:hidden;",
+  "text-overflow:ellipsis;white-space:nowrap;",
+  "border-bottom:1px solid var(--adm-line,#2e2e2e)}\n",
+  ".studio .grid tr:hover td{background:rgba(59,130,246,.07)}\n",
+  ".studio .grid td input.cell{width:100%;font:inherit;padding:4px 6px;",
+  "border:1px solid transparent;border-radius:6px;background:transparent;",
+  "color:inherit}\n",
+  ".studio .grid td input.cell:focus{outline:none;",
+  "border-color:var(--accent,#3b82f6)}\n",
+  ".studio .pager{display:flex;gap:10px;align-items:center;padding:10px 14px;",
+  "font-size:12px;color:var(--adm-muted,#a3a3a3);",
+  "border-top:1px solid var(--adm-line,#2e2e2e)}\n",
+  ".studio .pager select{margin-left:auto}\n",
+  "</style>"
+].join("");
+
+function esc(value) {
+  return String(value === undefined || value === null ? "" : value)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/"/g, "&quot;");
+}
 
 export function mountAdmin(view) {
   if (!adminNow()) {
     renderLogin(view);
     return;
   }
-  renderPanel(view);
+  renderStudio(view);
 }
 
+// ——— тема админки по email (контракт themes.css) ———
+function currentEmail() {
+  return String(demoCreds().login || "admin");
+}
+
+function applyTheme(root) {
+  const theme = themeGet(currentEmail()) === "light" ? "light" : "dark";
+  root.classList.remove("admin-studio-dark", "admin-studio-light");
+  root.classList.add(theme === "light" ? "admin-studio-light" : "admin-studio-dark");
+  root.dataset.adminTheme = theme;
+}
+
+function toggleTheme(view) {
+  const next = themeGet(currentEmail()) === "light" ? "dark" : "light";
+  themeSet(currentEmail(), next);
+  toast(next === "light" ? "Светлая тема" : "Тёмная тема Studio");
+  renderStudio(view);
+}
+
+// ——— вход ———
 function renderLogin(view) {
   const cred = demoCreds();
   view.innerHTML = '<div class="login-wrap"><div class="login-card">' +
@@ -60,7 +149,7 @@ function bindLogin(view) {
     const pass = view.querySelector("#login-pass").value;
     if (checkAdmin(name, pass)) {
       adminIn();
-      renderPanel(view);
+      renderStudio(view);
     } else {
       view.querySelector("#login-err").hidden = false;
     }
@@ -71,106 +160,331 @@ function bindLogin(view) {
   });
 }
 
-function renderPanel(view) {
-  view.innerHTML = '<div class="admin-page">' + renderToolbar() +
-    renderTabs() + '<div id="admin-body"></div>' +
-    '<div class="admin-status" id="admin-status">Готово. Данные' +
-    " хранятся в браузере (демо-режим).</div></div>";
-  bindPanel(view);
-  renderTabBody(view);
+// ——— оболочка Table Editor: иконки, список таблиц, рабочая область ———
+function renderStudio(view) {
+  view.innerHTML = '<div class="shell studio" id="admin-shell">' + STYLE +
+    renderIconRail() + renderTableList() +
+    '<main class="admin-main"><div id="main-body"></div></main></div>';
+  applyTheme(view.querySelector("#admin-shell"));
+  bindShell(view);
+  renderMain(view);
+}
+
+function renderIconRail() {
+  const t = state.table === "constructor";
+  return '<aside class="icon-rail"><span class="logo">M</span>' +
+    '<button type="button" data-act="tables" title="Таблицы"' +
+    (t ? "" : ' class="active"') + ">▦</button>" +
+    '<button type="button" data-table="constructor" ' +
+    'title="Конструктор блоков"' + (t ? ' class="active"' : "") + ">✎</button>" +
+    '<div class="spacer"></div>' +
+    '<button type="button" data-act="theme" title="Тема">◐</button>' +
+    '<button type="button" data-act="reset" title="Сбросить демо">↺</button>' +
+    '<button type="button" data-act="logout" title="Выйти">⏻</button></aside>';
+}
+
+function renderTableList() {
+  const items = TABLES.map((t) =>
+    '<button class="row' + (t.name === state.table ? " active" : "") +
+    '" type="button" data-table="' + t.name + '"><span>' + t.icon + "</span>" +
+    "<span>" + t.name + '</span><span class="cnt">' +
+    tableRows(t.name).length + "</span></button>"
+  ).join("");
+  return '<aside class="table-list"><b>Magma-Team</b>' +
+    '<div class="schema">schema public</div>' +
+    '<input type="text" id="table-search" placeholder="Search tables...">' +
+    '<button class="btn ghost" type="button" disabled ' +
+    'title="В демо-режиме схема фиксирована">+ New table</button>' +
+    '<div class="schema">Таблицы</div>' + items +
+    '<div class="schema">Страницы</div>' +
+    '<button class="row' + (state.table === "constructor" ? " active" : "") +
+    '" type="button" data-table="constructor"><span>✎</span>' +
+    "<span>Конструктор блоков</span></button></aside>";
+}
+
+function bindShell(view) {
+  for (const btn of view.querySelectorAll("[data-table]")) {
+    btn.addEventListener("click", () => {
+      state.table = btn.dataset.table;
+      state.page = 1;
+      state.selected = {};
+      renderStudio(view);
+    });
+  }
+  for (const btn of view.querySelectorAll("[data-act]")) {
+    btn.addEventListener("click", () => shellAction(view, btn.dataset.act));
+  }
+  const search = view.querySelector("#table-search");
+  if (search) {
+    search.addEventListener("input", () => {
+      const q = search.value.trim().toLowerCase();
+      for (const btn of view.querySelectorAll("[data-table]")) {
+        btn.style.display = btn.dataset.table.toLowerCase()
+          .indexOf(q) >= 0 ? "" : "none";
+      }
+    });
+  }
+}
+
+function shellAction(view, act) {
+  if (act === "tables") {
+    if (state.table === "constructor") {
+      state.table = "articles";
+      renderStudio(view);
+    }
+    return;
+  }
+  if (act === "logout") {
+    adminOut();
+    renderLogin(view);
+    return;
+  }
+  if (act === "theme") {
+    toggleTheme(view);
+    return;
+  }
+  if (act === "reset") {
+    resetDemo();
+    toast("Демо-данные сброшены");
+    renderStudio(view);
+  }
+}
+
+// ——— рабочая область: таблица или конструктор ———
+function renderMain(view) {
+  const body = view.querySelector("#main-body");
+  if (state.table === "constructor") {
+    body.innerHTML = renderConstructor();
+    bindConstructor(view);
+    return;
+  }
+  const def = TABLES.find((t) => t.name === state.table) || TABLES[0];
+  body.innerHTML = renderTableView(def);
+  bindTableView(view, def);
+}
+
+function renderTableView(def) {
+  return renderToolbar() + '<div class="grid-wrap"><table class="grid">' +
+    renderGridHead(def) + renderGridBody(def) + "</table></div>" +
+    renderPager();
 }
 
 function renderToolbar() {
-  const swatches = accentPresets().map((c) =>
-    '<button class="sw" type="button" data-accent="' + c +
-    '" style="--sw:' + c + '" aria-label="' + c + '"></button>'
-  ).join("");
-  return '<div class="admin-toolbar"><span class="title">#admin</span>' +
-    '<span class="onair-box">On-Air <button class="switch" id="onair" ' +
-    'type="button" aria-label="Правка текста на месте"></button></span>' +
-    '<div class="spacer"></div><span class="topbar-hint">Акцент</span>' +
-    '<div class="swatches" id="admin-swatches">' + swatches +
-    '<input type="color" id="accent-pick" value="#e8590c" ' +
-    'aria-label="Свой цвет"></div>' +
-    '<button class="icon-btn" id="reset-demo" type="button">' +
-    "Сбросить демо</button>" +
-    '<button class="icon-btn" id="logout" type="button">Выйти</button>' +
+  const sel = Object.keys(state.selected).length;
+  return '<div class="studio-bar">' +
+    '<input type="text" id="grid-filter" ' +
+    'placeholder="Фильтр по колонкам..." value="' + esc(state.filter) + '">' +
+    '<span class="chip">Sort: ' + esc(state.sortKey) +
+    (state.sortDir > 0 ? " ↑" : " ↓") + "</span>" +
+    '<span class="chip">роль: админ</span>' +
+    '<div class="spacer"></div>' +
+    '<button class="btn ghost" type="button" id="refresh-btn" ' +
+    'title="Обновить">⟳</button>' +
+    '<button class="btn ghost" type="button" id="bulk-del"' +
+    (sel ? "" : " disabled") + ">Удалить выбранное (" + sel + ")</button>" +
+    '<button class="btn solid" type="button" id="insert-btn">+ Insert</button>' +
     "</div>";
 }
 
-function renderTabs() {
-  const tabs = TABS.map((t) =>
-    '<button class="' + (t.id === state.tab ? "active" : "") +
-    '" type="button" data-tab="' + t.id + '">' + t.label + "</button>"
-  ).join("");
-  return '<div class="admin-tabs" id="admin-tabs">' + tabs + "</div>";
+function gridRows() {
+  let rows = tableRows(state.table).slice();
+  const q = state.filter.trim().toLowerCase();
+  if (q) {
+    rows = rows.filter((r) => Object.keys(r).some((k) =>
+      String(r[k] === undefined ? "" : r[k]).toLowerCase().indexOf(q) >= 0));
+  }
+  const key = state.sortKey;
+  rows.sort((a, b) => {
+    const va = String(a[key] === undefined ? "" : a[key]);
+    const vb = String(b[key] === undefined ? "" : b[key]);
+    if (va === vb) return 0;
+    return (va > vb ? 1 : -1) * state.sortDir;
+  });
+  return rows;
 }
 
-function bindPanel(view) {
-  for (const btn of view.querySelectorAll("[data-tab]")) {
-    btn.addEventListener("click", () => {
-      state.tab = btn.dataset.tab;
-      state.selected = null;
-      renderPanel(view);
+function pageSlice(rows) {
+  const start = (state.page - 1) * state.perPage;
+  return rows.slice(start, start + state.perPage);
+}
+
+function isEditable(name, col) {
+  if (col === "id") return false;
+  if (name === "admins" || name === "pages") return false;
+  if (name === "menu_items" && col === "kind") return false;
+  if (name === "page_blocks" && col === "page") return false;
+  return true;
+}
+
+function renderGridHead(def) {
+  const cells = tableCols(def.name).map((c) => {
+    const mark = state.sortKey === c ? (state.sortDir > 0 ? " ↑" : " ↓") : "";
+    return '<th data-col="' + c + '">' + c + mark + "</th>";
+  }).join("");
+  return "<thead><tr><th><input type=\"checkbox\" id=\"check-all\"></th>" +
+    cells + "</tr></thead>";
+}
+
+function renderGridBody(def) {
+  const rows = pageSlice(gridRows());
+  if (!rows.length) {
+    return '<tbody><tr><td><div class="drop-note">Нет строк — ' +
+      "добавьте кнопкой + Insert</div></td></tr></tbody>";
+  }
+  const cols = tableCols(def.name);
+  const body = rows.map((r) => {
+    const cells = cols.map((c) => {
+      const val = r[c] === undefined ? "" : r[c];
+      if (!isEditable(def.name, c)) return "<td>" + esc(val) + "</td>";
+      return '<td><input class="cell" data-id="' + esc(r.id) +
+        '" data-col="' + c + '" value="' + esc(val) + '"></td>';
+    }).join("");
+    const on = state.selected[r.id] ? " checked" : "";
+    return '<tr><td><input type="checkbox" class="row-check" data-id="' +
+      esc(r.id) + '"' + on + "></td>" + cells + "</tr>";
+  }).join("");
+  return "<tbody>" + body + "</tbody>";
+}
+
+function renderPager() {
+  const total = gridRows().length;
+  const pages = Math.max(1, Math.ceil(total / state.perPage));
+  const from = total ? (state.page - 1) * state.perPage + 1 : 0;
+  const to = Math.min(total, state.page * state.perPage);
+  const opts = [10, 25, 50, 100].map((n) =>
+    '<option value="' + n + '"' + (n === state.perPage ? " selected" : "") +
+    ">" + n + " rows</option>").join("");
+  return '<div class="pager">' +
+    '<button class="icon-btn" type="button" id="pg-prev">‹</button>' +
+    "<span>page " + state.page + " of " + pages + "</span>" +
+    '<button class="icon-btn" type="button" id="pg-next">›</button>' +
+    "<span>Строки " + from + "–" + to + " из " + total + "</span>" +
+    '<select id="pg-size">' + opts + "</select></div>";
+}
+
+// ——— привязка сетки: фильтр, сортировка, ячейки, вставка, удаление ———
+function bindTableView(view, def) {
+  bindGridToolbar(view);
+  bindGridCells(view, def);
+  bindPager(view);
+}
+
+function bindGridToolbar(view) {
+  const filter = view.querySelector("#grid-filter");
+  filter.addEventListener("input", () => {
+    state.filter = filter.value;
+    state.page = 1;
+    renderMain(view);
+    const again = view.querySelector("#grid-filter");
+    if (again) {
+      again.focus();
+      const v = again.value;
+      again.value = "";
+      again.value = v;
+    }
+  });
+  view.querySelector("#refresh-btn").addEventListener("click", () => {
+    renderMain(view);
+    toast("Данные обновлены");
+  });
+  view.querySelector("#insert-btn").addEventListener("click", () => {
+    const row = insertTableRow(state.table, state.cpage);
+    if (!row) {
+      toast("В этой таблице нельзя добавлять строки");
+      return;
+    }
+    toast("Строка добавлена: " + (row.id || ""));
+    renderMain(view);
+  });
+  view.querySelector("#bulk-del").addEventListener("click", () => {
+    const n = deleteTableRows(state.table, Object.keys(state.selected));
+    state.selected = {};
+    toast(n ? "Удалено строк: " + n : "Нечего удалять");
+    renderMain(view);
+  });
+}
+
+function bindGridCells(view, def) {
+  for (const input of view.querySelectorAll("input.cell")) {
+    input.addEventListener("change", () => {
+      const ok = setCell(state.table, input.dataset.id, input.dataset.col,
+        input.value);
+      toast(ok ? "Сохранено" : "Поле не редактируется");
+      renderMain(view);
     });
   }
-  for (const btn of view.querySelectorAll("[data-accent]")) {
-    btn.addEventListener("click", () => accentLive(view, btn.dataset.accent));
+  for (const box of view.querySelectorAll(".row-check")) {
+    box.addEventListener("change", () => {
+      if (box.checked) state.selected[box.dataset.id] = true;
+      else delete state.selected[box.dataset.id];
+      renderMain(view);
+    });
   }
-  const pick = view.querySelector("#accent-pick");
-  pick.addEventListener("input", () => accentLive(view, pick.value, true));
-  pick.addEventListener("change", () => saveAccent(pick.value));
-  view.querySelector("#logout").addEventListener("click", () => {
-    adminOut();
-    renderLogin(view);
-  });
-  view.querySelector("#reset-demo").addEventListener("click", () => {
-    resetDemo();
-    toast("Демо-данные сброшены");
-    renderPanel(view);
-  });
-  view.querySelector("#onair").addEventListener("click", () => {
-    onAirToggle(view);
-  });
-}
-
-function accentLive(view, color, soft) {
-  if (!color) return;
-  document.documentElement.style.setProperty("--accent", color);
-  for (const btn of view.querySelectorAll("[data-accent]")) {
-    btn.classList.toggle("active", btn.dataset.accent === color);
+  const all = view.querySelector("#check-all");
+  if (all) {
+    all.addEventListener("change", () => {
+      for (const r of pageSlice(gridRows())) {
+        if (all.checked) state.selected[r.id] = true;
+        else delete state.selected[r.id];
+      }
+      renderMain(view);
+    });
   }
-  const pick = view.querySelector("#accent-pick");
-  if (pick && pick.value !== color) pick.value = color;
-  if (!soft) saveAccent(color);
-  const status = view.querySelector("#admin-status");
-  if (status) status.textContent = "Акцент: " + color + " (применён сразу)";
+  for (const th of view.querySelectorAll("th[data-col]")) {
+    th.addEventListener("click", () => {
+      const col = th.dataset.col;
+      if (state.sortKey === col) state.sortDir = -state.sortDir;
+      else {
+        state.sortKey = col;
+        state.sortDir = 1;
+      }
+      renderMain(view);
+    });
+  }
 }
 
-function renderTabBody(view) {
-  if (state.tab === "builder") renderBuilder(view);
-  else if (state.tab === "look") renderLook(view);
-  else renderTable(view, state.tab);
+function bindPager(view) {
+  const pages = Math.max(1, Math.ceil(gridRows().length / state.perPage));
+  view.querySelector("#pg-prev").addEventListener("click", () => {
+    if (state.page > 1) {
+      state.page--;
+      renderMain(view);
+    }
+  });
+  view.querySelector("#pg-next").addEventListener("click", () => {
+    if (state.page < pages) {
+      state.page++;
+      renderMain(view);
+    }
+  });
+  view.querySelector("#pg-size").addEventListener("change", (e) => {
+    state.perPage = Number(e.target.value) || 100;
+    state.page = 1;
+    renderMain(view);
+  });
 }
 
-// ————— вкладка «Конструктор»: палитра, холст, свойства —————
-
-function renderBuilder(view) {
-  const body = view.querySelector("#admin-body");
+// ——— вкладка «Конструктор блоков»: палитра, холст, свойства ———
+function renderConstructor() {
   const pageBtns = PAGES.map((p) =>
-    '<button class="' + (p.id === state.page ? "active" : "") +
+    '<button class="' + (p.id === state.cpage ? "active" : "") +
     '" type="button" data-page="' + p.id + '">' + p.title + "</button>"
   ).join("");
-  const title = (PAGES.find((p) => p.id === state.page) || {}).title || "";
-  body.innerHTML = '<div class="admin-grid">' +
+  return '<div class="studio-bar"><span class="chip">Конструктор: ' +
+    esc(state.cpage) + "</span>" +
+    '<span class="onair-box">On-Air <button class="switch' +
+    (state.onair ? " on" : "") + '" id="onair" type="button" ' +
+    'aria-label="Правка текста на месте"></button></span>' +
+    '<div class="spacer"></div><span class="topbar-hint">' +
+    "Перетащите блок или правьте текст прямо на холсте</span></div>" +
+    '<div class="admin-tabs" id="page-tabs">' + pageBtns + "</div>" +
+    '<div class="admin-grid">' +
     '<div class="panel" id="palette"><h5>Блоки (перетащить)</h5>' +
     renderPalette() + "</div>" +
-    '<div class="panel"><h5>Страница: ' + title + "</h5>" +
-    '<div class="admin-tabs" id="page-tabs">' + pageBtns + "</div>" +
-    '<div class="canvas" id="canvas">' + renderCanvas() + "</div></div>" +
+    '<div class="panel"><h5>Страница</h5><div class="canvas" id="canvas">' +
+    renderCanvas() + "</div></div>" +
     '<div class="panel" id="props"><h5>Свойства блока</h5>' +
     renderProps() + "</div></div>";
-  bindBuilder(view);
 }
 
 function renderPalette() {
@@ -181,17 +495,17 @@ function renderPalette() {
 }
 
 function renderCanvas() {
-  const blocks = pageBlocks(state.page);
+  const blocks = pageBlocks(state.cpage);
   if (!blocks.length) {
     return '<div class="drop-note">Перетащите блок из палитры сюда</div>';
   }
   return blocks.map((b, i) => {
     const label = (b.props && (b.props.title || b.props.name)) || b.type;
     return '<div class="canvas-block' +
-      (state.selected === b.id ? " selected" : "") +
+      (state.block === b.id ? " selected" : "") +
       '" draggable="true" data-id="' + b.id + '" data-index="' + i + '">' +
       '<span class="grip">⋮⋮</span><span class="blk-title" data-row="' +
-      b.id + '">' + label + "</span>" +
+      b.id + '">' + esc(label) + "</span>" +
       '<button class="icon-btn" type="button" data-move="up" data-index="' +
       i + '" title="Выше">▲</button>' +
       '<button class="icon-btn" type="button" data-move="down" data-index="' +
@@ -203,8 +517,7 @@ function renderCanvas() {
 }
 
 function renderProps() {
-  const blocks = pageBlocks(state.page);
-  const block = blocks.find((b) => b.id === state.selected);
+  const block = pageBlocks(state.cpage).find((b) => b.id === state.block);
   if (!block) {
     return '<div class="drop-note">Выберите блок на холсте, чтобы ' +
       "править его свойства</div>";
@@ -212,21 +525,22 @@ function renderProps() {
   const fields = blockFields(block.type).map((f) => {
     const val = (block.props && block.props[f.key]) || "";
     return '<div class="field"><label>' + f.label + "</label>" +
-      '<input data-prop-key="' + f.key + '" value="' + String(val)
-        .replace(/"/g, "&quot;") + '"></div>';
+      '<input data-prop-key="' + f.key + '" value="' + esc(val) + '"></div>';
   }).join("");
   return '<p class="topbar-hint">Блок ' + block.id + " (" + block.type +
     ")</p>" + fields;
 }
 
-function bindBuilder(view) {
+function bindConstructor(view) {
   for (const btn of view.querySelectorAll("[data-page]")) {
     btn.addEventListener("click", () => {
-      state.page = btn.dataset.page;
-      state.selected = null;
-      renderBuilder(view);
+      state.cpage = btn.dataset.page;
+      state.block = null;
+      renderMain(view);
     });
   }
+  const onair = view.querySelector("#onair");
+  if (onair) onair.addEventListener("click", () => onAirToggle(view));
   bindDnD(view);
   bindRowButtons(view);
   bindProps(view);
@@ -265,10 +579,10 @@ function bindDnD(view) {
       data = {};
     }
     const at = dropIndex(canvas, e.clientY);
-    if (data.kind === "new") addPageBlock(state.page, data.type, at);
-    else if (data.kind === "move") movePageBlock(state.page, data.index, at);
-    state.selected = null;
-    renderBuilder(view);
+    if (data.kind === "new") addPageBlock(state.cpage, data.type, at);
+    else if (data.kind === "move") movePageBlock(state.cpage, data.index, at);
+    state.block = null;
+    renderMain(view);
   });
 }
 
@@ -286,22 +600,22 @@ function bindRowButtons(view) {
     btn.addEventListener("click", () => {
       const i = Number(btn.dataset.index);
       const to = btn.dataset.move === "up" ? i - 1 : i + 2;
-      movePageBlock(state.page, i, to);
-      renderBuilder(view);
+      movePageBlock(state.cpage, i, to);
+      renderMain(view);
     });
   }
   for (const btn of view.querySelectorAll("[data-del]")) {
     btn.addEventListener("click", () => {
-      dropPageBlock(state.page, btn.dataset.del);
-      state.selected = null;
-      renderBuilder(view);
+      dropPageBlock(state.cpage, btn.dataset.del);
+      state.block = null;
+      renderMain(view);
     });
   }
   for (const row of view.querySelectorAll(".canvas-block")) {
     row.addEventListener("click", (e) => {
       if (e.target.closest("[data-move],[data-del]")) return;
-      state.selected = row.dataset.id;
-      renderBuilder(view);
+      state.block = row.dataset.id;
+      renderMain(view);
     });
   }
 }
@@ -310,96 +624,17 @@ function bindProps(view) {
   for (const input of view.querySelectorAll("[data-prop-key]")) {
     input.addEventListener("change", () => {
       const key = input.dataset.propKey;
-      saveBlockProps(state.page, state.selected, { [key]: input.value });
-      renderBuilder(view);
+      saveBlockProps(state.cpage, state.block, { [key]: input.value });
+      renderMain(view);
     });
   }
 }
 
-// ————— вкладки контента: статьи, клубы, команда —————
-
-function renderTable(view, table) {
-  const conf = CONTENT[table];
-  const rows = listRows(table).map((row) => {
-    const inputs = conf.fields.map((f) =>
-      '<div class="field"><label>' + f.label + "</label>" +
-      '<input data-row="' + row.id + '" data-key="' + f.key + '" value="' +
-      String(row[f.key] === undefined ? "" : row[f.key])
-        .replace(/"/g, "&quot;") + '"></div>'
-    ).join("");
-    return '<div class="canvas-block" style="display:block">' +
-      '<div style="display:flex;align-items:center;gap:10px">' +
-      "<b>" + (row[conf.fields[0].key] || row.id) + "</b>" +
-      '<button class="icon-btn" type="button" data-drop-row="' + row.id +
-      '" style="margin-left:auto">Удалить</button></div>' + inputs + "</div>";
-  }).join("");
-  view.querySelector("#admin-body").innerHTML =
-    '<div class="panel" style="margin:18px 22px">' +
-    '<h5>Управление: ' + table + "</h5>" +
-    '<button class="btn" type="button" id="add-row">+ добавить</button>' +
-    '<div class="canvas" style="margin-top:14px">' +
-    (rows || '<div class="drop-note">Пока пусто</div>') + "</div></div>";
-  bindTable(view, table);
-}
-
-function bindTable(view, table) {
-  for (const input of view.querySelectorAll("[data-row][data-key]")) {
-    input.addEventListener("change", () => {
-      saveRow(table, input.dataset.row, { [input.dataset.key]: input.value });
-      toast("Сохранено");
-    });
-  }
-  for (const btn of view.querySelectorAll("[data-drop-row]")) {
-    btn.addEventListener("click", () => {
-      dropRow(table, btn.dataset.dropRow);
-      renderTable(view, table);
-    });
-  }
-  view.querySelector("#add-row").addEventListener("click", () => {
-    addRow(table);
-    renderTable(view, table);
-  });
-}
-
-// ————— вкладка «Оформление»: акцент и сброс —————
-
-function renderLook(view) {
-  const swatches = accentPresets().map((c) =>
-    '<button class="sw" type="button" data-accent="' + c +
-    '" style="--sw:' + c + ';width:28px;height:28px" aria-label="' + c +
-    '"></button>'
-  ).join("");
-  view.querySelector("#admin-body").innerHTML =
-    '<div class="panel" style="margin:18px 22px"><h5>Цвет-акцент</h5>' +
-    '<p class="topbar-hint">Меняется в реальном времени для всего сайта.</p>' +
-    '<div class="swatches" style="gap:12px;margin:12px 0">' + swatches +
-    '<input type="color" id="look-pick" value="#e8590c"></div>' +
-    '<button class="btn ghost" id="look-reset" type="button">' +
-    "Сбросить демо-данные</button></div>";
-  bindLook(view);
-}
-
-function bindLook(view) {
-  for (const btn of view.querySelectorAll("[data-accent]")) {
-    btn.addEventListener("click", () => accentLive(view, btn.dataset.accent));
-  }
-  const pick = view.querySelector("#look-pick");
-  pick.addEventListener("input", () => accentLive(view, pick.value, true));
-  pick.addEventListener("change", () => saveAccent(pick.value));
-  view.querySelector("#look-reset").addEventListener("click", () => {
-    resetDemo();
-    toast("Демо-данные сброшены");
-    renderPanel(view);
-  });
-}
-
-// ————— On-Air: правка текста прямо на странице —————
-
+// ——— On-Air: правка текста прямо на странице ———
 function onAirToggle(view) {
   state.onair = !state.onair;
-  view.querySelector("#onair").classList.toggle("on", state.onair);
+  renderMain(view);
   if (!state.onair) {
-    renderTabBody(view);
     toast("On-Air выключен");
     return;
   }
@@ -417,7 +652,7 @@ function fallbackOnAir(view) {
   for (const node of view.querySelectorAll(".blk-title")) {
     node.setAttribute("contenteditable", "true");
     node.addEventListener("blur", () => {
-      saveBlockProps(state.page, node.dataset.row, {
+      saveBlockProps(state.cpage, node.dataset.row, {
         title: node.textContent.trim()
       });
       toast("Текст сохранён");

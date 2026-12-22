@@ -231,6 +231,53 @@ function renderTags(props, data, blockId) {
     '</h4><div class="chips">' + chips + "</div></div></section>";
 }
 
+// Форма legacy Supabase: {module, settings, title, content_html}.
+const MODULE_MAP = {
+  hero: "hero",
+  articles_reader: "article_list",
+  gyms_grid: "club_grid",
+  trainers_grid: "team_grid"
+};
+
+function normalizeBlock(block) {
+  if (!block || typeof block !== "object") {
+    return { id: "", type: "generic", props: { title: "Пустой блок" } };
+  }
+  if (block.type && block.props) return block;
+  const props = Object.assign({}, block.settings || {});
+  if (block.title && props.title === undefined) props.title = block.title;
+  if (block.content_html && props.body === undefined) {
+    props.body = block.content_html;
+  }
+  if (block.module === "hero") {
+    props.kicker = props.kicker || props.badge || "";
+    props.lead = props.lead || props.subtitle || "";
+  }
+  const type = MODULE_MAP[block.module] || block.type ||
+    block.module || "generic";
+  return { id: block.id, type: type, props: props };
+}
+
+// Универсальный рендерер: legacy-HTML и неизвестные модули — не пустые.
+function renderGeneric(props, data, blockId) {
+  const title = escapeHtml(props.title || "");
+  const head = title ? "<h2" + ed(blockId, "title") + ">" + title + "</h2>" : "";
+  const body = String(props.body || "");
+  let extra = "";
+  if (Array.isArray(props.items) && props.items.length) {
+    extra = '<ul class="list">' + props.items.map((it) => {
+      const text = it && typeof it === "object"
+        ? String(it.value || "") + " — " + String(it.label || "")
+        : String(it);
+      return "<li>" + escapeHtml(text) + "</li>";
+    }).join("") + "</ul>";
+  }
+  const inner = body + extra ||
+    '<p class="hint">Блок ' + escapeHtml(String(props.module || "generic")) +
+    "</p>";
+  return '<section class="block">' + head + inner + "</section>";
+}
+
 const RENDERERS = {
   hero: renderHero,
   text: renderText,
@@ -244,10 +291,9 @@ const RENDERERS = {
 };
 
 export function renderBlock(block, data) {
-  const type = (block && block.type) || "text";
-  const props = (block && block.props) || {};
-  const render = RENDERERS[type] || renderText;
-  return render(props, data || {}, block && block.id);
+  const b = normalizeBlock(block);
+  const render = RENDERERS[b.type] || renderGeneric;
+  return render(b.props, data || {}, b.id);
 }
 
 // Перестановка блоков в списке: from — откуда, to — куда (индекс вставки).

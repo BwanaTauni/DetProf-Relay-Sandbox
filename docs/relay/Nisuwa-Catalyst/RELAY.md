@@ -44,6 +44,10 @@
 
 - W03: admin.js (661) + admin_data.js (419) — #admin как Supabase Table Editor: 8 таблиц, сетка с фильтром/сортировкой/+ Insert/массовым удалением/пагинацией, конструктор блоков с On-Air, темы по email (magma_theme::<email>); QA 18/18; dist пересобран; push по одобрению
 
+- W04: db.js (728) + blocks.js (308) — адаптер legacy-схемы Supabase (module/settings/page_id, content_html/category/created_at, gyms->clubs), записи без поломки legacy-колонок, без SEED-вспышки, живой фолбэк главной; renderBlock для обеих форм блоков; QA 16/16; пломбы предодобрены
+
+- W05: app.js (100) + admin.js (666) — #admin монтируется без заглушки, mountAdmin именованный+default, импорты admin↔admin_data сверены (21 имя), вход Supabase Auth + rpc('is_admin'); QA 6/6 + 5/5; dist пересобран; push по одобрению
+
 ## BENCH
 - G4 (на старте): site_check/run медиана 0.119 мс (справочно, без блокировки)
 

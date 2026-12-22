@@ -58,6 +58,7 @@ function isRealKey(value) {
 
 const CLOUD = isRealUrl(SUPABASE_URL) && isRealKey(SUPABASE_PUBLISHABLE_KEY);
 let offline = false;
+let hydratedOk = false;
 let client = null;
 let hydrateStarted = false;
 
@@ -77,6 +78,104 @@ function cloud() {
 
 function clone(value) {
   return JSON.parse(JSON.stringify(value));
+}
+
+// ——— адаптер legacy-схемы Supabase (supabase_migration_v2) ———
+const PAGE_MAP = {
+  "page-home": "home",
+  "page-club": "team",
+  "page-trainers": "team",
+  "page-schedule": "clubs",
+  "page-articles": "articles"
+};
+const PAGE_REV = {
+  home: "page-home",
+  team: "page-club",
+  clubs: "page-schedule",
+  articles: "page-articles"
+};
+const MODULE_MAP = {
+  hero: "hero",
+  articles_reader: "article_list",
+  gyms_grid: "club_grid",
+  trainers_grid: "team_grid"
+};
+const MODULE_REV = {
+  hero: "hero",
+  article_list: "articles_reader",
+  club_grid: "gyms_grid",
+  team_grid: "trainers_grid"
+};
+const ARTICLE_KEY = {
+  title: "title", name: "title", category: "tag", tag: "tag",
+  created_at: "date", date: "date", content_html: "body", body: "body",
+  excerpt: "lead", teaser: "lead", lead: "lead", author: "author"
+};
+const GYM_KEY = {
+  name: "name", title: "name", note: "note", description: "note",
+  schedule: "schedule", hours: "schedule", link: "link", url: "link",
+  members: "members", members_count: "members"
+};
+const orig = { blocks: {}, articles: {}, gyms: {} };
+const legacy = { blocks: false, articles: false, gyms: false };
+
+function stripTags(html) {
+  return String(html || "").replace(/<[^>]*>/g, " ")
+    .replace(/\s+/g, " ").trim();
+}
+
+function mapBlockRow(r) {
+  const props = Object.assign({},
+    r.settings && typeof r.settings === "object" ? r.settings : {});
+  if (r.title && props.title === undefined) props.title = r.title;
+  if (r.content_html && props.body === undefined) props.body = r.content_html;
+  if (r.module === "hero") {
+    props.kicker = props.kicker || props.badge || "";
+    props.lead = props.lead || props.subtitle || "";
+  }
+  return {
+    id: r.id,
+    type: MODULE_MAP[r.module] || r.type || r.module || "text",
+    props: props
+  };
+}
+
+function mapArticleRow(r) {
+  const html = r.content_html || r.body || "";
+  return {
+    id: r.id,
+    title: r.title || r.name || "",
+    tag: r.tag || r.category || "",
+    date: String(r.date || r.created_at || "").slice(0, 10),
+    author: r.author || "",
+    body: r.body || r.content_html || "",
+    lead: r.lead || r.excerpt || r.teaser || stripTags(html).slice(0, 160)
+  };
+}
+
+function mapGymRow(r) {
+  return {
+    id: r.id,
+    name: r.name || r.title || "",
+    schedule: r.schedule || r.hours || "",
+    members: r.members !== undefined ? r.members : (r.members_count || 0),
+    note: r.note || r.description || stripTags(r.content_html || "").slice(0, 200),
+    link: r.link || r.url || ""
+  };
+}
+
+function trackArticle(r) {
+  if (r.content_html !== undefined || r.category !== undefined) {
+    legacy.articles = true;
+  }
+  orig.articles[r.id] = r;
+  return mapArticleRow(r);
+}
+
+function trackGym(r) {
+  if (r.title !== undefined || r.hours !== undefined) legacy.gyms = true;
+  orig.gyms[r.id] = r;
+  return mapGymRow(r);
 }
 
 // Резервная база: SEED, обогащённый объектом CLUB_FALLBACK из конфига.
@@ -114,7 +213,29 @@ function normDB(db) {
     if (list.indexOf(BLUE) < 0) list.unshift(BLUE);
     out.rail.accents = list;
   }
+  out.pages = out.pages || {};
+  if (!Array.isArray(out.pages.home) || !out.pages.home.length) {
+    out.pages.home = [{
+      id: "b-home-live",
+      type: "article_list",
+      props: { title: "Статьи", limit: 3, moreHref: "#/articles" },
+      virtual: true
+    }];
+  }
   return out;
+}
+
+// Пустое состояние (без SEED): показывается, пока Supabase не ответил.
+function emptyDB() {
+  return {
+    settings: { accent: BLUE },
+    rail: { sections: [], tags: [], nav: [] },
+    pages: { home: [], team: [], clubs: [], articles: [] },
+    articles: [],
+    clubs: [],
+    team: [],
+    schedule: []
+  };
 }
 
 function store() {
@@ -147,8 +268,12 @@ function writeStorage(db) {
 export function getDB() {
   const stored = readStorage();
   const fresh = !stored || !stored.pages;
-  const db = normDB(fresh ? fallbackDB() : stored);
-  if (fresh) writeStorage(db);
+  let base = stored;
+  if (fresh) {
+    base = CLOUD && !hydratedOk && !offline ? emptyDB() : fallbackDB();
+    writeStorage(base);
+  }
+  const db = normDB(base);
   if (CLOUD) hydrate();
   return db;
 }
@@ -187,17 +312,77 @@ function jsonVal(value) {
   }
 }
 
+function cloudBlock(page, b, i) {
+  const raw = orig.blocks[b.id] || {};
+  const props = b.props || {};
+  const base = {};
+  const skip = ["module", "settings", "title", "content_html", "page_id",
+    "sort_order", "type", "props", "ord", "page"];
+  for (const k of Object.keys(raw)) {
+    if (skip.indexOf(k) < 0) base[k] = raw[k];
+  }
+  base.id = b.id;
+  if (legacy.blocks) {
+    base.page_id = raw.page_id || PAGE_REV[page] || "page-home";
+    base.module = MODULE_REV[b.type] || raw.module || b.type;
+    base.title = props.title !== undefined ? props.title : (raw.title || "");
+    base.content_html = props.body !== undefined
+      ? props.body
+      : (raw.content_html || "");
+    base.settings = props;
+    base.sort_order = i;
+  } else {
+    base.page = page;
+    base.type = b.type;
+    base.props = props;
+    base.ord = i;
+  }
+  return base;
+}
+
 function blockRows(db) {
   const out = [];
   const pages = db.pages || {};
   for (const page of Object.keys(pages)) {
     (pages[page] || []).forEach((b, i) => {
-      out.push({
-        id: b.id, page: page, type: b.type, props: b.props || {}, ord: i
-      });
+      if (b.virtual) return;
+      out.push(cloudBlock(page, b, i));
     });
   }
   return out;
+}
+
+function cloudArticle(row) {
+  const raw = orig.articles[row.id];
+  if (!raw) {
+    return legacy.articles
+      ? {
+          id: row.id, title: row.title, category: row.tag,
+          created_at: row.date, content_html: row.body
+        }
+      : Object.assign({}, row);
+  }
+  const base = Object.assign({}, raw);
+  for (const k of Object.keys(raw)) {
+    const field = ARTICLE_KEY[k];
+    if (field && row[field] !== undefined) base[k] = row[field];
+  }
+  return base;
+}
+
+function cloudGym(row) {
+  const raw = orig.gyms[row.id];
+  if (!raw) {
+    return legacy.gyms
+      ? { id: row.id, title: row.name, description: row.note }
+      : Object.assign({}, row);
+  }
+  const base = Object.assign({}, raw);
+  for (const k of Object.keys(raw)) {
+    const field = GYM_KEY[k];
+    if (field && row[field] !== undefined) base[k] = row[field];
+  }
+  return base;
 }
 
 function settingsRows(db) {
@@ -226,8 +411,8 @@ function cloudRows(db) {
     menu.push(Object.assign({}, n, { kind: "link" }));
   }
   return {
-    articles: db.articles || [],
-    gyms: db.clubs || [],
+    articles: (db.articles || []).map(cloudArticle),
+    gyms: (db.clubs || []).map(cloudGym),
     menu_items: menu,
     schedule: db.schedule || [],
     pages: Object.keys(db.pages || {}).map((id) => {
@@ -249,8 +434,8 @@ function cleanRow(row) {
 
 function unpackCloud(bag) {
   const db = fallbackDB();
-  db.articles = (bag.articles || []).map(cleanRow);
-  db.clubs = (bag.gyms || []).map(cleanRow);
+  db.articles = (bag.articles || []).map(trackArticle);
+  db.clubs = (bag.gyms || []).map(trackGym);
   db.team = (bag.menu_items || []).filter((r) => r.kind === "person")
     .map(cleanRow);
   db.schedule = (bag.schedule || []).map(cleanRow);
@@ -260,15 +445,19 @@ function unpackCloud(bag) {
   db.pages = {};
   const byPage = {};
   for (const b of bag.page_blocks || []) {
-    const page = b.page;
+    if (b.module !== undefined || b.page_id !== undefined) legacy.blocks = true;
+    orig.blocks[b.id] = b;
+    const page = PAGE_MAP[b.page_id] || b.page || "home";
     if (!byPage[page]) byPage[page] = [];
     byPage[page].push(b);
   }
   for (const page of Object.keys(byPage)) {
-    byPage[page].sort((a, b) => (a.ord || 0) - (b.ord || 0));
-    db.pages[page] = byPage[page].map((b) => {
-      return { id: b.id, type: b.type, props: cleanRow(b.props || {}) };
+    byPage[page].sort((a, b) => {
+      const oa = a.ord !== undefined ? a.ord : (a.sort_order || 0);
+      const ob = b.ord !== undefined ? b.ord : (b.sort_order || 0);
+      return oa - ob;
     });
+    db.pages[page] = byPage[page].map(mapBlockRow);
   }
   const settings = {};
   let rail = null;
@@ -315,10 +504,12 @@ function hydrate() {
   const c = cloud();
   if (!c) return;
   pullAll(c).then((db) => {
+    hydratedOk = true;
     writeStorage(db);
     notifyReady();
   }).catch(() => {
     offline = true;
+    notifyReady();
   });
 }
 
@@ -340,7 +531,7 @@ async function syncAll(c, db) {
 
 function pushAll(db) {
   const c = cloud();
-  if (!c) return;
+  if (!c || !hydratedOk) return;
   syncAll(c, db).catch(() => {
     offline = true;
   });
