@@ -308,7 +308,10 @@ export function setCell(name, id, key, value) {
     return Promise.resolve(true);
   }
   const table = UI_TABLE[name] || name;
-  return updateRow(table, id, { [key]: value }).then((row) => Boolean(row));
+  const rows = getDB()[name] || [];
+  const rec = rows.find((r) => String(r.id) === String(id));
+  if (!rec) return Promise.resolve(false);
+  return updateRow(table, rec.id, { [key]: value }).then((row) => Boolean(row));
 }
 
 export function insertTableRow(name, extra) {

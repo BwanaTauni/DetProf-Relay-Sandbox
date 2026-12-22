@@ -1,6 +1,6 @@
-// Правка On-Air: плавающая панель на публичных страницах для админа.
-// Тумблер «Режим правки: ВКЛ/ВЫКЛ» и живой статус; запись идёт точечно
-// через updateRow (статьи) и updateBlockProps (блоки) — без вычистки таблиц.
+// Правка On-Air: тумблер в публичной шапке и правка текста на странице.
+// Все текстовые элементы редактируемы в режиме ВКЛ, подсветка — строго
+// outline (без сдвигов вёрстки); сохранение — точечное, на blur.
 import {
   getPageBlocks,
   updateBlockProps,
@@ -31,7 +31,7 @@ export function locateRow(id) {
   for (const table of ["articles", "clubs", "team"]) {
     const rows = loadRows(table);
     for (const row of rows) {
-      if (row.id === id) return { table: table, row: row };
+      if (String(row.id) === String(id)) return { table: table, row: row };
     }
   }
   return null;
@@ -43,7 +43,20 @@ function saveProp(blockId, prop, value) {
   return updateBlockProps(pageId, blockId, { [prop]: value });
 }
 
-// ————— плавающая панель On-Air (правый нижний угол) —————
+// ————— стили: тумблер шапки и outline-подсветка правки —————
+
+function ensureStyles() {
+  if (document.getElementById("onair-styles")) return;
+  const st = el("style", { id: "onair-styles" });
+  st.textContent = ".onair-switch{cursor:pointer;border:1px solid " +
+    "var(--accent);background:transparent;color:var(--accent);" +
+    "border-radius:999px;padding:6px 14px;font-size:13px}\n" +
+    ".onair-switch.on{background:var(--accent);color:#fff}\n" +
+    ".on-air-edit{outline:1px dashed var(--accent);outline-offset:2px}";
+  (document.head || document.body).appendChild(st);
+}
+
+// ————— панель On-Air (правый нижний угол) и статус —————
 
 function status(msg, ok) {
   const node = document.getElementById("onair-status");
@@ -86,29 +99,73 @@ function syncToolbar() {
   return true;
 }
 
-// ————— поля статей: title/lead/body -> updateRow —————
+// ————— публичная шапка: без образцов акцента, с тумблером On-Air —————
 
-function tagRow(node, id, key) {
-  node.setAttribute("data-edit-table", "articles");
+function removeSwatches() {
+  for (const node of document.querySelectorAll(
+    ".topbar-side .swatches, #site-swatches")) {
+    if (node.parentNode) node.parentNode.removeChild(node);
+  }
+}
+
+function headerSwitch() {
+  const bar = document.querySelector(".topbar");
+  if (!bar) return;
+  let sw = document.getElementById("onair-switch");
+  const visible = isAdmin() && PAGE_IDS.indexOf(currentRoute()) >= 0;
+  if (!visible) {
+    if (sw && sw.parentNode) sw.parentNode.removeChild(sw);
+    return;
+  }
+  if (sw) return;
+  sw = el("button", {
+    id: "onair-switch", type: "button", class: "onair-switch",
+    text: mode ? "On-Air: ВКЛ" : "On-Air: ВЫКЛ"
+  });
+  bar.appendChild(sw);
+}
+
+function syncSwitches() {
+  const sw = document.getElementById("onair-switch");
+  if (sw) {
+    sw.textContent = mode ? "On-Air: ВКЛ" : "On-Air: ВЫКЛ";
+    sw.classList.toggle("on", mode);
+  }
+  const btn = document.getElementById("onair-toggle");
+  if (btn) {
+    btn.textContent = mode ? "Режим правки: ВКЛ" : "Режим правки: ВЫКЛ";
+    btn.classList.toggle("off", !mode);
+  }
+}
+
+// ————— поля строк: статьи, клубы, команда -> updateRow —————
+
+function tagRowTable(node, table, id, key) {
+  node.setAttribute("data-edit-table", table);
   node.setAttribute("data-edit-id", id);
   node.setAttribute("data-edit-key", key);
 }
 
-function markArticles() {
-  const rows = loadRows("articles");
+function markRows(rowSel, table, picks) {
+  const rows = loadRows(table);
   for (const sec of document.querySelectorAll("section.block")) {
-    const items = sec.querySelectorAll(".art-row");
+    const items = sec.querySelectorAll(rowSel);
     for (let i = 0; i < items.length; i++) {
-      const a = rows[i];
-      if (!a) continue;
-      const h3 = items[i].querySelector("h3");
-      const p = items[i].querySelector("p");
-      const body = items[i].querySelector(".body");
-      if (h3) tagRow(h3, a.id, "title");
-      if (p) tagRow(p, a.id, "lead");
-      if (body) tagRow(body, a.id, "body");
+      const rec = rows[i];
+      if (!rec) continue;
+      for (const pick of picks) {
+        const node = items[i].querySelector(pick[0]);
+        if (node) tagRowTable(node, table, rec.id, pick[1]);
+      }
     }
   }
+}
+
+function markEditableRows() {
+  markRows(".art-row", "articles",
+    [["h3", "title"], ["p", "lead"], [".body", "body"]]);
+  markRows(".club-row", "clubs", [["b", "name"], ["small", "schedule"]]);
+  markRows(".person", "team", [["b", "name"], ["small", "role"]]);
 }
 
 // ————— категории правого сайдбара: ссылки с активом —————
@@ -166,6 +223,7 @@ function makeEditable(node) {
   if (editable.has(node)) return;
   editable.set(node, true);
   node.setAttribute("contenteditable", "true");
+  node.classList.add("on-air-edit");
   node.addEventListener("blur", () => onBlur(node));
   node.addEventListener("keydown", (e) => {
     if (e.key === "Enter") {
@@ -188,11 +246,14 @@ export function enableOnAir(root) {
   const scope = root || document;
   if (!root) {
     syncToolbar();
-    markArticles();
+    headerSwitch();
+    markEditableRows();
+    markCategories();
   }
   const nodes = targets(scope);
   for (const node of nodes) makeEditable(node);
   status("правьте текст на странице");
+  syncSwitches();
   return nodes.length;
 }
 
@@ -200,47 +261,54 @@ export function disableOnAir(root) {
   mode = false;
   for (const node of editable.keys()) {
     node.removeAttribute("contenteditable");
+    node.classList.remove("on-air-edit");
   }
   editable.clear();
   void root;
   status("правка выключена");
+  syncSwitches();
 }
 
-// ————— самоподключение: панель, тумблер и смена маршрута —————
+// ————— самоподключение: шапка, тумблеры и смена маршрута —————
+
+function toggleMode() {
+  if (mode) disableOnAir();
+  else {
+    enableOnAir();
+    toast("On-Air включён");
+  }
+}
 
 function bindToggle() {
   document.addEventListener("click", (e) => {
     const btn = e.target && e.target.closest
-      ? e.target.closest("#onair-toggle") : null;
+      ? e.target.closest("#onair-toggle, #onair-switch") : null;
     if (!btn) return;
-    if (mode) {
-      disableOnAir();
-      btn.textContent = "Режим правки: ВЫКЛ";
-      btn.classList.add("off");
-    } else {
-      enableOnAir();
-      btn.textContent = "Режим правки: ВКЛ";
-      btn.classList.remove("off");
-      toast("On-Air включён");
-    }
+    toggleMode();
   });
 }
 
 function boot() {
   installContentEditors();
+  ensureStyles();
+  removeSwatches();
   markCategories();
   bindToggle();
   if (syncToolbar()) {
+    headerSwitch();
     enableOnAir();
     toast("On-Air включён");
   }
   window.addEventListener("hashchange", () => {
     window.setTimeout(() => {
+      removeSwatches();
       if (syncToolbar()) {
+        headerSwitch();
         markCategories();
         if (mode) enableOnAir();
       } else {
         mode = false;
+        headerSwitch();
       }
     }, 0);
   });

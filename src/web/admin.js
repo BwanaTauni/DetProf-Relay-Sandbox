@@ -12,7 +12,6 @@ import {
   adminNow,
   adminIn,
   adminOut,
-  resetDemo,
   blockCatalog,
   blockFields,
   pageBlocks,
@@ -24,7 +23,7 @@ import {
   themeSet
 } from "./admin_data.js";
 import { toast } from "./ui.js";
-import { signIn } from "./db.js";
+import { signIn, getSettings } from "./db.js";
 
 const state = {
   table: "articles",
@@ -67,10 +66,15 @@ const STYLE = [
   "padding:10px 14px;border-bottom:1px solid var(--adm-line,#2e2e2e)}\n",
   ".studio .studio-bar input[type=text]{flex:1;min-width:180px;max-width:420px}\n",
   ".studio .chip{border:1px solid var(--adm-line,#2e2e2e);border-radius:999px;",
-  "padding:3px 10px;font-size:12px;color:var(--adm-muted,#a3a3a3)}
-",
-  ".studio .chip.ok{color:#4ade80;border-color:#4ade80},
-",
+  "padding:3px 10px;font-size:12px;color:var(--adm-muted,#a3a3a3)}\n",
+  ".studio .chip.ok{color:#4ade80;border-color:#4ade80}\n",
+  ".studio .palette{display:flex;gap:8px;align-items:center;",
+  "padding:10px 14px;flex-wrap:wrap}\n",
+  ".studio .palette .lbl{font-size:12px;color:var(--adm-muted,#a3a3a3);",
+  "margin-right:6px}\n",
+  ".studio .palette .sw{width:22px;height:22px;border-radius:50%;",
+  "border:1px solid var(--adm-line,#2e2e2e);cursor:pointer}\n",
+  ".studio .palette .sw.active{outline:2px solid #fff;outline-offset:2px}\n",
   ".studio .grid-wrap{flex:1;overflow:auto;padding:0 14px 10px}\n",
   ".studio .grid{width:100%;border-collapse:collapse;font-size:13px}\n",
   ".studio .grid th{position:sticky;top:0;text-align:left;cursor:pointer;",
@@ -183,7 +187,6 @@ function renderIconRail() {
     'title="Конструктор блоков"' + (t ? ' class="active"' : "") + ">✎</button>" +
     '<div class="spacer"></div>' +
     '<button type="button" data-act="theme" title="Тема">◐</button>' +
-    '<button type="button" data-act="reset" title="Сбросить демо">↺</button>' +
     '<button type="button" data-act="logout" title="Выйти">⏻</button></aside>';
 }
 
@@ -247,10 +250,13 @@ function shellAction(view, act) {
     toggleTheme(view);
     return;
   }
-  if (act === "reset") {
-    resetDemo();
-    toast("Демо-данные сброшены");
-    renderStudio(view);
+  if (act === "accent") {
+    const color = btn.dataset.color;
+    void setCell("site_settings", "accent", "value", color).then((ok) => {
+      toast(ok ? "Акцент сохранён" : "Ошибка сохранения");
+      renderMain(view);
+    });
+    return;
   }
 }
 
@@ -267,8 +273,22 @@ function renderMain(view) {
   bindTableView(view, def);
 }
 
+const ACCENTS = ["#2563eb", "#0284c7", "#0d9488", "#16a34a",
+  "#4f46e5", "#7c3aed", "#b45309", "#475569"];
+
+function renderPalette() {
+  const cur = getSettings().accent || "";
+  return '<div class="palette"><span class="lbl">Акцент сайта</span>' +
+    ACCENTS.map((c) => '<button type="button" data-act="accent" ' +
+      'data-color="' + c + '" class="sw' + (c === cur ? " active" : "") +
+      '" style="background:' + c + '" title="' + c + '"></button>').join("") +
+    "</div>";
+}
+
 function renderTableView(def) {
-  return renderToolbar() + '<div class="grid-wrap"><table class="grid">' +
+  return renderToolbar() +
+    (def.name === "site_settings" ? renderPalette() : "") +
+    '<div class="grid-wrap"><table class="grid">' +
     renderGridHead(def) + renderGridBody(def) + "</table></div>" +
     renderPager();
 }
