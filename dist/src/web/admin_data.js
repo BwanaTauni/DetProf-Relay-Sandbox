@@ -2,7 +2,7 @@
 // Строки: articles/gyms/menu_items/page_blocks/pages/schedule/site_settings,
 // admins — только чтение. Таблица gyms соответствует клубам, menu_items
 // несёт пункты меню (kind=link) и людей команды (kind=person).
-import { CONFIG } from "./config.js";
+const CONFIG = { accentPresets: ["#2563eb", "#0284c7", "#059669", "#7c3aed", "#dc2626"] };
 import { BLOCK_TYPES } from "./blocks.js";
 import {
   getDB,
