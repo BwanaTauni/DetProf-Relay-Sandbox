@@ -23,7 +23,7 @@ U wavelock detprof/wavelock.py - 220 -> raid:off bud:- entry:no nb:config,seals
 U gate_util detprof/gate_util.py - 153 -> raid:off bud:- entry:no nb:config,probe,heatmap,fixtures
 U site_check src/nodes/site_check.py - 193 -> raid:off bud:- entry:yes nb:site_rules
 U site_rules src/site_rules.py - 173 -> raid:off bud:- entry:no nb:-
-U web_index src/web/index.html - 54 -> raid:off bud:- entry:no nb:-
+U web_index src/web/index.html - 50 -> raid:off bud:- entry:no nb:-
 E web_inline_edit web_ui # inline_edit.js: импортирует el, toast из ui.js
 E web_inline_edit web_db # inline_edit.js: импортирует getPageBlocks, updateBlockProps, loadRows, updateRow из db.js
 E web_inline_edit web_admin_content # inline_edit.js: подключает редакторы контента к панели
@@ -31,9 +31,9 @@ U web_inline_edit src/web/inline_edit.js - 150 -> raid:off bud:- entry:no nb:web
 U web_themes src/web/themes.css - 37 -> raid:off bud:- entry:no nb:-
 U web_styles src/web/styles.css - 430 -> raid:off bud:- entry:no nb:-
 U web_ui src/web/ui.js - 92 -> raid:off bud:- entry:no nb:-
-E web_db web_seed # db.js: импортирует SEED из seed.js
-E web_db web_config # db.js: импортирует CONFIG из config.js
-U web_db src/web/db.js - 168 -> raid:off bud:- entry:no nb:web_seed,web_config
+E web_db web_seed # db.js: импортирует SEED - резервный режим при заглушках/без сети
+E web_db web_config # db.js: namespace-импорт config.js (CONFIG, SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, CLUB_FALLBACK)
+U web_db src/web/db.js - 537 -> raid:off bud:- entry:no nb:web_seed,web_config
 U web_seed src/web/seed.js - 193 -> raid:off bud:- entry:no nb:-
 U web_config src/web/config.js - 18 -> raid:off bud:- entry:no nb:-
 E web_blocks web_admin_content # blocks.js подключает редакторы контента (admin_content.js)
