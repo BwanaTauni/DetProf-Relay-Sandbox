@@ -98,3 +98,11 @@
 - Тема админки по email: контракт W02 закрыт — выбор хранится в localStorage magma_theme::<email>, дефолт .admin-studio-dark (палитра Studio), переключатель в панели иконок.
 - Найдено и починено по ходу: вставка пункта меню создавала отвязанный массив; в SEED пунктов меню нет (rail.sections — подписи сайдбара), menu_items несёт команду (kind=person) и добавленные пункты (kind=link).
 - Проверки: QA 18/18 зелёные; лимиты: функции до 39 строк, строк длиннее 100 нет; run — ЖЁЛТЫЙ 10 (нарушений 0). dist/src/web пересобран. Пломбы не перепечатывал (печатает заказчик). Push выполнен по одобрению заказчика.
+
+### 2026-12-22 — Волна W04: адаптер legacy-схемы Supabase
+
+- Билет: src/web/db.js (728 строк) + src/web/blocks.js (308 строк). Адаптер данных приведён к legacy-схеме боевой базы (supabase_migration_v2): page_blocks module->type, settings->props, page_id: page-home->home, page-club/page-trainers->team, page-schedule->clubs, page-articles->articles; статьи content_html->body/lead, category->tag, created_at->date; залы title/description/hours -> name/note/schedule.
+- Записи обратно в базу держат legacy-колонки: правки блоков уходят в module/settings/page_id/sort_order/slot, правки статей — в content_html/category/created_at; неизвестные колонки исходных строк сохраняются.
+- Демо-вспышка SEED убрана: при настроенных ключах страница ждёт ответ Supabase (пустое состояние), после загрузки данные заменяются реальными. Если блоков главной нет — рисуется живой список статей из Supabase (виртуальный article_list, в базу не пишется).
+- renderBlock теперь принимает обе формы блоков ({type, props} и legacy {module, settings, title, content_html}) и никогда не рисует пустой блок: неизвестные модули получают универсальный рендерер с HTML-контентом и подписью.
+- Проверки: QA 16/16 зелёные (маппинг, запись, обе формы рендера); лимиты: функции до 38 строк, длинных строк нет; run — ЖЁЛТЫЙ 10 (нарушений 0). Пломбы перепечатаны автоматически (предодобрение W04–W05). Push не выполнялся (нет разрешения).
