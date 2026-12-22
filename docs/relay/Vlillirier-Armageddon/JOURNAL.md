@@ -85,3 +85,18 @@
   3978 строк, 0 нарушений); build — зелёный (dist/, 17 файлов); detprof run
   — жёлтый, exit 0, G1 ok; relay check — зелёный. Локальный коммит сделан,
   push не выполнялся. Пломбы не перепечатаны.
+- [W83] Редизайн Twenty Twelve: замена дизайна на минималистичный (нейтральная
+  палитра без «кирпичного» акцента, radius 0, без :hover-подсветок), сохранена
+  модульная правая колонка. «На лету» стал универсальным: заголовок -> title,
+  любой текст модуля -> custom_html, поп-ап HTML+CSS модуля с рерисовкой,
+  перетаскивание (DnD + touch) с сохранением slot/sort_order, кнопка «+ Модуль»
+  с отрисовкой нового слоя, видимость только для админа. admin.js: поля
+  HTML/CSS блока для каждого модуля + тип «custom». Файлы: themes.css,
+  styles.css, blocks.js, inline_edit.js, admin.js.
+- [W83] Проверки: site_check GREEN (14 файлов, 4036 строк, 0 нарушений);
+  build ЗЕЛЁНЫЙ (dist/, 17 файлов); headless-аудит jsdom — 7 сценариев,
+  47 проверок, все зелёные (showcase/inline/dnd/admin/contrast/csslint);
+  detprof run — жёлтый, exit 0, G1 ok; relay check — зелёный. Локальный
+  коммит сделан, push выполнен по ветке PR #7. Пломбы не перепечатаны.
+  Артефакт аудита: docs/relay/Vlillirier-Armageddon/artifacts/RESULT-W83-audit.txt;
+  временный harness .webqa удалён перед коммитом.

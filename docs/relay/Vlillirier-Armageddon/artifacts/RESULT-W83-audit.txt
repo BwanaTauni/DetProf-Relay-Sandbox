@@ -1,0 +1,62 @@
+=== showcase ===
+OK   showcase: 10 модулей (9 main + 1 sidebar)
+OK   showcase: hero с заголовком и CTA
+OK   showcase: цифры/залы/тренеры/расписание/читалка
+OK   showcase: sidebar rich_text
+OK   showcase: без ошибок в консоли
+ALL CHECKS PASSED (5 проверок)
+=== inline ===
+OK   inline: режим включён
+OK   inline: угловые кнопки на всех 10 блоках
+OK   inline: заголовок сохраняется в title
+OK   inline: любой текст модуля сохраняется в custom_html
+OK   inline: текст ячейки расписания сохраняется
+OK   inline: Escape отменяет текст (залов)
+OK   inline: Escape не сохраняет
+OK   inline: поп-ап с HTML и CSS открыт
+OK   inline: HTML-текст перерисовывает модуль
+OK   inline: CSS модуля применяется (data-css-id)
+OK   inline: форма добавления модуля открылась
+OK   inline: модуль добавлен и отрисован (10)
+OK   inline: без ошибок в консоли
+ALL CHECKS PASSED (13 проверок)
+=== dnd_desktop ===
+OK   dnd-десктоп: приёмник отмечен
+OK   dnd-десктоп: блок перемещён в конец
+OK   dnd-десктоп: порядок перенумерован
+OK   dnd-десктоп: без ошибок в консоли
+ALL CHECKS PASSED (4 проверок)
+=== dnd_mobile ===
+OK   dnd-мобильный: ghost создан
+OK   dnd-мобильный: блок перемещён в конец
+OK   dnd-мобильный: данные сохранены
+OK   dnd-мобильный: без ошибок в консоли
+ALL CHECKS PASSED (4 проверок)
+=== admin ===
+OK   admin: карточки блоков
+OK   admin: поле HTML блока для всех модулей
+OK   admin: поле CSS блока
+OK   admin: без ошибок в консоли
+ALL CHECKS PASSED (4 проверок)
+=== contrast ===
+OK   contrast: токены заданы (10)
+OK   contrast: --ink на --bg >= 4.5 (17.40)
+OK   contrast: --ink на --card >= 4.5 (17.40)
+OK   contrast: --muted на --bg >= 4.5 (5.10)
+OK   contrast: --muted на --card >= 4.5 (5.10)
+OK   contrast: --accent на --bg >= 4.5 (17.40)
+OK   contrast: --accent на --accent-soft >= 4.5 (15.55)
+OK   contrast: --ink на --accent-soft >= 4.5 (15.55)
+OK   contrast: --ok на --bg >= 4.5 (5.13)
+OK   contrast: --warn на --bg >= 4.5 (4.73)
+OK   contrast: --ink на #ffffff >= 4.5 (17.40)
+OK   contrast: --muted на #ffffff >= 4.5 (5.10)
+OK   contrast: --accent на #ffffff >= 4.5 (17.40)
+OK   contrast: --muted на --accent-soft >= 4.5 (4.55)
+ALL CHECKS PASSED (14 проверок)
+=== csslint ===
+OK   csslint: нет скруглений (border-radius)
+OK   csslint: нет ховер-подсветок (:hover)
+OK   csslint: нет !important
+OK   csslint: нет оранжевого акцента (кирпичного цвета)
+ALL CHECKS PASSED (4 проверок)
