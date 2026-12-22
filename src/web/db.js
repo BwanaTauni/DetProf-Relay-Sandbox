@@ -279,9 +279,11 @@ export function getDB() {
 }
 
 export function saveDB(db) {
-  const out = normDB(db || readStorage() || fallbackDB());
+  const raw = readStorage();
+  const prev = raw ? normDB(raw) : null;
+  const out = normDB(db || raw || fallbackDB());
   writeStorage(out);
-  pushAll(out);
+  syncDiff(prev, out);
   return out;
 }
 
@@ -290,7 +292,6 @@ export function resetDB() {
   writeStorage(fresh);
   const mem = store();
   if (mem) mem.removeItem(cfg.sessionKey || "magma_demo_admin");
-  pushAll(fresh);
   return fresh;
 }
 
@@ -513,28 +514,94 @@ function hydrate() {
   });
 }
 
-async function replaceRows(c, name, rows, keyField) {
-  const field = keyField || "id";
-  await c.from(name).delete().neq(field, "");
-  const clean = rows.map((r) => Object.assign({}, r));
-  if (clean.length) await c.from(name).insert(clean);
-}
+// ——— точечные записи в Supabase: без вычистки таблиц (400/409 устранены) ———
+const CLOUD_TABLE = { clubs: "gyms", team: "menu_items", menu: "menu_items" };
+const PK = { site_settings: "key" };
+const WRITE_MAP = {
+  articles: { body: "content_html", tag: "category", date: "created_at" },
+  clubs: { name: "title", note: "description", schedule: "hours" },
+  team: { name: "title", photo: "avatar_url", role: "section" },
+  page_blocks: { type: "module", props: "settings" }
+};
 
-async function syncAll(c, db) {
-  const bag = cloudRows(db);
-  for (const name of ["articles", "gyms", "menu_items", "schedule",
-    "pages", "page_blocks"]) {
-    await replaceRows(c, name, bag[name]);
+function mapWrite(table, row) {
+  const map = WRITE_MAP[table] || {};
+  const out = {};
+  for (const k of Object.keys(row || {})) out[map[k] || k] = row[k];
+  if (table === "page_blocks" && out.page_id) {
+    out.page_id = PAGE_REV[out.page_id] || out.page_id;
   }
-  await replaceRows(c, "site_settings", bag.site_settings, "key");
+  if (table === "team" || table === "menu") {
+    out.kind = out.kind || (table === "team" ? "person" : "link");
+  }
+  return out;
 }
 
-function pushAll(db) {
+function cloudTable(table) { return CLOUD_TABLE[table] || table; }
+function rowPk(table) { return PK[table] || "id"; }
+
+async function syncRun(fn) {
   const c = cloud();
-  if (!c || !hydratedOk) return;
-  syncAll(c, db).catch(() => {
-    offline = true;
-  });
+  if (!c || !hydratedOk) return true;
+  const res = await fn(c);
+  return !(res && res.error);
+}
+
+const syncUpdate = (t, id, p) => syncRun((c) => c.from(cloudTable(t))
+  .update(mapWrite(t, p)).eq(rowPk(t), id));
+const syncInsert = (t, row) => syncRun((c) => c.from(cloudTable(t))
+  .insert(mapWrite(t, row)));
+const syncDelete = (t, ids) => syncRun((c) => c.from(cloudTable(t))
+  .delete().in(rowPk(t), ids));
+
+function diffRows(prevArr, nextArr, pk) {
+  const was = new Map((prevArr || []).map((r) => [String(r[pk]), JSON.stringify(r)]));
+  const d = { upd: [], ins: [], del: [] };
+  for (const r of nextArr || []) {
+    const key = String(r[pk]);
+    if (!was.has(key)) d.ins.push(r);
+    else {
+      if (was.get(key) !== JSON.stringify(r)) d.upd.push(r);
+      was.delete(key);
+    }
+  }
+  for (const key of was.keys()) d.del.push(key);
+  return d;
+}
+
+function flatBlocks(db) {
+  const out = [];
+  const pages = (db && db.pages) || {};
+  for (const pid of Object.keys(pages)) {
+    (pages[pid] || []).forEach((b, i) => out.push(
+      Object.assign({}, b, { page_id: pid, sort_order: i })));
+  }
+  return out;
+}
+
+function syncDiff(prev, next) {
+  const lists = [
+    ["articles", (prev || {}).articles, next.articles],
+    ["clubs", (prev || {}).clubs, next.clubs],
+    ["team", (prev || {}).team, next.team],
+    ["menu", (prev || {}).menu, next.menu],
+    ["schedule", (prev || {}).schedule, next.schedule],
+    ["page_blocks", flatBlocks(prev), flatBlocks(next)]
+  ];
+  for (const [t, a, b] of lists) {
+    const d = diffRows(a, b, "id");
+    for (const r of d.upd) syncUpdate(t, r.id, r);
+    for (const r of d.ins) syncInsert(t, r);
+    if (d.del.length) syncDelete(t, d.del);
+  }
+  const ps = (prev || {}).settings || {}; const ns = next.settings || {};
+  const keys = new Set(Object.keys(ps).concat(Object.keys(ns)));
+  for (const key of keys) {
+    if (JSON.stringify(ps[key]) === JSON.stringify(ns[key])) continue;
+    const row = { key: key, value: ns[key] === undefined ? "" : ns[key] };
+    if (ps[key] === undefined) syncInsert("site_settings", row);
+    else syncUpdate("site_settings", key, row);
+  }
 }
 
 // ——— настройки и строки ———
@@ -558,35 +625,37 @@ export function loadRows(table) {
 }
 
 export function updateRow(table, id, patch) {
-  if (TABLES.indexOf(table) < 0) return null;
+  if (TABLES.indexOf(table) < 0) return Promise.resolve(null);
   const db = getDB();
   const rows = db[table] || [];
   const row = rows.find((r) => r.id === id);
-  if (!row) return null;
+  if (!row) return Promise.resolve(null);
   Object.assign(row, patch);
-  saveDB(db);
-  return clone(row);
+  writeStorage(db);
+  return syncUpdate(table, id, patch).then(() => clone(row));
 }
 
 export function insertRow(table, row) {
-  if (TABLES.indexOf(table) < 0) return null;
+  if (TABLES.indexOf(table) < 0) return Promise.resolve(null);
   const db = getDB();
   const rec = Object.assign({}, row);
   if (!rec.id) rec.id = table.slice(0, 1) + Date.now().toString(36);
   (db[table] = db[table] || []).push(rec);
-  saveDB(db);
-  return clone(rec);
+  writeStorage(db);
+  return syncInsert(table, rec).then(() => clone(rec));
+}
+
+export function deleteRows(table, ids) {
+  if (TABLES.indexOf(table) < 0) return Promise.resolve(false);
+  const db = getDB();
+  const list = ids || [];
+  db[table] = (db[table] || []).filter((r) => list.indexOf(r.id) < 0);
+  writeStorage(db);
+  return syncDelete(table, list).then(() => db[table].length);
 }
 
 export function deleteRow(table, id) {
-  if (TABLES.indexOf(table) < 0) return false;
-  const db = getDB();
-  const rows = db[table] || [];
-  const at = rows.findIndex((r) => r.id === id);
-  if (at < 0) return false;
-  rows.splice(at, 1);
-  saveDB(db);
-  return true;
+  return deleteRows(table, [id]).then(() => true);
 }
 
 export function listArticles() {

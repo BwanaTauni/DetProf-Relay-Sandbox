@@ -430,3 +430,45 @@ body.admin-mode .topbar, body.admin-mode .footer { display: none; }
   font-size: 12px;
   color: var(--muted);
 }
+
+/* ————— W06: публичные шапка/подвал в одну строку ————— */
+.topbar, .footer { flex-wrap: nowrap; }
+.topnav a, .footer-nav a { white-space: nowrap; }
+.footer-nav { margin-left: auto; }
+
+/* ————— W06: #admin на весь экран без контейнерных ограничений ————— */
+body.admin-mode #view,
+body.admin-mode .shell.studio {
+  max-width: none;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+}
+body.admin-mode .shell.studio {
+  min-height: 100vh;
+  height: 100vh;
+  overflow: hidden;
+}
+body.admin-mode .studio .grid-wrap {
+  overflow: auto;
+}
+
+/* ————— W06: левая панель 180px, иконка и подпись в строку ————— */
+body.admin-mode .studio .icon-rail {
+  width: 180px;
+  flex: 0 0 180px;
+  align-items: stretch;
+}
+body.admin-mode .studio .icon-rail button {
+  width: auto;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  justify-content: flex-start;
+  padding: 8px 12px;
+}
+body.admin-mode .studio .icon-rail button::after {
+  content: attr(title);
+  font-size: 13px;
+  white-space: nowrap;
+}

@@ -9,7 +9,6 @@ import {
   insertTableRow,
   deleteTableRows,
   demoCreds,
-  checkAdmin,
   adminNow,
   adminIn,
   adminOut,
@@ -25,6 +24,7 @@ import {
   themeSet
 } from "./admin_data.js";
 import { toast } from "./ui.js";
+import { signIn } from "./db.js";
 
 const state = {
   table: "articles",
@@ -36,7 +36,6 @@ const state = {
   selected: {},
   cpage: "home",
   block: null,
-  onair: false
 };
 
 const STYLE = [
@@ -143,11 +142,13 @@ function renderLogin(view) {
   bindLogin(view);
 }
 
+// Вход: Supabase Auth (signInWithPassword) + rpc('is_admin'), демо — локально.
 function bindLogin(view) {
-  const tryLogin = () => {
+  const tryLogin = async () => {
     const name = view.querySelector("#login-name").value.trim();
     const pass = view.querySelector("#login-pass").value;
-    if (checkAdmin(name, pass)) {
+    const res = await signIn(name, pass);
+    if (res && res.ok) {
       adminIn();
       renderStudio(view);
     } else {
@@ -409,7 +410,7 @@ function bindGridCells(view, def) {
     input.addEventListener("change", () => {
       const ok = setCell(state.table, input.dataset.id, input.dataset.col,
         input.value);
-      toast(ok ? "Сохранено" : "Поле не редактируется");
+      toast(ok ? "Сохранено" : "Только чтение");
       renderMain(view);
     });
   }
@@ -472,11 +473,8 @@ function renderConstructor() {
   ).join("");
   return '<div class="studio-bar"><span class="chip">Конструктор: ' +
     esc(state.cpage) + "</span>" +
-    '<span class="onair-box">On-Air <button class="switch' +
-    (state.onair ? " on" : "") + '" id="onair" type="button" ' +
-    'aria-label="Правка текста на месте"></button></span>' +
     '<div class="spacer"></div><span class="topbar-hint">' +
-    "Перетащите блок или правьте текст прямо на холсте</span></div>" +
+    "Перетащите блок или меняйте порядок стрелками ▼▲</span></div>" +
     '<div class="admin-tabs" id="page-tabs">' + pageBtns + "</div>" +
     '<div class="admin-grid">' +
     '<div class="panel" id="palette"><h5>Блоки (перетащить)</h5>' +
@@ -539,8 +537,6 @@ function bindConstructor(view) {
       renderMain(view);
     });
   }
-  const onair = view.querySelector("#onair");
-  if (onair) onair.addEventListener("click", () => onAirToggle(view));
   bindDnD(view);
   bindRowButtons(view);
   bindProps(view);
@@ -550,13 +546,17 @@ function bindDnD(view) {
   const canvas = view.querySelector("#canvas");
   for (const item of view.querySelectorAll(".palette-item")) {
     item.addEventListener("dragstart", (e) => {
+      if (!e.dataTransfer) return;
+      e.dataTransfer.effectAllowed = "copyMove";
       e.dataTransfer.setData("text/plain",
         JSON.stringify({ kind: "new", type: item.dataset.type }));
     });
   }
   for (const row of view.querySelectorAll(".canvas-block")) {
     row.addEventListener("dragstart", (e) => {
+      if (!e.dataTransfer) return;
       row.classList.add("dragging");
+      e.dataTransfer.effectAllowed = "move";
       e.dataTransfer.setData("text/plain",
         JSON.stringify({ kind: "move", index: Number(row.dataset.index) }));
     });
@@ -564,6 +564,7 @@ function bindDnD(view) {
   }
   canvas.addEventListener("dragover", (e) => {
     e.preventDefault();
+    if (e.dataTransfer) e.dataTransfer.dropEffect = "move";
     canvas.classList.add("drop-target");
   });
   canvas.addEventListener("dragleave", () => {
@@ -574,7 +575,8 @@ function bindDnD(view) {
     canvas.classList.remove("drop-target");
     let data = {};
     try {
-      data = JSON.parse(e.dataTransfer.getData("text/plain"));
+      data = JSON.parse(
+        e.dataTransfer ? e.dataTransfer.getData("text/plain") : "{}");
     } catch (err) {
       data = {};
     }
@@ -630,32 +632,8 @@ function bindProps(view) {
   }
 }
 
-// ——— On-Air: правка текста прямо на странице ———
-function onAirToggle(view) {
-  state.onair = !state.onair;
-  renderMain(view);
-  if (!state.onair) {
-    toast("On-Air выключен");
-    return;
-  }
-  toast("On-Air включён: правьте текст прямо на холсте");
-  import("./inline_edit.js")
-    .then((mod) => {
-      const start = mod && (mod.enableOnAir || mod.startOnAir || mod.default);
-      if (typeof start === "function") start(view);
-      else fallbackOnAir(view);
-    })
-    .catch(() => fallbackOnAir(view));
-}
+// ——— On-Air живёт в плавающей плашке на публичных страницах
+// ——— (src/web/inline_edit.js: #onair-bar для залогиненного админа) ———
 
-function fallbackOnAir(view) {
-  for (const node of view.querySelectorAll(".blk-title")) {
-    node.setAttribute("contenteditable", "true");
-    node.addEventListener("blur", () => {
-      saveBlockProps(state.cpage, node.dataset.row, {
-        title: node.textContent.trim()
-      });
-      toast("Текст сохранён");
-    });
-  }
-}
+// Именованный и default-экспорт для app.js (проверка загрузки модуля).
+export default mountAdmin;
