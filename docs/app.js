@@ -145,6 +145,7 @@ function requestData() {
     catch(e) { if(e.name==='AbortError') return; throw e; }
     finally { if(S.renderAbort===ctrl){S.renderAbort=null;$('afterImage').style.opacity='';} }
     S.after = result.preview;
+    renderDiagnostics(result.stats && result.stats.skipped); // W23
     $('techSummary').textContent = `${result.tech.width_mm} × ${result.tech.height_mm} мм · ` +
       `${result.tech.stitches} стежков · ${result.tech.thread_m} м`; } else {
     S.after = $url(demoPreview());

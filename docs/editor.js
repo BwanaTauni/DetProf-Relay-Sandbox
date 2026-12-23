@@ -44,7 +44,10 @@ function drawAreas() {
     const check=document.createElement('input'); check.type='checkbox'; check.checked=r.enabled;
     check.onchange=()=>toggleArea(r.id); label.prepend(check);
     card.onclick=e=>{if(e.target!==check)selectArea(r.id);};
-    card.append(thumb,sw,name,label); list.append(card); }); drawOverlay(); }
+    const iso=document.createElement('button'); iso.type='button'; iso.className='text-button';
+    iso.textContent=S.isolated===r.id?'Показать все':'Изолировать'; iso.onclick=e=>{e.stopPropagation();isolateRegion(r.id);};
+    card.classList.toggle('isolated',S.isolated===r.id);
+    card.append(thumb,sw,name,label,iso); list.append(card); }); drawOverlay(); }
 function selectArea(id) {
   const r=S.regions.find(x=>x.id===id); if(!r)return;
   S.selected=id; $('stitchType').value=r.type;
@@ -163,4 +166,16 @@ function drawDstPaths(ctx) {
     ctx.fillStyle=ctx.strokeStyle;ctx.beginPath();
     ctx.arc(x1,y1,1.2*px,0,Math.PI*2);ctx.fill();
   });
+}
+
+// W23: изоляция области (подсветка карточки) и панель пропусков из W20 (stats.skipped)
+const SKIP_REASONS={empty_area:'пустая область',no_stitches:'нет стежков'};
+function isolateRegion(id){ S.isolated = S.isolated===id ? null : id; drawAreas(); }
+function renderDiagnostics(skipped){
+  const panel=$('diagnosticsPanel'); if(!panel) return;
+  const items=Array.isArray(skipped)?skipped:[]; panel.replaceChildren();
+  const head=document.createElement('strong');
+  head.textContent=items.length?`Пропущено: ${items.length}`:'Пропусков нет'; panel.append(head);
+  items.forEach(s=>{ const row=document.createElement('div');
+    row.textContent=`область ${s.rid} · ${SKIP_REASONS[s.reason]||s.reason}`; panel.append(row); });
 }
