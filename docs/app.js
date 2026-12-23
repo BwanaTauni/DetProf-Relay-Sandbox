@@ -15,10 +15,29 @@ const S = {regions: [], spools: [], width: 640, height: 420, selected: null,
   {id:3,color:'#e7edf5',type:'satin_straight',angle:0,bbox:[360,250,450,278],area:2,enabled:true}
 ]; const $url = text => 'data:image/svg+xml;base64,' +
   btoa(unescape(encodeURIComponent(text))); const status = t => $('statusText').textContent=t;
-async function post(path, body) {
+async function post(path, body, signal) {
   const res = await fetch(path, {method: 'POST', headers: {'Content-Type': 'application/json'},
-    body: JSON.stringify(body)}); const data = await res.json();
+    body: JSON.stringify(body), signal}); const data = await res.json();
   if (!res.ok) throw Error(data.error || `HTTP ${res.status}`); return data; }
+// W06: отмена рендера — AbortController на каждый запрос; задача на сервере отменяется через cancel.
+const JOB_POLL_MS = 150;
+function cancelRender() { if (S.renderAbort) { S.renderAbort.abort(); S.renderAbort = null; } }
+async function runJob(op, payload, signal) {
+  const job = await post('/api/jobs', {op, payload}, signal);
+  const onAbort = () => fetch(`/api/jobs/${job.id}/cancel`, {method: 'POST'}).catch(() => {});
+  signal.addEventListener('abort', onAbort, {once: true});
+  try {
+    let view = job;
+    while (view.status === 'queued' || view.status === 'running') {
+      await new Promise(r => setTimeout(r, JOB_POLL_MS));
+      if (signal.aborted) throw new DOMException('cancelled', 'AbortError');
+      view = await (await fetch(`/api/jobs/${job.id}`, {signal})).json();
+    }
+    if (view.status === 'done') return view.result;
+    if (view.status === 'cancelled') throw new DOMException('cancelled', 'AbortError');
+    throw Error(view.error || 'задача не выполнена');
+  } finally { signal.removeEventListener('abort', onAbort); }
+}
 function imageSize(url) { return new Promise((resolve, reject) => {
   const img = new Image(); img.onload = () => resolve([img.naturalWidth, img.naturalHeight]);
   img.onerror = reject; img.src = url; }); } function canvasPoint(event, canvas) {
@@ -109,7 +128,7 @@ function requestData() {
   <rect width="100%" height="100%" fill="#202630"/><path d="M12 14h85" stroke="${color}"/>
   <text x="18" y="45" fill="${color}">${$('material').value} · ${$('texture').value}</text></svg>`;
 } async function setViewMode(mode) {
-  S.viewMode=mode; $('realismMode').classList.toggle('active',mode==='realism');
+  cancelRender(); S.viewMode=mode; $('realismMode').classList.toggle('active',mode==='realism');
   $('dstMode').classList.toggle('active',mode==='dst');
   ['beforeImage','afterImage'].forEach(id=>$(id).style.visibility=mode==='dst'?'hidden':'visible');
   $('curtainLine').style.display=mode==='dst'?'none':'block';
@@ -119,9 +138,14 @@ function requestData() {
   if(mode==='dst' && S.server){ const data=await post('/api/dst_preview',requestData());
     S.dstPaths=data.stitches||[]; S.dstEvents=data.events||[];
     status(`DST · ${S.dstPaths.length} · J${data.jumps} · T${data.trims}`); }
+  if(mode==='realism') renderNow().catch(e=>status(e.message));
   drawOverlay(); } async function renderNow(finalQuality=false) {
-  if (!S.regions.length) return; status('Идёт расчёт стежков...'); if (S.server) {
-    const result=await post('/api/render',{...requestData(),final_quality:finalQuality});
+  if (!S.regions.length) return; cancelRender(); const ctrl=new AbortController(); S.renderAbort=ctrl;
+  $('afterImage').style.opacity='.55'; status('Идёт расчёт стежков...'); if (S.server) {
+    let result;
+    try { result=await runJob('render',{...requestData(),final_quality:finalQuality},ctrl.signal); }
+    catch(e) { if(e.name==='AbortError') return; throw e; }
+    finally { if(S.renderAbort===ctrl){S.renderAbort=null;$('afterImage').style.opacity='';} }
     S.after = result.preview;
     $('techSummary').textContent = `${result.tech.width_mm} × ${result.tech.height_mm} мм · ` +
       `${result.tech.stitches} стежков · ${result.tech.thread_m} м`; } else {
@@ -244,6 +268,7 @@ function fitToScreen() {
     if (r) { r.type = $('stitchType').value; renderNow(); } };
   $('density').oninput = e => $('densityValue').textContent = `${e.target.value} px`;
   $('pullComp').oninput = e => $('pullValue').textContent = `${e.target.value} мм`;
+  window.addEventListener('pagehide', cancelRender);
   window.onresize=refreshCanvases; bindCanvasPointer(); initQualityControl();
   document.querySelectorAll('[data-export]').forEach(b => b.onclick = () =>
     exportFile(b.dataset.export).catch(e => alert(e.message))); } bind(); detectServer();

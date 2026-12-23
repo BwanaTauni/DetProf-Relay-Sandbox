@@ -67,7 +67,7 @@ function initQualityControl() {
   menu.add(new Option('Быстрое превью','fast'));
   menu.add(new Option('Высокое качество','high'));
   $('renderNow').before(menu);
-  menu.onchange=()=>renderNow(menu.value==='high').catch(e=>status(e.message));
+  menu.onchange=()=>{cancelRender(); renderNow(menu.value==='high').catch(e=>status(e.message));};
 }
 function initObjectPicker() {
   const baseDraw=drawOverlay;drawOverlay=()=>{baseDraw();drawEntryExit();};
