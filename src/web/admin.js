@@ -20,13 +20,15 @@ import {
   movePageBlock,
   saveBlockProps,
   themeGet,
-  themeSet
+  themeSet,
+  dbStatus,
+  overviewCounts
 } from "./admin_data.js";
 import { toast } from "./ui.js";
 import { signIn, getSettings } from "./db.js";
 
 const state = {
-  table: "articles",
+  table: "overview",
   filter: "",
   sortKey: "id",
   sortDir: 1,
@@ -75,6 +77,24 @@ const STYLE = [
   ".studio .palette .sw{width:22px;height:22px;border-radius:50%;",
   "border:1px solid var(--adm-line,#2e2e2e);cursor:pointer}\n",
   ".studio .palette .sw.active{outline:2px solid #fff;outline-offset:2px}\n",
+  ".studio{--accent:#3b82f6}.studio .overview{padding:22px 24px}\n",
+  ".studio .ov-head{display:flex;gap:12px}.studio .ov-head h2{",
+  "margin:0;font-size:20px}\n",
+  ".studio .ov-stats{display:flex;gap:12px;margin:18px 0;flex-wrap:wrap}\n",
+  ".studio .ov-stat{min-width:150px;padding:14px 16px;border-radius:10px;",
+  "border:1px solid var(--adm-line,#2e2e2e)}\n",
+  ".studio .ov-stat b{font-size:26px;display:block}",
+  ".studio .ov-stat span{font-size:12px;color:var(--adm-muted,#a3a3a3)}\n",
+  ".studio .ov-cards{display:grid;grid-template-columns:repeat(3,1fr);",
+  "gap:12px}\n",
+  ".studio .ov-card{cursor:pointer;text-align:left;padding:16px;",
+  "border:1px solid var(--adm-line,#2e2e2e);border-radius:10px;",
+  "background:var(--adm-panel,#1f1f1f);color:inherit}\n",
+  ".studio .ov-card:hover{border-color:var(--accent,#3b82f6)}\n",
+  ".studio .ov-card b{display:block;margin-top:8px;font-size:14px}\n",
+  ".studio .table-list .row .col{display:flex;flex-direction:column;",
+  "min-width:0}\n",
+  ".studio .table-list small.desc{font-size:10px;color:var(--adm-muted,#a3a3a3)}\n",
   ".text-modal{position:fixed;inset:0;background:rgba(0,0,0,.55);",
   "display:flex;align-items:center;justify-content:center;z-index:60}\n",
   ".text-modal-box{width:min(720px,92vw);background:var(--adm-panel,#1f1f1f);",
@@ -210,14 +230,20 @@ function renderTableList() {
   const items = TABLES.map((t) =>
     '<button class="row' + (t.name === state.table ? " active" : "") +
     '" type="button" data-table="' + t.name + '"><span>' + t.icon + "</span>" +
-    "<span>" + t.name + '</span><span class="cnt">' +
-    tableRows(t.name).length + "</span></button>"
+    '<span class="col"><b>' + esc(t.title || t.name) + "</b>" +
+    '<small class="desc">' + esc(t.desc || "") + "</small></span>" +
+    '<span class="cnt">' + tableRows(t.name).length + "</span></button>"
   ).join("");
   return '<aside class="table-list"><b>Magma-Team</b>' +
     '<div class="schema">schema public</div>' +
     '<input type="text" id="table-search" placeholder="Search tables...">' +
     '<button class="btn ghost" type="button" disabled ' +
     'title="В демо-режиме схема фиксирована">+ New table</button>' +
+    '<button class="row' + (state.table === "overview" ? " active" : "") +
+    '" type="button" data-table="overview"><span>◈</span>' +
+    '<span class="col"><b>Обзор проекта</b>' +
+    '<small class="desc">статус базы, счётчики, быстрый переход</small>' +
+    "</span></button>" +
     '<div class="schema">Таблицы</div>' + items +
     '<div class="schema">Страницы</div>' +
     '<button class="row' + (state.table === "constructor" ? " active" : "") +
@@ -277,8 +303,34 @@ function shellAction(view, act) {
 }
 
 // ——— рабочая область: таблица или конструктор ———
+function renderOverview() {
+  const st = dbStatus();
+  const c = overviewCounts();
+  const cards = [
+    ["Управление статьями", "articles", "▤"], ["Конструктор страниц",
+      "constructor", "▦"], ["Клубы и расписание", "gyms", "▣"],
+    ["Команда", "team", "☰"], ["Настройки и тема", "site_settings", "⚙"]
+  ];
+  return '<div class="overview">' +
+    '<div class="ov-head"><h2>Обзор проекта</h2>' +
+    '<span class="chip ok">' + esc(st.label) + "</span></div>" +
+    '<div class="ov-stats">' +
+    '<div class="ov-stat"><b>' + c.articles + "</b><span>статей</span></div>" +
+    '<div class="ov-stat"><b>' + c.gyms + "</b><span>залов</span></div>" +
+    '<div class="ov-stat"><b>' + c.blocks + "</b><span>блоков</span></div>" +
+    "</div>" +
+    '<div class="ov-cards">' + cards.map((k) =>
+      '<button type="button" class="ov-card" data-table="' + k[1] + '">' +
+      "<span>" + k[2] + "</span><b>" + k[0] + "</b></button>").join("") +
+    "</div></div>";
+}
+
 function renderMain(view) {
   const body = view.querySelector("#main-body");
+  if (state.table === "overview") {
+    body.innerHTML = renderOverview();
+    return;
+  }
   if (state.table === "constructor") {
     body.innerHTML = renderConstructor();
     bindConstructor(view);
@@ -448,6 +500,7 @@ function renderPager() {
 // ——— привязка сетки: фильтр, сортировка, ячейки, вставка, удаление ———
 function bindTableView(view, def) {
   bindGridToolbar(view);
+  bindLongCells(view);
   bindGridCells(view, def);
   bindPager(view);
 }
@@ -487,6 +540,17 @@ function bindGridToolbar(view) {
   });
 }
 
+function bindLongCells(view) {
+  for (const btn of view.querySelectorAll(".cell-long")) {
+    btn.addEventListener("click", () => {
+      const rec = tableRows(state.table)
+        .find((r) => String(r.id) === String(btn.dataset.id));
+      openTextModal(view, btn.dataset.id, btn.dataset.col,
+        rec ? rec[btn.dataset.col] : "");
+    });
+  }
+}
+
 function bindGridCells(view, def) {
   for (const input of view.querySelectorAll("input.cell")) {
     input.addEventListener("change", async () => {
@@ -494,14 +558,6 @@ function bindGridCells(view, def) {
         input.dataset.col, input.value);
       toast(ok ? "Сохранено" : "Только чтение");
       renderMain(view);
-    });
-  }
-  for (const btn of view.querySelectorAll(".cell-long")) {
-    btn.addEventListener("click", () => {
-      const rec = tableRows(state.table)
-        .find((r) => String(r.id) === String(btn.dataset.id));
-      openTextModal(view, btn.dataset.id, btn.dataset.col,
-        rec ? rec[btn.dataset.col] : "");
     });
   }
   for (const box of view.querySelectorAll(".row-check")) {

@@ -20,13 +20,15 @@ import {
   movePageBlock,
   saveBlockProps,
   themeGet,
-  themeSet
+  themeSet,
+  dbStatus,
+  overviewCounts
 } from "./admin_data.js";
 import { toast } from "./ui.js";
 import { signIn, getSettings } from "./db.js";
 
 const state = {
-  table: "articles",
+  table: "overview",
   filter: "",
   sortKey: "id",
   sortDir: 1,
@@ -75,6 +77,40 @@ const STYLE = [
   ".studio .palette .sw{width:22px;height:22px;border-radius:50%;",
   "border:1px solid var(--adm-line,#2e2e2e);cursor:pointer}\n",
   ".studio .palette .sw.active{outline:2px solid #fff;outline-offset:2px}\n",
+  ".studio{--accent:#3b82f6}.studio .overview{padding:22px 24px}\n",
+  ".studio .ov-head{display:flex;gap:12px}.studio .ov-head h2{",
+  "margin:0;font-size:20px}\n",
+  ".studio .ov-stats{display:flex;gap:12px;margin:18px 0;flex-wrap:wrap}\n",
+  ".studio .ov-stat{min-width:150px;padding:14px 16px;border-radius:10px;",
+  "border:1px solid var(--adm-line,#2e2e2e)}\n",
+  ".studio .ov-stat b{font-size:26px;display:block}",
+  ".studio .ov-stat span{font-size:12px;color:var(--adm-muted,#a3a3a3)}\n",
+  ".studio .ov-cards{display:grid;grid-template-columns:repeat(3,1fr);",
+  "gap:12px}\n",
+  ".studio .ov-card{cursor:pointer;text-align:left;padding:16px;",
+  "border:1px solid var(--adm-line,#2e2e2e);border-radius:10px;",
+  "background:var(--adm-panel,#1f1f1f);color:inherit}\n",
+  ".studio .ov-card:hover{border-color:var(--accent,#3b82f6)}\n",
+  ".studio .ov-card b{display:block;margin-top:8px;font-size:14px}\n",
+  ".studio .table-list .row .col{display:flex;flex-direction:column;",
+  "min-width:0}\n",
+  ".studio .table-list small.desc{font-size:10px;color:var(--adm-muted,#a3a3a3)}\n",
+  ".text-modal{position:fixed;inset:0;background:rgba(0,0,0,.55);",
+  "display:flex;align-items:center;justify-content:center;z-index:60}\n",
+  ".text-modal-box{width:min(720px,92vw);background:var(--adm-panel,#1f1f1f);",
+  "border:1px solid var(--adm-line,#2e2e2e);border-radius:12px;padding:16px}\n",
+  ".text-modal-head{font-size:12px;color:var(--adm-muted,#a3a3a3);",
+  "margin:0 0 8px}\n",
+  ".text-modal-box textarea{width:100%;height:320px;resize:vertical;",
+  "box-sizing:border-box;padding:10px;border-radius:8px;",
+  "border:1px solid var(--adm-line,#2e2e2e);background:transparent;",
+  "color:inherit;font:inherit}\n",
+  ".text-modal-foot{display:flex;gap:8px;justify-content:flex-end;",
+  "margin-top:12px}\n",
+  ".grid .cell-long{cursor:pointer;text-align:left;max-width:260px;",
+  "overflow:hidden;text-overflow:ellipsis;white-space:nowrap;",
+  "background:transparent;border:1px dashed var(--adm-line,#2e2e2e);",
+  "border-radius:6px;padding:3px 8px;color:inherit;font:inherit}\n",
   ".studio .grid-wrap{flex:1;overflow:auto;padding:0 14px 10px}\n",
   ".studio .grid{width:100%;border-collapse:collapse;font-size:13px}\n",
   ".studio .grid th{position:sticky;top:0;text-align:left;cursor:pointer;",
@@ -194,14 +230,20 @@ function renderTableList() {
   const items = TABLES.map((t) =>
     '<button class="row' + (t.name === state.table ? " active" : "") +
     '" type="button" data-table="' + t.name + '"><span>' + t.icon + "</span>" +
-    "<span>" + t.name + '</span><span class="cnt">' +
-    tableRows(t.name).length + "</span></button>"
+    '<span class="col"><b>' + esc(t.title || t.name) + "</b>" +
+    '<small class="desc">' + esc(t.desc || "") + "</small></span>" +
+    '<span class="cnt">' + tableRows(t.name).length + "</span></button>"
   ).join("");
   return '<aside class="table-list"><b>Magma-Team</b>' +
     '<div class="schema">schema public</div>' +
     '<input type="text" id="table-search" placeholder="Search tables...">' +
     '<button class="btn ghost" type="button" disabled ' +
     'title="В демо-режиме схема фиксирована">+ New table</button>' +
+    '<button class="row' + (state.table === "overview" ? " active" : "") +
+    '" type="button" data-table="overview"><span>◈</span>' +
+    '<span class="col"><b>Обзор проекта</b>' +
+    '<small class="desc">статус базы, счётчики, быстрый переход</small>' +
+    "</span></button>" +
     '<div class="schema">Таблицы</div>' + items +
     '<div class="schema">Страницы</div>' +
     '<button class="row' + (state.table === "constructor" ? " active" : "") +
@@ -261,8 +303,34 @@ function shellAction(view, act) {
 }
 
 // ——— рабочая область: таблица или конструктор ———
+function renderOverview() {
+  const st = dbStatus();
+  const c = overviewCounts();
+  const cards = [
+    ["Управление статьями", "articles", "▤"], ["Конструктор страниц",
+      "constructor", "▦"], ["Клубы и расписание", "gyms", "▣"],
+    ["Команда", "team", "☰"], ["Настройки и тема", "site_settings", "⚙"]
+  ];
+  return '<div class="overview">' +
+    '<div class="ov-head"><h2>Обзор проекта</h2>' +
+    '<span class="chip ok">' + esc(st.label) + "</span></div>" +
+    '<div class="ov-stats">' +
+    '<div class="ov-stat"><b>' + c.articles + "</b><span>статей</span></div>" +
+    '<div class="ov-stat"><b>' + c.gyms + "</b><span>залов</span></div>" +
+    '<div class="ov-stat"><b>' + c.blocks + "</b><span>блоков</span></div>" +
+    "</div>" +
+    '<div class="ov-cards">' + cards.map((k) =>
+      '<button type="button" class="ov-card" data-table="' + k[1] + '">' +
+      "<span>" + k[2] + "</span><b>" + k[0] + "</b></button>").join("") +
+    "</div></div>";
+}
+
 function renderMain(view) {
   const body = view.querySelector("#main-body");
+  if (state.table === "overview") {
+    body.innerHTML = renderOverview();
+    return;
+  }
   if (state.table === "constructor") {
     body.innerHTML = renderConstructor();
     bindConstructor(view);
@@ -276,7 +344,7 @@ function renderMain(view) {
 const ACCENTS = ["#2563eb", "#0284c7", "#0d9488", "#16a34a",
   "#4f46e5", "#7c3aed", "#b45309", "#475569"];
 
-function renderPalette() {
+function renderAccentPalette() {
   const cur = getSettings().accent || "";
   return '<div class="palette"><span class="lbl">Акцент сайта</span>' +
     ACCENTS.map((c) => '<button type="button" data-act="accent" ' +
@@ -287,7 +355,7 @@ function renderPalette() {
 
 function renderTableView(def) {
   return renderToolbar() +
-    (def.name === "site_settings" ? renderPalette() : "") +
+    (def.name === "site_settings" ? renderAccentPalette() : "") +
     '<div class="grid-wrap"><table class="grid">' +
     renderGridHead(def) + renderGridBody(def) + "</table></div>" +
     renderPager();
@@ -349,6 +417,44 @@ function renderGridHead(def) {
     cells + "</tr></thead>";
 }
 
+const LONG_COLS = { body: 1, lead: 1, text: 1, description: 1 };
+
+function isLongText(col, value) {
+  return Boolean(LONG_COLS[col]) &&
+    String(value === undefined ? "" : value).length > 50;
+}
+
+function closeTextModal() {
+  const box = document.getElementById("text-modal");
+  if (box && box.parentNode) box.parentNode.removeChild(box);
+}
+
+function openTextModal(view, id, col, value) {
+  closeTextModal();
+  const box = document.createElement("div");
+  box.id = "text-modal";
+  box.className = "text-modal";
+  box.innerHTML = '<div class="text-modal-box">' +
+    '<div class="text-modal-head">' + esc(col) + "</div>" +
+    '<textarea id="text-modal-area"></textarea>' +
+    '<div class="text-modal-foot">' +
+    '<button type="button" class="btn ghost" id="text-modal-cancel">' +
+    "Отмена</button>" +
+    '<button type="button" class="btn solid" id="text-modal-save">' +
+    "Сохранить</button></div></div>";
+  document.body.appendChild(box);
+  const area = box.querySelector("#text-modal-area");
+  area.value = value;
+  box.querySelector("#text-modal-cancel")
+    .addEventListener("click", closeTextModal);
+  box.querySelector("#text-modal-save").addEventListener("click", async () => {
+    const ok = await setCell(state.table, id, col, area.value);
+    toast(ok ? "Сохранено" : "Только чтение");
+    closeTextModal();
+    renderMain(view);
+  });
+}
+
 function renderGridBody(def) {
   const rows = pageSlice(gridRows());
   if (!rows.length) {
@@ -360,6 +466,11 @@ function renderGridBody(def) {
     const cells = cols.map((c) => {
       const val = r[c] === undefined ? "" : r[c];
       if (!isEditable(def.name, c)) return "<td>" + esc(val) + "</td>";
+      if (isLongText(c, val)) {
+        return '<td><button type="button" class="cell-long" data-id="' +
+          esc(r.id) + '" data-col="' + c + '">' +
+          esc(String(val).slice(0, 50)) + "…</button></td>";
+      }
       return '<td><input class="cell" data-id="' + esc(r.id) +
         '" data-col="' + c + '" value="' + esc(val) + '"></td>';
     }).join("");
@@ -389,6 +500,7 @@ function renderPager() {
 // ——— привязка сетки: фильтр, сортировка, ячейки, вставка, удаление ———
 function bindTableView(view, def) {
   bindGridToolbar(view);
+  bindLongCells(view);
   bindGridCells(view, def);
   bindPager(view);
 }
@@ -426,6 +538,17 @@ function bindGridToolbar(view) {
     toast(n ? "Удалено строк: " + n : "Нечего удалять");
     renderMain(view);
   });
+}
+
+function bindLongCells(view) {
+  for (const btn of view.querySelectorAll(".cell-long")) {
+    btn.addEventListener("click", () => {
+      const rec = tableRows(state.table)
+        .find((r) => String(r.id) === String(btn.dataset.id));
+      openTextModal(view, btn.dataset.id, btn.dataset.col,
+        rec ? rec[btn.dataset.col] : "");
+    });
+  }
 }
 
 function bindGridCells(view, def) {

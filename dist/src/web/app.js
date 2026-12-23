@@ -33,6 +33,19 @@ function esc(value) {
     .replace(/"/g, "&quot;");
 }
 
+// Тело статьи — как HTML, но без скриптов и inline-событий.
+function sanitizeHtml(html) {
+  let out = String(html === undefined || html === null ? "" : html);
+  out = out.replace(
+    /<\s*(script|style|iframe|object|embed)\b[^>]*>[\s\S]*?(<\s*\/\s*\1\s*>|$)/gi,
+    "");
+  out = out.replace(/<\s*\/?\s*(script|style|iframe|object|embed)\b[^>]*>/gi, "");
+  out = out.replace(/\son\w+\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)/gi, "");
+  out = out.replace(/(href|src)\s*=\s*(["'])\s*javascript:[\s\S]*?\2/gi,
+    '$1="#"');
+  return out;
+}
+
 function pageData() {
   return {
     articles: listArticles(),
@@ -94,14 +107,14 @@ function renderArticleView(id, data) {
     return '<section class="block"><p>Статья не найдена — ' +
       '<a href="#articles">к ленте</a></p></section>';
   }
-  const body = String(a.body || "").split(/\n+/).map((p) =>
-    "<p>" + esc(p) + "</p>").join("");
   return '<article class="block"><div class="sec-title"><h2>' +
     esc(a.title) + "</h2></div>" +
     '<p class="topbar-hint">' + esc(a.date || "") +
     (a.tag ? " · " + esc(a.tag) : "") + "</p>" +
     '<p class="lead">' + esc(a.lead || "") + "</p>" +
-    '<div class="art-body">' + body + "</div>" +
+    '<div class="art-body" data-edit-table="articles"' +
+    ' data-edit-id="' + esc(a.id) + '" data-edit-key="body"' +
+    ' data-edit-html="1">' + sanitizeHtml(a.body) + "</div>" +
     '<p><a class="more" href="#articles">← все статьи</a></p></article>';
 }
 
@@ -196,6 +209,7 @@ function render() {
   const args = routeArgs(window.location.hash);
   document.body.classList.toggle("admin-mode", route === "admin");
   markActiveNav(route === "article" ? "articles" : route);
+  document.body.dataset.route = route;
   if (route === "admin") {
     mountAdminRoute(view);
     return;

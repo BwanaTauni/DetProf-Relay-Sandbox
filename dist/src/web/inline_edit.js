@@ -83,14 +83,19 @@ function removeToolbar() {
   if (bar && bar.parentNode) bar.parentNode.removeChild(bar);
 }
 
+const PUBLIC_ROUTES = ["home", "team", "clubs", "articles", "article"];
+
 function currentRoute() {
+  const marked = document.body && document.body.dataset
+    ? document.body.dataset.route : "";
+  if (marked) return marked;
   const clean = String(window.location.hash || "")
     .replace(/^#\/?/, "").split("?")[0];
   return clean || "home";
 }
 
 function syncToolbar() {
-  const visible = isAdmin() && PAGE_IDS.indexOf(currentRoute()) >= 0;
+  const visible = isAdmin() && PUBLIC_ROUTES.indexOf(currentRoute()) >= 0;
   if (!visible) {
     removeToolbar();
     return false;
@@ -112,7 +117,7 @@ function headerSwitch() {
   const bar = document.querySelector(".topbar");
   if (!bar) return;
   let sw = document.getElementById("onair-switch");
-  const visible = isAdmin() && PAGE_IDS.indexOf(currentRoute()) >= 0;
+  const visible = isAdmin() && PUBLIC_ROUTES.indexOf(currentRoute()) >= 0;
   if (!visible) {
     if (sw && sw.parentNode) sw.parentNode.removeChild(sw);
     return;
@@ -161,6 +166,29 @@ function markRows(rowSel, table, picks) {
   }
 }
 
+function markRichBodies() {
+  for (const sec of document.querySelectorAll("section.block")) {
+    const holder = sec.querySelector("[data-block]");
+    const blockId = holder ? holder.getAttribute("data-block") : null;
+    if (!blockId) continue;
+    const loose = [];
+    for (const node of sec.children) {
+      const tag = node.tagName;
+      if (tag !== "P" && tag !== "UL" && tag !== "OL") continue;
+      if (node.getAttribute("data-block")) continue;
+      loose.push(node);
+    }
+    if (!loose.length) continue;
+    const wrap = document.createElement("div");
+    wrap.className = "blk-rt";
+    wrap.setAttribute("data-block", blockId);
+    wrap.setAttribute("data-prop", "body");
+    wrap.setAttribute("data-edit-html", "1");
+    sec.insertBefore(wrap, loose[0]);
+    for (const node of loose) wrap.appendChild(node);
+  }
+}
+
 function markEditableRows() {
   markRows(".art-row", "articles",
     [["h3", "title"], ["p", "lead"], [".body", "body"]]);
@@ -196,19 +224,25 @@ function markCategories() {
 
 // ————— сохранение при уходе с поля —————
 
+const RICH_KEYS = { body: 1, text: 1, html: 1 };
+
 async function onBlur(node) {
-  const text = node.textContent.replace(/\s+/g, " ").trim();
   const table = node.dataset.editTable;
   const rowId = node.dataset.editId;
   const key = node.dataset.editKey;
+  const prop = node.dataset.prop || "title";
+  const rich = node.dataset.editHtml === "1" ||
+    Boolean(RICH_KEYS[key]) || Boolean(RICH_KEYS[prop]);
+  const value = rich
+    ? node.innerHTML
+    : node.textContent.replace(/\s+/g, " ").trim();
   status("сохранение…");
   let saved = null;
   if (table && rowId && key) {
-    saved = await updateRow(table, rowId, { [key]: text });
+    saved = await updateRow(table, rowId, { [key]: value });
   } else {
     const blockId = node.dataset.block || node.dataset.row;
-    const prop = node.dataset.prop || "title";
-    saved = saveProp(blockId, prop, text);
+    saved = saveProp(blockId, prop, value);
   }
   if (saved) {
     status("Сохранено ✓", true);
@@ -247,6 +281,7 @@ export function enableOnAir(root) {
   if (!root) {
     syncToolbar();
     headerSwitch();
+    markRichBodies();
     markEditableRows();
     markCategories();
   }
@@ -279,7 +314,19 @@ function toggleMode() {
   }
 }
 
+function clickGuard(e) {
+  if (!mode) return;
+  const t = e.target;
+  if (!t || !t.closest) return;
+  const edit = t.closest("[contenteditable='true'], [data-block][data-prop]," +
+    " .blk-title[data-row], [data-edit-table][data-edit-id][data-edit-key]");
+  if (!edit) return;
+  e.preventDefault();
+  e.stopPropagation();
+}
+
 function bindToggle() {
+  document.addEventListener("click", clickGuard, true);
   document.addEventListener("click", (e) => {
     const btn = e.target && e.target.closest
       ? e.target.closest("#onair-toggle, #onair-switch") : null;
