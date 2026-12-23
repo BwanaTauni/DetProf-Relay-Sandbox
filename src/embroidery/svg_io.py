@@ -254,4 +254,6 @@ def load_svg(svg_text: str, color_tol: float = 28.0, flat_tol: float = 0.25) -> 
     palette, ids = _cluster_colors([it[0] for it in raw], color_tol)
     shapes=tuple(SvgShape(n,ids[n],palette[ids[n]],*item[1:])
                  for n,item in enumerate(raw))
-    return SvgDocument(width=width, height=height, palette=palette, shapes=shapes)
+    doc = SvgDocument(width=width, height=height, palette=palette, shapes=shapes)
+    from src.embroidery.regions import fit_document  # W13: единственная реализация центрирования
+    return fit_document(doc)
