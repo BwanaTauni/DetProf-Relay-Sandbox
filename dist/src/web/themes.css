@@ -1,0 +1,177 @@
+/* themes.css — изолированные темы админки Magma (образец: Supabase Studio).
+   Публичный сайт эти правила не красят: каждый селектор ограничен классом
+   темы .admin-studio-dark / .admin-studio-light либо атрибутом
+   data-admin-theme="dark"|"light" на корне панели админки.
+   Выбор темы хранится под email админа: localStorage «magma_theme::<email>»
+   со значением «dark» или «light»; без записи действует дефолт
+   .admin-studio-dark. Схема работы: admin.js при входе читает ключ по email,
+   ставит класс темы на корень панели и записывает выбор пользователя.
+   Токены --brand/--brand-2/--brand-soft читает admin_content.js —
+   совместимые имена сохранены в обеих темах. */
+
+/* Совместимый мост стыка admin_content.js (работает и без темы). */
+:root {
+  --brand: var(--accent);
+  --brand-2: var(--accent);
+  --brand-soft: #eef2ff;
+}
+
+/* ——— Дефолт: тёмная тема, палитра Supabase Studio ——— */
+.admin-studio-dark,
+[data-admin-theme="dark"] {
+  color-scheme: dark;
+  --adm-bg: #171717;
+  --adm-panel: #1f1f1f;
+  --adm-line: #2e2e2e;
+  --adm-ink: #e5e5e5;
+  --adm-muted: #a3a3a3;
+  --adm-field: #141414;
+  --accent: #3b82f6;
+  --accent-strong: #2563eb;
+  --accent-soft: #1e293b;
+  --bg: var(--adm-bg);
+  --paper: var(--adm-panel);
+  --ink: var(--adm-ink);
+  --muted: var(--adm-muted);
+  --line: var(--adm-line);
+  --brand: var(--accent);
+  --brand-2: var(--accent-strong);
+  --brand-soft: var(--accent-soft);
+  background: var(--adm-bg);
+  color: var(--adm-ink);
+}
+
+/* ——— Светлая тема, синий акцент #2563eb ——— */
+.admin-studio-light,
+[data-admin-theme="light"] {
+  color-scheme: light;
+  --adm-bg: #f4f5f7;
+  --adm-panel: #ffffff;
+  --adm-line: #dcdfe6;
+  --adm-ink: #1f2430;
+  --adm-muted: #6b7280;
+  --adm-field: #ffffff;
+  --accent: #2563eb;
+  --accent-strong: #1d4ed8;
+  --accent-soft: #dbeafe;
+  --bg: var(--adm-bg);
+  --paper: var(--adm-panel);
+  --ink: var(--adm-ink);
+  --muted: var(--adm-muted);
+  --line: var(--adm-line);
+  --brand: var(--accent);
+  --brand-2: var(--accent-strong);
+  --brand-soft: var(--accent-soft);
+  background: var(--adm-bg);
+  color: var(--adm-ink);
+}
+
+/* Хром панели: оболочка, страница, вход. */
+.admin-studio-dark .shell,
+.admin-studio-dark .admin-page,
+.admin-studio-dark .login-wrap,
+.admin-studio-light .shell,
+.admin-studio-light .admin-page,
+.admin-studio-light .login-wrap {
+  background: var(--adm-bg);
+  color: var(--adm-ink);
+}
+
+/* Панели, карточки, поле входа. */
+.admin-studio-dark .panel,
+.admin-studio-dark .card,
+.admin-studio-dark .login-card,
+.admin-studio-dark .onair-box,
+.admin-studio-light .panel,
+.admin-studio-light .card,
+.admin-studio-light .login-card,
+.admin-studio-light .onair-box {
+  background: var(--adm-panel);
+  border-color: var(--adm-line);
+  color: var(--adm-ink);
+}
+
+/* Панель инструментов, вкладки, статусная строка. */
+.admin-studio-dark .admin-toolbar,
+.admin-studio-dark .admin-tabs,
+.admin-studio-dark .admin-status,
+.admin-studio-light .admin-toolbar,
+.admin-studio-light .admin-tabs,
+.admin-studio-light .admin-status {
+  background: var(--adm-panel);
+  border-color: var(--adm-line);
+  color: var(--adm-muted);
+}
+
+/* Поля форм. */
+.admin-studio-dark input,
+.admin-studio-dark textarea,
+.admin-studio-dark select,
+.admin-studio-light input,
+.admin-studio-light textarea,
+.admin-studio-light select {
+  background: var(--adm-field);
+  border-color: var(--adm-line);
+  color: var(--adm-ink);
+}
+
+/* Конструктор: канва, блоки, палитра. */
+.admin-studio-dark .canvas,
+.admin-studio-dark .canvas-block,
+.admin-studio-dark .blk-title,
+.admin-studio-dark .palette-item,
+.admin-studio-light .canvas,
+.admin-studio-light .canvas-block,
+.admin-studio-light .blk-title,
+.admin-studio-light .palette-item {
+  background: var(--adm-panel);
+  border-color: var(--adm-line);
+  color: var(--adm-ink);
+}
+
+/* Подсказки и служебные пометки. */
+.admin-studio-dark .hint,
+.admin-studio-dark .drop-note,
+.admin-studio-dark .topbar-hint,
+.admin-studio-light .hint,
+.admin-studio-light .drop-note,
+.admin-studio-light .topbar-hint {
+  color: var(--adm-muted);
+}
+
+/* Кнопки-призраки и иконки. */
+.admin-studio-dark .btn.ghost,
+.admin-studio-dark .icon-btn,
+.admin-studio-light .btn.ghost,
+.admin-studio-light .icon-btn {
+  background: transparent;
+  border-color: var(--adm-line);
+  color: var(--adm-ink);
+}
+
+.admin-studio-dark .btn.solid,
+.admin-studio-light .btn.solid {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #ffffff;
+}
+
+/* Ошибки форм: читаемые на обеих темах. */
+.admin-studio-dark .err {
+  color: #f87171;
+}
+
+.admin-studio-light .err {
+  color: #b42318;
+}
+
+/* Списки строк контента. */
+.admin-studio-dark .list,
+.admin-studio-light .list {
+  color: var(--adm-ink);
+}
+
+.admin-studio-dark .list .num,
+.admin-studio-light .list .num {
+  color: var(--accent);
+}

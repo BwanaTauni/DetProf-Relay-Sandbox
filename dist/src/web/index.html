@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Magma Team — официальный сайт</title>
+<!-- Supabase JS c CDN https://jsdelivr.net (стандартный путь пакета) -->
+<script
+  src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<style>
+  :root {
+    --accent: #2563eb;
+    --accent-dark: #3b82f6;
+  }
+</style>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="#home"><b>MAGMA</b></a>
+  <nav class="topnav" aria-label="Разделы">
+    <a href="#home" data-route="#home">Главная</a>
+    <a href="#team" data-route="#team">Команда</a>
+    <a href="#clubs" data-route="#clubs">Клубы</a>
+    <a href="#articles" data-route="#articles">Статьи</a>
+  </nav>
+  <div class="topbar-side">
+    <div class="swatches" id="site-swatches">
+      <button class="sw active" type="button" data-accent="#2563eb"
+        style="--sw:#2563eb" aria-label="Синий #2563eb"></button>
+      <button class="sw" type="button" data-accent="#3b82f6"
+        style="--sw:#3b82f6" aria-label="Светло-синий #3b82f6"></button>
+      <button class="sw" type="button" data-accent="#1d4ed8"
+        style="--sw:#1d4ed8" aria-label="Тёмно-синий #1d4ed8"></button>
+      <button class="sw" type="button" data-accent="#60a5fa"
+        style="--sw:#60a5fa" aria-label="Голубой #60a5fa"></button>
+    </div>
+  </div>
+</header>
+<div id="view"></div>
+<footer class="footer">
+  <span>© 2026 Magma</span>
+  <nav class="footer-nav" aria-label="Разделы в подвале">
+    <a href="#home">Главная</a>
+    <a href="#team">Команда</a>
+    <a href="#clubs">Клубы</a>
+    <a href="#articles">Статьи</a>
+  </nav>
+</footer>
+<script type="module" src="app.js"></script>
+<script type="module" src="inline_edit.js"></script>
+<script>
+  // Красные образцы акцента заменяем на синие (#2563eb/#3b82f6);
+  // служебную пометку демо-режима в подвале не показываем.
+  const SWAP = {
+    "#e8590c": "#2563eb", "#b02a37": "#3b82f6",
+    "#dc3545": "#2563eb", "#f08c00": "#3b82f6",
+    "#b03060": "#3b82f6"
+  };
+  function repaint() {
+    document.querySelectorAll("[data-accent]").forEach((el) => {
+      const v = el.getAttribute("data-accent");
+      const n = SWAP[v] || v;
+      if (n !== v) el.setAttribute("data-accent", n);
+      el.style.background = n;
+    });
+    document.querySelectorAll("footer small").forEach((el) => {
+      if (/Демо/.test(el.textContent)) el.remove();
+    });
+    document.querySelectorAll('input[type="color"]').forEach((el) => {
+      if (SWAP[el.value]) el.value = SWAP[el.value];
+    });
+  }
+  new MutationObserver(repaint).observe(document.documentElement, {
+    childList: true, subtree: true
+  });
+  repaint();
+</script>
+</body>
+</html>
