@@ -1,11 +1,11 @@
 {
   "cmd": "relay",
-  "ts": "2026-12-23T18:53:28+00:00",
+  "ts": "2026-12-23T19:20:48+00:00",
   "seal_id": "8CF4D48A - Maurasi - Armageddon",
   "gates": {},
   "color": "GREEN",
   "status": "OK",
   "next": "можно коммитить",
   "warnings": [],
-  "wall_ms": 14
+  "wall_ms": 13
 }

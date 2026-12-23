@@ -1,8 +1,8 @@
 {
- "wave": "CODE:tests/test_core_regression.py,MAP.md",
- "opened": "2026-12-23T18:52:58+00:00",
+ "wave": "CODE:src/embroidery/shader.py,MAP.md",
+ "opened": "2026-12-23T19:20:18+00:00",
  "allow": [
-  "tests/test_core_regression.py",
+  "src/embroidery/shader.py",
   "MAP.md"
  ],
  "snapshot": {
@@ -12,7 +12,7 @@
   ".gitignore": "b3775ae33698825cd16f935ded25613ab2526692be555383c78700a285a760ee",
   "AGENT.md": "3c526216ce3e37ae788dab431d840c5b2d7b6aca6ab05fc4e761e5fd4774ad61",
   "CONSTITUTION.md": "cbadfe6762a4ce853093226a6d5c9821bdf8804a328a45966bdd67823d612b23",
-  "MAP.md": "e45a30d70d3ee8810484ca55f6adc33a2a5673f1ca7e40cd39f9e7c83c08981a",
+  "MAP.md": "d18807a2081d2172fe2333fdd6a8597a223f24578f23931e5db776900f68b2d4",
   "README.md": "5c52594ffcc8a8bc3228205ba2e5159fec856ab9cfddf7d7b75ff1e0c8c96f1f",
   "contracts/REGISTRY.json": "b3db3e60a72e3f5c6bbf5f7f7b3d5ff2a88f7753842a4bb37353046a5cf483c0",
   "demo/MAP.md": "fe291c088be149774ba9a98a2b976ba60de97011ef02628da143989bf8a9ee8b",
@@ -68,10 +68,10 @@
   "docs/ARCHITECTURE.md": "122321a040dde4f7c422e15c8ac542185be1135a1cbbdd9bfb4c6a58b40dc5c4",
   "docs/CAD_ROADMAP.md": "9e667f8ac83a0700e95cb31f42b9035bb4c9342a805ce3c11739d607b77183ca",
   "docs/HISTORY_CONSTITUTION_v31.md": "5a7f5d0c828bc5e97ab8d451304c80c45b8479597f79b6199c1c710238f40afb",
-  "docs/app.js": "a932c16a8efc1144d1ab1eca823f959aa820dabf514713ce926d3781543f5404",
+  "docs/app.js": "fe896a327364f1927f133fee53946898da3337d5fe32ee2ec9c2ee96507bb343",
   "docs/editor.js": "a18af28dd35031b375b5fd6834270cdf6afa72107405aa21e7bde5a8cd362afa",
-  "docs/index.html": "6c3c9197a807148d108753cb7fcbd45a6592e108ff89bbf71d3fc05553da9e38",
-  "docs/style.css": "9adb6ebfa1fd71dfc538a1255e64981587f22bed5ab2d3c96eaa2b36b48cbf2f",
+  "docs/index.html": "15d4b50c7cfec6fa0811f4123be4bd31bf1745e4fe7e2fe4e05c6bfcc98ac9e8",
+  "docs/style.css": "aec44ad20765af793f7f1c5c5289a1c53b09ce1edff31bef7d9c78d5a9ba5335",
   "fixtures/_stand/01.json": "5cec3e922fbc890c7e5753626c5befc8a19af9a31d753e2daade553051222fa1",
   "fixtures/_stand/02.json": "9e761f03d782c81081d3fc683762531cb6c586a16b12df070be5f9e8a925a4dd",
   "fixtures/_stand/03.json": "b075e117c0832bd938c46c9f04b236f7cbe2c0235e1df977f4fc086b9e33e721",
@@ -117,12 +117,12 @@
   "src/embroidery/cli.py": "9153c157498f0e985637844fb7f815bb5a58fe8d13c37b4d1387ac766f7bde73",
   "src/embroidery/dst_io.py": "4b2db442ce4fcdcf41fa6f8fc87ed5a7ca49b1ac45d054cc9c0b77a5d16feb01",
   "src/embroidery/dst_routes.py": "8b72de95213918931642887ec1b0d3504098e02fa2840c754582dd8db8ec5f92",
-  "src/embroidery/motifs.py": "53184912387cefbaeacef37617bc7ca851c70cf630490316eab14a911666357d",
+  "src/embroidery/motifs.py": "930084797844d7aee811df87852c91abe05374c48e75f655ba9cc57f394a7238",
   "src/embroidery/plan_helpers.py": "06efda69f7945bb1b5ea20454c614de63ba450e9b809dc2ef41f29acbf279aab",
   "src/embroidery/planner.py": "9df14b28f74c1548b075c9a89a197e4583550ed27065165530426af9fdb9d61d",
   "src/embroidery/png_io.py": "818160d441bfa6ea65ec515100dc0082c258c863f4eea25cb3f3a055aedb724b",
   "src/embroidery/regions.py": "b90d952d81bde8f262c50eda42f47e282ae2337870fa1a9aa7df6300ccb83f4a",
-  "src/embroidery/renderer.py": "84222f67442df43ad8aa64f2cbeb7e03bef0b4a3b2d4a65648a2f3989cd6d334",
+  "src/embroidery/renderer.py": "e14f2e4676dd7d98fc01bfba3603168000894ee07693ba6d16de0c9f3ae89cb0",
   "src/embroidery/satin.py": "66e8430078d82e623ecbdf645153bdb66636af263230d05226dcce6d3f5a9f42",
   "src/embroidery/satin_safety.py": "a316fba5037893218c1cef63950957f559e7c336f5985e5717d00f2300459eb6",
   "src/embroidery/shader.py": "2759b8a62299691956a39c866153ea97eabeaea1a5493a475bac13dea0847eb8",
@@ -135,7 +135,7 @@
   "src/web/admin.js": "b4a7dbb57847b3904c911b4e664ffe1feee9e8d103097374a109b4c9e25fa0e1",
   "src/web/admin_content.js": "e5f8b6ca55d0c4468f129ff41ca4a0982303cab0cd2b85d282a6c8d251c40bcf",
   "src/web/admin_data.js": "a0c9204717e424b3eaaf5361043bf2ae2ee178f282b6dfd0d5559a910b48efcb",
-  "src/web/api.py": "447bf2ffb123a72b4c3b3f226c43fddecd1657a62244538db3d882acd2761750",
+  "src/web/api.py": "5136b71cb590bd64065f95aabab60e173c659cbd44891ca3ee5c2d0382670efa",
   "src/web/app.js": "2777c937ceef5bf45a18284d246ed9b8ddda99bd4046fa509989e8e2aab33dc0",
   "src/web/blocks.js": "37bf69384923d6a52899d8cb5e1df31b1f978a03d6889d38b4392f748b9a9077",
   "src/web/config.js": "130e03887f86cb916662fc9672e73a8bba4b4b4e1d1585ee455a1d4dea13a9f6",
@@ -143,7 +143,7 @@
   "src/web/index.html": "7f5cd36a0bb33943afb8f7630c99c5f31cba631220ea9b0026c3a69a583e77b7",
   "src/web/inline_edit.js": "4b74a967d9f14132f995af92265d41e1b071912ae625a1e3975930a0ece79487",
   "src/web/seed.js": "e49d4cebafb66a5b8c65623792fcca7c960493392a957b54a3cf48c30dabf17b",
-  "src/web/server.py": "9c0fb17da31c2a9bc60f494385312a3ee1a57c7963bc19f62f166766c7c5ddfd",
+  "src/web/server.py": "7bd40b7ba66a2282b6eee248448003b0fef6fa127898810ae63a929bf57668a8",
   "src/web/styles.css": "fe59bab2e3d689dce586c3873e296da62c6ac5aadf36fa1e67721b053f4356ec",
   "src/web/supabase_migration_v2.sql": "360b321f6795658ea396e3708c17bb5d73994ebc5f850aff04ff4f376a6122d4",
   "src/web/svg_replan.py": "78860bcef44be34a436fa5ca0249a9136c36b6748fc27e76e6c84a1e5f61f271",
@@ -153,7 +153,7 @@
   "supabase/migrations/001_pages_blocks.sql": "f3f2ef82365a0d1b6045f3b6937415b9794cbc036a361c56be869ca3fe0a7e38",
   "tests/test_auto_digitizer.py": "0d55dcf85bec20e5d76ff2e41a688d13854a144197bbd9cdf3eb703448142f62",
   "tests/test_bug_hunt.py": "14a6e47d15eec476dadf151fcbeb8048cbe123011aabaa41148f4a90eba3a7d3",
-  "tests/test_core_regression.py": "669a51596c3717b17ebeb986113da66685410d8d116f13a34c501783a15d79ab",
+  "tests/test_core_regression.py": "47861ebf972684c604aa879c744931773adbc5f9048dbe206efeb945dc9fdc8e",
   "tests/test_dst_io.py": "42222391d9c0b88923a3595e0b4ae1f5c160fa4454a3612043d31ba30d353cca",
   "tests/test_dst_routes.py": "c8238a418a963f2967932a67b761009a9a97251889dd0357faac2ed9cd0e8c44",
   "tests/test_e2e_stress.py": "d03fcca51ee87f315be6d5f365bc16789d424859b97157d7d317b22eab6ba396",
@@ -168,6 +168,6 @@
  },
  "backed": [
   "MAP.md",
-  "tests/test_core_regression.py"
+  "src/embroidery/shader.py"
  ]
 }

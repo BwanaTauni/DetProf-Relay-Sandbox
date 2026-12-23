@@ -211,7 +211,7 @@ def _keep_stitch(layer: str, kind: int) -> bool:
         return False
     if layer == "stitch":
         return kind != KIND_UNDERLAY
-    return kind == KIND_UNDERLAY
+    return True  # W30 tech: весь путь стежков вкл. подложку (прыжки/триммы — только в dst_io)
 
 
 _TILE_PX = 256  # W07: высота полосы (tile) рендера, пикс.
