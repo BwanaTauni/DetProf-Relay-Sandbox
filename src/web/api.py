@@ -92,6 +92,7 @@ def _svg_mm_size(text: str, width: int, height: int) -> tuple[float, float]:
     return (long, long/ratio) if ratio >= 1 else (long*ratio, long)
 def load_file(state: ApiState, payload: dict[str, object]) -> dict[str, object]:
     """Plan an uploaded SVG/PNG and return source preview and editable regions."""
+    state.rendered, state.last_plan, state.last_tech = b"", None, {}  # W27: без остатков прошлого файла
     name = str(payload.get("filename", "design.svg"))[:128]
     data = payload.get("file", b"")
     if isinstance(data, str):

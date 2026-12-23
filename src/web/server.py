@@ -68,6 +68,16 @@ def submit_job(op: str, payload: dict[str, object]) -> Job:
     return job
 
 
+def reset_session() -> None:
+    """W27: новая загрузка — отменить все задачи, забыть их id и кэши прошлого файла."""
+    with _JOBS_LOCK:
+        for job in _JOBS.values():
+            job.cancel_flag.set()
+        _JOBS.clear()
+    with _RUN_LOCK:  # дождаться выхода текущей (отменённой) задачи, чтобы не писать в новое состояние
+        _STATE.plan, _STATE.rendered, _STATE.last_plan, _STATE.last_tech = None, b"", None, {}
+
+
 def find_job(job_id: str) -> Job | None:
     with _JOBS_LOCK:
         return _JOBS.get(job_id)
@@ -156,6 +166,8 @@ class Handler(BaseHTTPRequestHandler):
                 if not isinstance(inner, dict): raise ValueError("payload must be an object")
                 self._json(202, submit_job(str(payload.get("op", "")), inner).view())
                 return
+            if route == "/api/load":
+                reset_session()
             result = {"/api/load": lambda: load_file(_STATE, payload),
                       "/api/plan": lambda: load_file(_STATE, payload),
                       "/api/render": lambda: render(_STATE, payload),
