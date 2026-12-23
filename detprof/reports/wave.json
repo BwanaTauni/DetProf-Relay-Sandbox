@@ -1,8 +1,9 @@
 {
- "wave": "CODE:tests/test_limits.py,MAP.md",
- "opened": "2026-12-23T18:16:42+00:00",
+ "wave": "CODE:src/embroidery/renderer.py,src/embroidery/shader.py,MAP.md",
+ "opened": "2026-12-23T18:17:51+00:00",
  "allow": [
-  "tests/test_limits.py",
+  "src/embroidery/renderer.py",
+  "src/embroidery/shader.py",
   "MAP.md"
  ],
  "snapshot": {
@@ -158,6 +159,7 @@
   "tests/test_dst_routes.py": "c8238a418a963f2967932a67b761009a9a97251889dd0357faac2ed9cd0e8c44",
   "tests/test_e2e_stress.py": "d03fcca51ee87f315be6d5f365bc16789d424859b97157d7d317b22eab6ba396",
   "tests/test_illuminati_dst_iou.py": "41cc637535d4e79b7e665d6a42d1dfc33bfc02d8e631befd7cf0f86a301298d8",
+  "tests/test_limits.py": "1c0c5a74da19ace8365dce05b32fc44fbd53d5cf6aae062f222ee9ccf9d181a2",
   "tests/test_machine_stitch_safety.py": "7d9c44a418da329d8027688bc2a95c70c12211cae5f68911888611da2f54121f",
   "tests/test_radial_relief.py": "d53e11a7c0a1fae5503058b0ecf4268b5b7701ac973beaa0204e52e25eca2944",
   "tests/test_svg_shapes.py": "ae80bab9084ae78c9725bcd93ee5259797e7fdcbc0550fe38da7d4063a0ab336",
@@ -165,6 +167,8 @@
   "tests/test_underlay_methods.py": "9932af93052f5e5ea5d959bd395b38cd68c0382e81dee76c1879fefbc889c04f"
  },
  "backed": [
-  "MAP.md"
+  "MAP.md",
+  "src/embroidery/renderer.py",
+  "src/embroidery/shader.py"
  ]
 }

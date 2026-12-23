@@ -9,3 +9,8 @@
 - Итог прогона после правок: КРАСНЫЙ только по пломбам (2 файла MODIFIED). По правилу 3.7 это норма фазы правки; перепечатка пломб — только по «Одобряю пломбы» заказчика (I-8).
 - Не сделано в W01: FILE_WARN_LINES оставлен 230 (в задании не указан).
 - Push не выполнялся.
+- W02 LIMITS_PROPAGATE: tests/test_limits.py (4 теста, 4/4 ок), коммит e06e659. Карта не менялась тогда.
+- Одобрено заказчиком «Одобряю вручную MAP»: MAP.md — добавлен emb_dst_routes (86 строк), платформенные файлы src/nodes/site_check.py (193) и src/site_rules.py (173) зарегистрированы как узлы без удаления; импортные рёбра dst_io→dst_routes, dst_routes→satin/planner, site_check→site_rules описаны; loc renderer 261, shader 196 — по факту.
+- W03 RENDER_LAYERS: RenderConfig.layer (full|fabric|stitch|tech), _keep_stitch() в renderer.py. Проверка на 01_source_flat.png (31518 стежков): full 2262027 пикс., fabric 2214072 (без стежков), stitch 2166558, tech 482255 (underlay). Регрессия tests.test_core_regression 8/8 ок.
+- Ограничение W03: в renderer есть только underlay как технический слой; edge_run, tie-in/tie-off и jumps здесь отдельных kind нет — их разделение оставлено на W16/W17.
+- Пломба 8CF4D48A не затронута (src/ вне области пломб); перепечатка не нужна.

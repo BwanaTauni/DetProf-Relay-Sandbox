@@ -31,9 +31,9 @@ U emb_motifs src/embroidery/motifs.py - 187 -> raid:off bud:- entry:no nb:emb_re
 U emb_planner src/embroidery/planner.py - 237 -> raid:off bud:- entry:no nb:emb_svg_io,emb_png_io,emb_regions,emb_satin,emb_tatami,emb_motifs,emb_renderer,emb_cli,emb_dst_io,emb_tracer,emb_plan_helpers
 U emb_plan_helpers src/embroidery/plan_helpers.py - 107 -> raid:off bud:- entry:no nb:emb_regions,emb_satin,emb_tatami,emb_motifs
 U emb_tracer src/embroidery/tracer.py - 88 -> raid:off bud:- entry:no nb:emb_planner
-U emb_dst_io src/embroidery/dst_io.py - 250 -> raid:off bud:- entry:no nb:emb_planner,emb_satin,emb_cli
-U emb_shader src/embroidery/shader.py - 195 -> raid:off bud:- entry:no nb:emb_svg_io,emb_renderer,emb_cli
-U emb_renderer src/embroidery/renderer.py - 245 -> raid:off bud:- entry:no nb:emb_planner,emb_png_io,emb_satin,emb_shader,emb_cli
+U emb_dst_io src/embroidery/dst_io.py - 250 -> raid:off bud:- entry:no nb:emb_planner,emb_satin,emb_cli,emb_dst_routes
+U emb_shader src/embroidery/shader.py - 196 -> raid:off bud:- entry:no nb:emb_svg_io,emb_renderer,emb_cli
+U emb_renderer src/embroidery/renderer.py - 261 -> raid:off bud:- entry:no nb:emb_planner,emb_png_io,emb_satin,emb_shader,emb_cli
 U emb_cli src/embroidery/cli.py - 189 -> raid:off bud:- entry:yes nb:emb_planner,emb_renderer,emb_shader,emb_svg_io,emb_dst_io
 U web_api src/web/api.py - 224 -> raid:off bud:- entry:no nb:emb_dst_io,emb_planner,emb_png_io,emb_renderer,emb_shader,emb_svg_io,emb_motifs,web_svg_replan
 U web_svg_replan src/web/svg_replan.py - 130 -> raid:off bud:- entry:no nb:web_api,web_vector_plan,emb_planner,emb_regions
@@ -41,3 +41,6 @@ U web_vector_plan src/web/vector_plan.py - 82 -> raid:off bud:- entry:no nb:emb_
 U web_server src/web/server.py - 118 -> raid:off bud:- entry:yes nb:web_api
 U web_app docs/app.js - 250 -> raid:off bud:- entry:yes nb:-
 U web_editor docs/editor.js - 166 -> raid:off bud:- entry:no nb:-
+U emb_dst_routes src/embroidery/dst_routes.py - 86 -> raid:off bud:- entry:no nb:emb_satin,emb_planner
+U nodes_site_check src/nodes/site_check.py - 193 -> raid:off bud:- entry:no nb:site_rules
+U site_rules src/site_rules.py - 173 -> raid:off bud:- entry:no nb:-
