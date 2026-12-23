@@ -1,7 +1,9 @@
 {
- "wave": "MERGE:MAP.md",
- "opened": "2026-12-23T17:03:55+00:00",
+ "wave": "CODE:detprof/config.py,AGENT.md,MAP.md",
+ "opened": "2026-12-23T18:13:26+00:00",
  "allow": [
+  "detprof/config.py",
+  "AGENT.md",
   "MAP.md"
  ],
  "snapshot": {
@@ -94,14 +96,18 @@
   "fixtures/poison/site_check/01.in": "fe26c59e91ac8de694b2531dc3bdc1b7faf471d3d7e4e00870af60f5f22897cb",
   "fixtures/poison/site_check/02.in": "9c46479a94d9a83829651a387c59c48dd8b163a2d91e8bcf9fd140d1fa226a02",
   "fixtures/poison/site_check/manifest.json": "200458c1c81bbc9f48101e9365d60156e9dacde254f67d7bab7432592e68191c",
-  "fixtures/showcase_batch/tibbixel-anchor-letter-f-svg-template.svg": "778118ec0bb62103d65dd4dcfe0c50825069503a4c8feb19ff790184fe651bd8",
-  "fixtures/showcase_batch/tibbixel-artistic_big_cat_png.svg": "fa23d0b742929a76806327c018641d344c227b351d90cad5101472f083cdfef1",
-  "fixtures/showcase_batch/tibbixel-artistic_pheonix.svg": "695ab6b1402bda6722bf3422b6fb57fc414572b855227b64e85d5df94503db68",
-  "fixtures/showcase_batch/tibbixel-beautiful_brain.svg": "b900a291d91d2487ecd38d5dfdc108719f27eee4520e4b1eb45b48ac5bd5e753",
-  "fixtures/showcase_batch/tibbixel-beautiful_png_pheonix.svg": "15192e7ffb5b8b8f3a9deb6334ef410036b672338578901f175aca625e97496e",
-  "fixtures/showcase_batch/tibbixel-highland_cow_vector_illustration_svg.svg": "b11a1fb981b02b284bd73d2d9fe98d7b4b5f40603f2daf551da9c1eb84a90b83",
-  "fixtures/showcase_batch/tibbixel-svg-quotes-download.svg": "ae7101536d7529662910e0ac44900581348b4314f5ddd8c4a8c10bdd72789cd5",
-  "fixtures/showcase_batch/tibbixel-tree-vector-art-designs-and-stencils.svg": "33624afbae1d51b64963bb2e0f0ea0fb3dcd4f5fe0fb2a0592d99dabea55ac0b",
+  "fixtures/showcase_batch/artificial-intelligence-eye-svgrepo-com.svg": "c06a0099f8a662d880b485cd023a8e97fa26bd1a678dcf9afe6b324690d3c9aa",
+  "fixtures/showcase_batch/baby-pumpkin-svgrepo-com.svg": "f0f52b4758c447b4908e768c07f37b8bd5fc47adf562fbd0730e6790146bd361",
+  "fixtures/showcase_batch/beer-mug-svgrepo-com.svg": "77bd8250692878746f59fc234b809a681b72e104b1745e75e0c01d55b0297d3b",
+  "fixtures/showcase_batch/coffee-drink-svgrepo-com.svg": "0a794ee28a1286c4f1a64a6e93fc4c463be4991b7222aaa675e8c74a4ca021bf",
+  "fixtures/showcase_batch/cyborg-robot-with-eye-svgrepo-com.svg": "123e0cd29dd920887f4fafe1342e9690ba99f8db4178b7596eccbfde62572be2",
+  "fixtures/showcase_batch/dragon-svgrepo-com.svg": "c439b9c2887f76f173606717bb50e51d7d28b440f79b58387752df0169d3cee9",
+  "fixtures/showcase_batch/lucene.net.svg": "8fdc421f42d5f56d24b5d8fb6faaeba939c82ea7bd906f0fc1b897de10a44d8b",
+  "fixtures/showcase_batch/peas-in-pod-svgrepo-com.svg": "bd77646b7f69ad701b5052644e91353c21af586846e98dd4f64c58fb27c8a66b",
+  "fixtures/showcase_batch/phoenix.svg": "0d20d344478b909d0c7c275afa62942cb2a0257d985ec2b405c02ab2687af24d",
+  "fixtures/showcase_batch/silk-svgrepo-com.svg": "71feec5f8c324929a710524853abf38aa1a667666e96b2aaa8c8284f4f94c369",
+  "fixtures/showcase_batch/tastejs.svg": "1a0b6b52aed67825d9b6085d5d0613dda9148ba7e9d79e06d6eabb068a6c324b",
+  "fixtures/showcase_batch/vim.svg": "73ed2e150d878c0463247ec9d907a1eda25c3d55c047797f6162443f91d422ad",
   "launch_web.bat": "a33e5866ecb85afd8b847bde3866551fb26a7118a3972ee6b2bf29de5aa35e7d",
   "renders/illuminati.dst": "f53e41eb1793010b0bb5a39aa493880137ad450db53b0df9b5c8cfd48799e2e6",
   "renders/showcase/Dragon_test_showcase.md": "f42a10c6c1d0d0a2066a98d5a6b5dd8864dd846a95a41336e5e31b95db0a96e6",
@@ -160,6 +166,8 @@
   "tests/test_underlay_methods.py": "9932af93052f5e5ea5d959bd395b38cd68c0382e81dee76c1879fefbc889c04f"
  },
  "backed": [
-  "MAP.md"
+  "AGENT.md",
+  "MAP.md",
+  "detprof/config.py"
  ]
 }
