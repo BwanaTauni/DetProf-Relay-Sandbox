@@ -30,3 +30,4 @@
 - MAP: emb_renderer loc 294.
 - W08 PLAN_SKIP_EMPTY: planner.py — регионы с area<=0 пропускаются до оцифровки. Паритет: стежки 31518, sha256 совпал с HEAD на 01_source_flat.png. Пустых регионов в тестовом плане 0 — выигрыша по времени нет (5.44 с HEAD / 5.76 с новая, шум замера). plan_helpers.py не менялся (кэш distance transform и fixed-point не сделаны — отклонение).
 - PUSH POINT 1 пройдена без push по указанию заказчика.
+- W09 VECTOR_TRANSFORM: svg_io.py — композиция матриц (viewBox × вложенные transform) уже была в _walk/_canvas_box; добавлено: обводка любой толщины остаётся векторным контуром (порог w>1.5 снят). Проверка корпуса 12/12: число объектов old == new (ZERO dropped), ошибок парсинга нет. svg_colors.py не менялся.
