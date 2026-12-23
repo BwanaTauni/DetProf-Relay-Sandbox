@@ -225,7 +225,7 @@ def _walk(elem, pmat, fill, stroke, rule, op, flat_tol, gradients, canvas, out):
             sc=_resolve_fill(stroke,gradients)
             w=float(_NUM_RE.findall(st.get("stroke-width",elem.get("stroke-width","1")))[0])
             if (sc and fill and fill.lower()!="none" and _resolve_fill(fill,gradients)
-                    and w>1.5 and not any(item[0]==sc and item[3] for item in out)):
+                    and w>0.0 and not any(item[0]==sc and item[3] for item in out)):  # W09: hairline — вектор
                 out.append((sc,_stroke_polys(tf,w*math.sqrt(abs(a*dm-b*c)),elem),"nonzero",False))
         return
     for child in elem: _walk(child,mat,fill,stroke,rule,op,flat_tol,gradients,canvas,out)
