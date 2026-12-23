@@ -103,3 +103,30 @@ class CoreRegression(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class FinalCorpusContract(unittest.TestCase):
+    """W25: 12-SVG корпус — объекты на месте, поля 10-15 %, симметрия, идемпотентный Fit."""
+
+    def test_twelve_svgs_fit_margins_and_objects(self):
+        from pathlib import Path
+        from src.embroidery.regions import fit_document
+        from src.embroidery.svg_io import load_svg
+        root = Path(__file__).resolve().parents[1]
+        files = sorted((root / "fixtures/showcase_batch").glob("*.svg"))
+        self.assertEqual(len(files), 12)
+        for f in files:
+            with self.subTest(svg=f.name):
+                doc = load_svg(f.read_text(encoding="utf-8-sig", errors="replace"))
+                self.assertGreater(len(doc.shapes), 0)
+                fitted = fit_document(doc)
+                self.assertEqual(len(fitted.shapes), len(doc.shapes))
+                pts = [p for s in fitted.shapes if not s.is_background for r in s.polygons for p in r]
+                left = min(p[0] for p in pts) / fitted.width
+                right = 1 - max(p[0] for p in pts) / fitted.width
+                top = min(p[1] for p in pts) / fitted.height
+                bottom = 1 - max(p[1] for p in pts) / fitted.height
+                self.assertGreaterEqual(min(left, right, top, bottom), 0.10)
+                self.assertLessEqual(min(left, right, top, bottom), 0.15)  # ограничивающая сторона
+                self.assertAlmostEqual(left, right, places=6)
+                self.assertAlmostEqual(top, bottom, places=6)

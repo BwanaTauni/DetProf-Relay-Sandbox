@@ -3,8 +3,10 @@ from __future__ import annotations
 
 import math
 from array import array; from collections import deque
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from src.embroidery.svg_io import Point, RGB, SvgDocument
+
+FIT_MARGIN = 0.125  # W11/W12: поле холста 10–15 %
 
 _PRIMARY_ANG = math.radians(-52.0)
 _TATAMI_ANGLES = tuple(math.radians(d) for d in (-52.0, -26.0, 0.0, 28.0, 56.0))
@@ -80,6 +82,28 @@ def _downsample_maps(src_s: array, src_c: array, sw: int, sh: int,
             if counts:
                 sid,cid=max(counts,key=counts.get); i=y*gw+x; smap[i],cmap[i]=sid,cid
     return smap,cmap
+def _rescue_lost_shapes(doc: SvgDocument, smap: array, cmap: array, gw: int, gh: int) -> int:
+    """W10: фигура без единого пикселя сетки рисуется по своему контуру, деталь не теряется."""
+    fx, fy = gw / max(doc.width, 1e-9), gh / max(doc.height, 1e-9)
+    present, rescued = set(smap), 0
+    for shape in doc.shapes:
+        if shape.is_background or shape.index in present:
+            continue
+        for ring in shape.polygons:
+            n = len(ring)
+            for i in range(n):
+                (ax, ay), (bx, by) = ring[i], ring[(i + 1) % n]
+                ax, ay, bx, by = ax * fx, ay * fy, bx * fx, by * fy
+                steps = int(math.hypot(bx - ax, by - ay) * 2) + 1
+                for k in range(steps + 1):
+                    t = k / steps
+                    px, py = int(ax + (bx - ax) * t), int(ay + (by - ay) * t)
+                    if 0 <= px < gw and 0 <= py < gh and smap[py * gw + px] == -1:
+                        smap[py * gw + px], cmap[py * gw + px] = shape.index, shape.color_id
+                        rescued += 1
+    return rescued
+
+
 def rasterize_document(doc: SvgDocument, work_scale: float = 1.0
                        ) -> tuple[int, int, array, array]:
     """Supersample SVG fills at 1200px minimum, then retain dominant subpixel paint."""
@@ -97,6 +121,7 @@ def rasterize_document(doc: SvgDocument, work_scale: float = 1.0
                       shape.index,shape.color_id)
             if active: active=[(x+s,s,ye,w) for x,s,ye,w in active if ye>y]
     if sw!=gw or sh!=gh: smap,cmap=_downsample_maps(smap,cmap,sw,sh,gw,gh)
+    _rescue_lost_shapes(doc,smap,cmap,gw,gh)
     return gw,gh,smap,cmap
 def _chamfer_pass(dist: array, bw: int, bh: int, rev: bool) -> int:
     ys, xs = (range(bh - 1, -1, -1), range(bw - 1, -1, -1)) if rev else (range(bh), range(bw))
@@ -237,10 +262,26 @@ def point_in_region(region: Region, x: float, y: float) -> bool:
     edges=((a,b) for ring in region.outline for a,b in zip(ring,ring[1:]+ring[:1]))
     return sum((a[1]>y)!=(b[1]>y) and x<(b[0]-a[0])*(y-a[1])/(b[1]-a[1])+a[0]
                for a,b in edges)%2==1
+def fit_document(doc: SvgDocument, margin: float = FIT_MARGIN) -> SvgDocument:
+    """W11: центрирование и Fit-to-Canvas по истинному векторному bbox (фон не трогаем)."""
+    from src.embroidery.plan_helpers import fit_transform
+    pts = [p for s in doc.shapes if not s.is_background for r in s.polygons for p in r]
+    if not pts:
+        return doc
+    xs, ys = [p[0] for p in pts], [p[1] for p in pts]
+    k, dx, dy = fit_transform(min(xs), min(ys), max(xs), max(ys), doc.width, doc.height, margin)
+    def move(ring):
+        return tuple((x * k + dx, y * k + dy) for x, y in ring)
+    shapes = tuple(s if s.is_background else replace(s, polygons=tuple(move(r) for r in s.polygons))
+                   for s in doc.shapes)
+    return replace(doc, shapes=shapes)
+
+
 def extract_regions(doc: SvgDocument, work_scale: float = 1.0,
                     satin_max_hw: float = 13.5, min_area: int = 4
                     ) -> tuple[int, int, array, list[Region]]:
     """Split flattened SVG into classified connected regions ready for stitching."""
+    doc = fit_document(doc)
     gw, gh, smap, cmap = rasterize_document(doc, work_scale)
     outlines = tuple(s.polygons for s in doc.shapes)
     backgrounds = tuple(s.index for s in doc.shapes if s.is_background)

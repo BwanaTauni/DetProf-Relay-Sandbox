@@ -2,6 +2,7 @@
 from __future__ import annotations
 import math, re, xml.etree.ElementTree as ET; from dataclasses import dataclass
 from src.embroidery.svg_colors import SVG_NAMED_COLORS
+FIT_MARGIN = 0.125  # W12: поле холста; само центрирование — regions.fit_document
 Point=tuple[float,float]; RGB=tuple[int,int,int]; Matrix=tuple[float,float,float,float,float,float]
 _ID: Matrix = (1.0, 0.0, 0.0, 1.0, 0.0, 0.0)
 _TOK_RE = re.compile(r"[MmLlHhVvCcSsQqTtAaZz]|[-+]?(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?")
@@ -198,6 +199,16 @@ def _primitive_polys(elem, tag, tol):
     n=max(12,min(128,int(math.ceil(math.pi*math.sqrt(max(rx,ry,1)/max(tol,.01))))))
     ring=tuple((cx+rx*math.cos(i*math.tau/n),cy+ry*math.sin(i*math.tau/n)) for i in range(n))
     return [ring] if rx>0 and ry>0 else []
+def _elem_tol(elem, base: float) -> float:
+    """W13: допуск флаттенизации по размеру элемента (оценка по числам атрибутов)."""
+    vals = [float(x) for x in _NUM_RE.findall(" ".join(elem.attrib.get(k, "") for k in
+            ("d", "points", "x", "y", "width", "height", "cx", "cy", "r", "rx", "ry")))]
+    if len(vals) < 2:
+        return base
+    ext = max(vals) - min(vals)
+    return min(base, max(ext * 0.02, 1e-3))
+
+
 def _walk(elem, pmat, fill, stroke, rule, op, flat_tol, gradients, canvas, out):
     tag = elem.tag.rsplit("}", 1)[-1]
     if tag in _SKIP: return
@@ -210,7 +221,7 @@ def _walk(elem, pmat, fill, stroke, rule, op, flat_tol, gradients, canvas, out):
     rule = st.get("fill-rule", elem.attrib.get("fill-rule", rule))
     if tag in ("path", "rect", "circle", "ellipse", "polygon", "polyline"):
         rgb = _resolve_fill(fill, gradients)
-        if polys := _primitive_polys(elem, tag, flat_tol):
+        if polys := _primitive_polys(elem, tag, _elem_tol(elem, flat_tol)):
             a,b,c,dm,e,f=mat; tf=tuple(tuple((a*x+c*y+e,b*x+dm*y+f) for x,y in r) for r in polys)
             if rgb is None and stroke:
                 rgb=_resolve_fill(stroke,gradients)
@@ -225,7 +236,7 @@ def _walk(elem, pmat, fill, stroke, rule, op, flat_tol, gradients, canvas, out):
             sc=_resolve_fill(stroke,gradients)
             w=float(_NUM_RE.findall(st.get("stroke-width",elem.get("stroke-width","1")))[0])
             if (sc and fill and fill.lower()!="none" and _resolve_fill(fill,gradients)
-                    and w>1.5 and not any(item[0]==sc and item[3] for item in out)):
+                    and w>0.0 and not any(item[0]==sc and item[3] for item in out)):  # W09: hairline — вектор
                 out.append((sc,_stroke_polys(tf,w*math.sqrt(abs(a*dm-b*c)),elem),"nonzero",False))
         return
     for child in elem: _walk(child,mat,fill,stroke,rule,op,flat_tol,gradients,canvas,out)
@@ -243,4 +254,6 @@ def load_svg(svg_text: str, color_tol: float = 28.0, flat_tol: float = 0.25) -> 
     palette, ids = _cluster_colors([it[0] for it in raw], color_tol)
     shapes=tuple(SvgShape(n,ids[n],palette[ids[n]],*item[1:])
                  for n,item in enumerate(raw))
-    return SvgDocument(width=width, height=height, palette=palette, shapes=shapes)
+    doc = SvgDocument(width=width, height=height, palette=palette, shapes=shapes)
+    from src.embroidery.regions import fit_document  # W13: единственная реализация центрирования
+    return fit_document(doc)

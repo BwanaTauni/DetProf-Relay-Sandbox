@@ -31,6 +31,7 @@ class RenderConfig:
     material: str = "rayon"
     texture: str = "silky"
     motif: str = "none"
+    layer: str = "full"  # W03: full | fabric | stitch | tech
 
 
 @dataclass(frozen=True)

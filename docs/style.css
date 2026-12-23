@@ -208,3 +208,25 @@ h2 { margin: 5px 0 0; font-size: 18px; }
   .canvas-toolbar .view-tools { flex-wrap: wrap; gap: 8px; }
   #fitView { width: 32px; min-width: 32px; flex: 0 0 32px; white-space: nowrap; }
 }
+
+/* W21 UI_SHELL: переключатели слоёв, mount-точки и базовая адаптивность */
+.layer-controls { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; }
+.layer-controls label { white-space: nowrap; }
+.region-controls, .diagnostics-panel { margin-top: 8px; }
+@media (max-width: 720px) {
+  .layer-controls { font-size: 13px; }
+}
+
+/* W24 UI_RESPONSIVE + POLISH: брейкпоинты, состояния загрузки и пустого холста */
+.workspace { min-width: 0; }
+@media (max-width: 1100px) {
+  .layer-controls label { font-size: 13px; }
+}
+@media (max-width: 720px) {
+  .layer-controls { gap: 4px 8px; }
+  .region-controls, .diagnostics-panel { font-size: 13px; }
+  .canvas-frame { max-width: 100%; overflow: auto; }
+}
+/* состояние загрузки: полупрозрачный After во время расчёта (см. app.js) */
+#afterImage[style*="opacity"] { transition: opacity .2s ease; }
+#diagnosticsPanel:empty::before { content: 'Диагностика появится после расчёта'; opacity: .6; }

@@ -11,6 +11,15 @@ from src.embroidery.satin_safety import smart_corner_fan
 from src.embroidery.svg_io import RGB, load_svg; from src.embroidery.motifs import MOTIFS
 from src.embroidery.tatami import (generate_bean_outline, generate_motif_tatami,
                                     generate_satin_dot, generate_tatami, generate_underlay)
+class RenderCancelled(RuntimeError):
+    """W04: отмена по токену (AbortController на сервере) — частичной записи не будет."""
+
+
+def _check_cancel(cancel, where: str) -> None:
+    if cancel is not None and cancel():
+        raise RenderCancelled(where)
+
+
 @dataclass(frozen=True)
 class StitchConfig:
     """Digitization parameters in SVG/working pixel units (1 px ~= 0.145 mm)."""
@@ -73,18 +82,28 @@ def _compute_stats(regions: list[Region], stitches: list[Stitch],
             "thread_meters": round(total_px * cfg.mm_per_px / 1000.0, 2),
             "avg_stitch_mm": round(avg, 2), "motif": cfg.motif}
 def _build_plan(gw: int, gh: int, palette: tuple[RGB, ...], cmap: array,
-                regions: list[Region], conf: StitchConfig) -> StitchPlan:
+                regions: list[Region], conf: StitchConfig, cancel=None) -> StitchPlan:
     valid = MOTIFS + ("bean_outline", "satin_dot")
     if conf.motif != "none" and conf.motif not in valid: raise ValueError(conf.motif)
     if conf.motif != "none": regions = [replace(r, mode=conf.motif) for r in regions]
     ordered = _sewing_order(regions)
     factor = {"silky": 0.78, "plush": 1.65, "heavy": 2.35,
               "macro_relief": 1.45}.get(conf.texture, 1.0)
-    stitches = [Stitch(*s[:6], s.width*factor, s.region_id)
-                for reg in ordered for s in _digitize_region(reg, conf)
-                if math.hypot(s.x1-s.x0, s.y1-s.y0) * conf.mm_per_px >= 0.4]
-    return StitchPlan(gw, gh, palette, cmap, tuple(ordered), tuple(stitches),
-                      _compute_stats(ordered, stitches, palette, conf))
+    stitches, skipped = [], []  # W20: журнал пропусков с кодами причин
+    for reg in ordered:
+        _check_cancel(cancel, "plan")
+        if reg.area <= 0:  # W08: пустой регион пропускается до оцифровки
+            skipped.append({"rid": reg.rid, "shape_id": reg.shape_id, "reason": "empty_area"})
+            continue
+        got = [Stitch(*s[:6], s.width*factor, s.region_id)
+               for s in _digitize_region(reg, conf)
+               if math.hypot(s.x1-s.x0, s.y1-s.y0) * conf.mm_per_px >= 0.4]
+        if not got:
+            skipped.append({"rid": reg.rid, "shape_id": reg.shape_id, "reason": "no_stitches"})
+        stitches.extend(got)
+    stats = _compute_stats(ordered, stitches, palette, conf)
+    stats["skipped"], stats["skipped_count"] = skipped, len(skipped)
+    return StitchPlan(gw, gh, palette, cmap, tuple(ordered), tuple(stitches), stats)
 def machine_stitches(plan: StitchPlan, mm_per_px: float = 0.145) -> tuple[Stitch, ...]:
     out = []
     for st in plan.stitches:
@@ -209,9 +228,10 @@ def quantize_rgba(gw: int, gh: int, rgba: bytearray, max_colors: int = 8,
     _despeckle(cmap, gw, gh)
     return palette, cmap
 def plan_embroidery_png(path: str | Path, cfg: StitchConfig | None = None, max_colors: int = 8,
-                        max_dim: int = 800, drop_bg: bool = False) -> StitchPlan:
+                        max_dim: int = 800, drop_bg: bool = False, cancel=None) -> StitchPlan:
     """Load an 8-bit PNG, quantize its thread palette, and build a StitchPlan."""
     conf = StitchConfig() if cfg is None else cfg
+    _check_cancel(cancel, "load")
     gw, gh, rgba = read_png_rgba(path)
     if max_dim > 0 and max(gw, gh) > max_dim:
         scale = max_dim / max(gw, gh)
@@ -222,7 +242,7 @@ def plan_embroidery_png(path: str | Path, cfg: StitchConfig | None = None, max_c
     smap, cmap, outlines = trace_color_map(gw, gh, cmap)
     regions = extract_regions_from_maps(gw, gh, smap, cmap, palette,
         conf.satin_max_hw, conf.min_area, outlines)
-    return _build_plan(gw, gh, palette, cmap, regions, conf)
+    return _build_plan(gw, gh, palette, cmap, regions, conf, cancel)
 def export_plan_json(plan: StitchPlan, path: str | Path,
                      cfg: StitchConfig | None = None) -> None:
     """Write a compact machine-readable stitch plan JSON (UTF-8, LF)."""

@@ -7,6 +7,7 @@ from src.embroidery.regions import Region, chamfer_dist
 KIND_TATAMI = 0
 KIND_SATIN = 1
 KIND_UNDERLAY = 2
+_CORNER_COS = math.cos(math.radians(40.0))  # W15: поворот свыше 40 градусов — угол
 _ORTHO_PAIRS = (((0, -1), (1, 0)), ((1, 0), (0, 1)), ((0, 1), (-1, 0)), ((-1, 0), (0, -1)))
 class Stitch(NamedTuple):
     """Single embroidery thread segment in SVG/working pixel coordinates."""
@@ -196,6 +197,7 @@ def _emit_curved(chain: list[tuple[float, float]], reg: Region, dist: array,
     n, out, prev_short = len(pts), [], False
     la: tuple[float, float] | None = None
     lb: tuple[float, float] | None = None
+    pn: tuple[float, float] | None = None
     for i, (cx, cy) in enumerate(pts):
         tx = pts[min(n - 1, i + 2)][0] - pts[max(0, i - 2)][0]
         ty = pts[min(n - 1, i + 2)][1] - pts[max(0, i - 2)][1]
@@ -203,6 +205,10 @@ def _emit_curved(chain: list[tuple[float, float]], reg: Region, dist: array,
         if ln < 1e-4:
             continue
         nx, ny = -ty / ln, tx / ln
+        corner = pn is not None and nx * pn[0] + ny * pn[1] < _CORNER_COS
+        pn = (nx, ny)
+        if corner:  # W15: разрыв цепочки на углу, укорочение через угол не переносим
+            la, lb, prev_short = None, None, False
         ix, iy = max(0, min(bw - 1, int(cx))), max(0, min(bh - 1, int(cy)))
         lim = max(2.2, (dist[iy * bw + ix] / 3.0) * 1.7 + 2.0)
         da = _cast_ray(mask, bw, bh, cx, cy, nx, ny, lim)
@@ -213,6 +219,8 @@ def _emit_curved(chain: list[tuple[float, float]], reg: Region, dist: array,
                 x0 + cx - sb * nx, y0 + cy - sb * ny, x0 + cx + sa * nx, y0 + cy + sa * ny,
                 sa + sb, pitch, la, lb, prev_short)
             sw = min(width, max(0.65, math.hypot(bx - ax, by - ay) * 0.72))
+            if corner:
+                sw = min(sw, 0.65)  # W15: сужение на углу
             out.append(Stitch(ax, ay, bx, by, reg.color_id, KIND_SATIN, sw, reg.rid))
     return out
 def generate_curved_satin(reg: Region, pitch: float, pull_comp: float,

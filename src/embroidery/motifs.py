@@ -97,6 +97,13 @@ def generate_motif_stitches(reg: Region, motif: str, pitch: float = 8.0,
         _wave_fill(reg, cell, relief_width, relief)
     else:
         _grid_fill(reg, motif, cell, relief_width, relief)
+    if motif in MOTIFS:  # W18/W19: обязательный edge run для всех мотивов — без дыр у границы
+        for ring in _trace_rings(reg):
+            pts = ring[::2] + ring[:1]
+            for a, b in zip(pts, pts[1:]):
+                if a != b:
+                    relief.append(Stitch(a[0], a[1], b[0], b[1], reg.color_id, KIND_TATAMI,
+                                         relief_width, reg.rid))
     return relief
 
 
