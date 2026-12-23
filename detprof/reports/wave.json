@@ -1,9 +1,9 @@
 {
- "wave": "CODE:src/embroidery/dst_io.py,src/embroidery/dst_routes.py,MAP.md",
- "opened": "2026-12-23T18:45:10+00:00",
+ "wave": "CODE:src/embroidery/renderer.py,src/embroidery/dst_io.py,MAP.md",
+ "opened": "2026-12-23T18:47:41+00:00",
  "allow": [
+  "src/embroidery/renderer.py",
   "src/embroidery/dst_io.py",
-  "src/embroidery/dst_routes.py",
   "MAP.md"
  ],
  "snapshot": {
@@ -116,7 +116,7 @@
   "renders/showcase/tibbixel_8_showcase.zip": "6d5e45ab16203009351a23cd7859d6daed776c171c50cb4a2d8155b586f7b362",
   "src/.gitkeep": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
   "src/embroidery/cli.py": "9153c157498f0e985637844fb7f815bb5a58fe8d13c37b4d1387ac766f7bde73",
-  "src/embroidery/dst_io.py": "430e433884719b63fc579578185e33e7d118db11ba99deaeb9bccc93da8e8b46",
+  "src/embroidery/dst_io.py": "4b2db442ce4fcdcf41fa6f8fc87ed5a7ca49b1ac45d054cc9c0b77a5d16feb01",
   "src/embroidery/dst_routes.py": "8b72de95213918931642887ec1b0d3504098e02fa2840c754582dd8db8ec5f92",
   "src/embroidery/motifs.py": "a238522fbe3bf3485885f79ef95b249945e034f0b78bb400ae1fb3367c0003f7",
   "src/embroidery/plan_helpers.py": "06efda69f7945bb1b5ea20454c614de63ba450e9b809dc2ef41f29acbf279aab",
@@ -170,6 +170,6 @@
  "backed": [
   "MAP.md",
   "src/embroidery/dst_io.py",
-  "src/embroidery/dst_routes.py"
+  "src/embroidery/renderer.py"
  ]
 }

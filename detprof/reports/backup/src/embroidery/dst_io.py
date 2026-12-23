@@ -144,7 +144,7 @@ def _route_start(body: bytearray, st: Stitch, sx: int, sy: int, cx: int, cy: int
         nst += 1; thread += dist; cx, cy = sx, sy
     elif cid is None or boundary or needs_trim or (dist > 22.0 and not hidden):
         if boundary or needs_trim:
-            if needs_trim and not boundary: nst += _tie(body); thread += 15.0
+            nst += _tie(body); thread += 15.0  # W16: tie-off перед трим-командой (и для границы)
             body.extend(encode_record(0, 0, _FLAG_COLOR)) if cid != st.color_id else None
             nco += int(cid != st.color_id)
             njp += _trim(body); trims += 1

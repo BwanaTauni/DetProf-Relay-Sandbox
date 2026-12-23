@@ -217,6 +217,26 @@ def _keep_stitch(layer: str, kind: int) -> bool:
 _TILE_PX = 256  # W07: высота полосы (tile) рендера, пикс.
 
 
+def _clip_seg(x0: float, y0: float, x1: float, y1: float, w: float, h: float):
+    """W17: отрезок в прямоугольнике холста (Liang-Barsky); None — полностью снаружи."""
+    t0, t1, dx, dy = 0.0, 1.0, x1 - x0, y1 - y0
+    for p, q in ((-dx, x0), (dx, w - x0), (-dy, y0), (dy, h - y0)):
+        if p == 0.0:
+            if q < 0.0:
+                return None
+            continue
+        r = q / p
+        if p < 0.0:
+            if r > t1:
+                return None
+            t0 = max(t0, r)
+        else:
+            if r < t0:
+                return None
+            t1 = min(t1, r)
+    return (x0 + dx * t0, y0 + dy * t0, x0 + dx * t1, y0 + dy * t1)
+
+
 def _stitch_jobs(plan: StitchPlan, conf: RenderConfig, tbl: ThreadTables, mats: list,
                  cancel=None) -> list[tuple]:
     """W07: подготовить стежки один раз: (ymin, ymax, shadow|None, stitch) в исходном порядке."""
@@ -230,6 +250,10 @@ def _stitch_jobs(plan: StitchPlan, conf: RenderConfig, tbl: ThreadTables, mats: 
             raise RenderCancelled("render")
         if not _keep_stitch(conf.layer, st.kind):
             continue
+        seg = _clip_seg(st.x0, st.y0, st.x1, st.y1, float(plan.width), float(plan.height))
+        if seg is None:  # W17: шальной стежок вне холста — не рисуем
+            continue
+        st = st._replace(x0=seg[0], y0=seg[1], x1=seg[2], y1=seg[3])
         x0, y0 = st.x0 * sc + pad, st.y0 * sc + pad
         dx, dy = (st.x1 - st.x0) * sc, (st.y1 - st.y0) * sc
         ln = math.hypot(dx, dy)
