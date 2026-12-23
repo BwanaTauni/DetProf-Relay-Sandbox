@@ -9,7 +9,7 @@ from src.embroidery.planner import (RenderCancelled, StitchConfig, StitchPlan, p
 from src.embroidery.svg_io import _sanitize_svg
 from src.embroidery.motifs import motif_quality_scale
 from src.embroidery.png_io import resize_nn, write_png_rgba
-from src.embroidery.renderer import render_plan; from src.embroidery.shader import RenderConfig
+from src.embroidery.renderer import _LAYERS, render_plan; from src.embroidery.shader import RenderConfig
 from src.web.svg_replan import edited_region, render_vector_plan as _render_plan
 _edited_region = edited_region
 class ApiState:
@@ -124,14 +124,15 @@ def load_file(state: ApiState, payload: dict[str, object]) -> dict[str, object]:
             "preview": state.source_url, "regions": _region_json(plan.regions),
             "palette": ["#%02x%02x%02x" % c for c in plan.palette]}
 def _png_bytes(plan: StitchPlan, material: str, texture: str,
-               width_mm: float, height_mm: float, final: bool, cancel=None) -> bytes:
+               width_mm: float, height_mm: float, final: bool, cancel=None,
+               layer: str = "full") -> bytes:
     out_w, out_h = max(1, round(width_mm*10)), max(1, round(height_mm*10))
     limit = 1000 if final else 680
     factor = max(1.0, limit/max(out_w,out_h)) if final else min(1.0,limit/max(out_w,out_h))
     out_w, out_h = round(out_w*factor), round(out_h*factor)
     scale = max(1.1, out_w/plan.width, out_h/plan.height)
     w, h, rgba = render_plan(plan, RenderConfig(scale=scale, padding=8,
-                      material=material, texture=texture, recessed_base=False), cancel)
+                      material=material, texture=texture, recessed_base=False, layer=layer), cancel)
     if (w, h) != (out_w, out_h):
         rgba = resize_nn(w, h, rgba, out_w, out_h)
         w, h = out_w, out_h
@@ -148,6 +149,9 @@ def render(state: ApiState, payload: dict[str, object], cancel=None) -> dict[str
     width_mm = float(payload.get("width_mm", state.plan.width*.145))
     height_mm = float(payload.get("height_mm", state.plan.height*.145))
     quality = str(payload.get("quality", "high" if payload.get("final_quality") else "fast"))
+    layer = str(payload.get("layer", "full"))  # W26: слой из переключателей UI
+    if layer not in _LAYERS:
+        raise ValueError(f"unknown layer: {layer}")
     factor = motif_quality_scale(width_mm, height_mm, quality)
     plan_payload = {**payload, "width_mm": width_mm*factor,
                     "height_mm": height_mm*factor, "final_quality": quality == "high"}
@@ -155,7 +159,7 @@ def render(state: ApiState, payload: dict[str, object], cancel=None) -> dict[str
                             plan_payload)
     png = _png_bytes(plan, str(payload.get("material", "rayon")),
                      str(payload.get("texture", "silky")), width_mm, height_mm,
-                     quality == "high", cancel)
+                     quality == "high", cancel, layer)
     mmpp = width_mm/plan.width
     _, counts, _, _, thread_mm = _encode_body(plan, mmpp, True)
     nst, _, stops, trims = counts
@@ -164,7 +168,8 @@ def render(state: ApiState, payload: dict[str, object], cancel=None) -> dict[str
     return {"preview": _data_url(png, "image/png"), "width": plan.width,
             "height": plan.height,
             "quality": quality,
-            "regions": _region_json(plan.regions), "tech": tech}
+            "regions": _region_json(plan.regions), "tech": tech,
+            "layer": layer, "stats": {"skipped": plan.stats.get("skipped", [])}}
 def _dst_events(records: list[dict[str, object]]) -> list[dict[str, object]]:
     events, x, y, i = [], 0, 0, 0
     while i < len(records):

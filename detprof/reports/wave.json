@@ -1,8 +1,9 @@
 {
- "wave": "CODE:tests/test_core_regression.py,MAP.md",
- "opened": "2026-12-23T18:52:58+00:00",
+ "wave": "CODE:src/web/api.py,src/web/server.py,MAP.md",
+ "opened": "2026-12-23T19:14:37+00:00",
  "allow": [
-  "tests/test_core_regression.py",
+  "src/web/api.py",
+  "src/web/server.py",
   "MAP.md"
  ],
  "snapshot": {
@@ -153,7 +154,7 @@
   "supabase/migrations/001_pages_blocks.sql": "f3f2ef82365a0d1b6045f3b6937415b9794cbc036a361c56be869ca3fe0a7e38",
   "tests/test_auto_digitizer.py": "0d55dcf85bec20e5d76ff2e41a688d13854a144197bbd9cdf3eb703448142f62",
   "tests/test_bug_hunt.py": "14a6e47d15eec476dadf151fcbeb8048cbe123011aabaa41148f4a90eba3a7d3",
-  "tests/test_core_regression.py": "669a51596c3717b17ebeb986113da66685410d8d116f13a34c501783a15d79ab",
+  "tests/test_core_regression.py": "47861ebf972684c604aa879c744931773adbc5f9048dbe206efeb945dc9fdc8e",
   "tests/test_dst_io.py": "42222391d9c0b88923a3595e0b4ae1f5c160fa4454a3612043d31ba30d353cca",
   "tests/test_dst_routes.py": "c8238a418a963f2967932a67b761009a9a97251889dd0357faac2ed9cd0e8c44",
   "tests/test_e2e_stress.py": "d03fcca51ee87f315be6d5f365bc16789d424859b97157d7d317b22eab6ba396",
@@ -168,6 +169,7 @@
  },
  "backed": [
   "MAP.md",
-  "tests/test_core_regression.py"
+  "src/web/api.py",
+  "src/web/server.py"
  ]
 }
