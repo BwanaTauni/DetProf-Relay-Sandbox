@@ -22,6 +22,8 @@ async function post(path, body, signal) {
 // W06: отмена рендера — AbortController на каждый запрос; задача на сервере отменяется через cancel.
 const JOB_POLL_MS = 150;
 function cancelRender() { if (S.renderAbort) { S.renderAbort.abort(); S.renderAbort = null; } }
+// W29: отмена DST-запроса и очистка его буферов — иначе остатки прошлого файла остаются на холсте
+function cancelDst() { if (S.dstAbort) { S.dstAbort.abort(); S.dstAbort = null; } S.dstPaths = []; S.dstEvents = []; }
 async function runJob(op, payload, signal) {
   const job = await post('/api/jobs', {op, payload}, signal);
   const onAbort = () => fetch(`/api/jobs/${job.id}/cancel`, {method: 'POST'}).catch(() => {});
@@ -84,7 +86,7 @@ $('techSummary').textContent='Демо · 3 области';}async function dete
   $('imageStage').style.display = 'none';
   $('techSummary').textContent = 'Загрузите макет'; drawOverlay(); drawDial(); }
 async function loadFile(file) {
-  if (!file) return; resetCanvas(); status('Читаю макет…');
+  if (!file) return; cancelRender(); cancelDst(); resetCanvas(); status('Читаю макет…');
   $('projectName').textContent = file.name; let physicalSize = null; if (S.server) {
     const form = new FormData(); form.append('file', file);
     const res = await fetch('/api/load', {method: 'POST', body: form});
@@ -126,14 +128,17 @@ function requestData() {
   <rect width="100%" height="100%" fill="#202630"/><path d="M12 14h85" stroke="${color}"/>
   <text x="18" y="45" fill="${color}">${$('material').value} · ${$('texture').value}</text></svg>`;
 } async function setViewMode(mode) {
-  cancelRender(); S.viewMode=mode; $('realismMode').classList.toggle('active',mode==='realism');
+  cancelRender(); cancelDst(); S.viewMode=mode; $('realismMode').classList.toggle('active',mode==='realism');
   $('dstMode').classList.toggle('active',mode==='dst');
   ['beforeImage','afterImage'].forEach(id=>$(id).style.visibility=mode==='dst'?'hidden':'visible');
   $('curtainLine').style.display=mode==='dst'?'none':'block';
   $('vectorLayer').style.display=mode==='dst'?'none':'';
   $('vectorLayer').style.zIndex='1';
   document.body.classList.toggle('dst-view',mode==='dst');
-  if(mode==='dst' && S.server){ const data=await post('/api/dst_preview',requestData());
+  if(mode==='dst' && S.server){ const ctrl=new AbortController(); S.dstAbort=ctrl;
+    let data; try { data=await post('/api/dst_preview',requestData(),ctrl.signal); }
+    catch(e) { if(e.name==='AbortError') return; throw e; }
+    if(S.dstAbort!==ctrl) return; S.dstAbort=null;
     S.dstPaths=data.stitches||[]; S.dstEvents=data.events||[];
     status(`DST · ${S.dstPaths.length} · J${data.jumps} · T${data.trims}`); }
   if(mode==='realism') renderNow().catch(e=>status(e.message));

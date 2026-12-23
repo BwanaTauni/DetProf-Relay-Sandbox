@@ -122,7 +122,16 @@ function requestData() {
     material:$('material').value,texture:$('texture').value,
     density:Number($('density').value),pull_comp:Number($('pullComp').value),
     thread_width_mm:Number($('threadWidth').value),spool_order:S.spools,
-    quality:$('qualityMode')?.value||'fast'}; } function demoPreview() {
+    quality:$('qualityMode')?.value||'fast',layer:currentLayer()}; }
+// W30: переключатели слоёв → слой рендера (fabric+stitch = full; tech — отдельный)
+function currentLayer() {
+  const on = id => !!$(id)?.checked;
+  if (on('layerTech')) return 'tech';
+  if (on('layerFabric') && on('layerStitch')) return 'full';
+  if (on('layerFabric')) return 'fabric';
+  if (on('layerStitch')) return 'stitch';
+  return 'full';
+} function demoPreview() {
   const color=$('material').value==='metallic'?'#edc66f':'#7de0b2';
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${S.width}" height="${S.height}">
   <rect width="100%" height="100%" fill="#202630"/><path d="M12 14h85" stroke="${color}"/>
@@ -284,3 +293,7 @@ function setCurtain(p) {
   $('vectorLayer').style.clipPath = `inset(0 ${100 - p}% 0 0)`;
   $('curtainLine').style.left = `${p}%`;
 }
+
+// W30: смена слоя перерисовывает стежки
+['layerFabric', 'layerStitch', 'layerTech'].forEach(id => $(id)?.addEventListener('change',
+  () => renderNow().catch(e => status(e.message))));
