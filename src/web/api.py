@@ -4,7 +4,7 @@ import base64, math, os, tempfile, re, xml.etree.ElementTree as ET
 from dataclasses import replace
 from pathlib import Path
 from src.embroidery.dst_io import _encode_body, export_dst, export_exp, export_pes, inspect_dst
-from src.embroidery.planner import (StitchConfig, StitchPlan, plan_embroidery,
+from src.embroidery.planner import (RenderCancelled, StitchConfig, StitchPlan, plan_embroidery,
                                     plan_embroidery_png, tech_summary)
 from src.embroidery.svg_io import _sanitize_svg
 from src.embroidery.motifs import motif_quality_scale
@@ -124,14 +124,14 @@ def load_file(state: ApiState, payload: dict[str, object]) -> dict[str, object]:
             "preview": state.source_url, "regions": _region_json(plan.regions),
             "palette": ["#%02x%02x%02x" % c for c in plan.palette]}
 def _png_bytes(plan: StitchPlan, material: str, texture: str,
-               width_mm: float, height_mm: float, final: bool) -> bytes:
+               width_mm: float, height_mm: float, final: bool, cancel=None) -> bytes:
     out_w, out_h = max(1, round(width_mm*10)), max(1, round(height_mm*10))
     limit = 1000 if final else 680
     factor = max(1.0, limit/max(out_w,out_h)) if final else min(1.0,limit/max(out_w,out_h))
     out_w, out_h = round(out_w*factor), round(out_h*factor)
     scale = max(1.1, out_w/plan.width, out_h/plan.height)
     w, h, rgba = render_plan(plan, RenderConfig(scale=scale, padding=8,
-                      material=material, texture=texture, recessed_base=False))
+                      material=material, texture=texture, recessed_base=False), cancel)
     if (w, h) != (out_w, out_h):
         rgba = resize_nn(w, h, rgba, out_w, out_h)
         w, h = out_w, out_h
@@ -139,10 +139,12 @@ def _png_bytes(plan: StitchPlan, material: str, texture: str,
         path = Path(d) / "render.png"
         write_png_rgba(path, w, h, rgba)
         return path.read_bytes()
-def render(state: ApiState, payload: dict[str, object]) -> dict[str, object]:
+def render(state: ApiState, payload: dict[str, object], cancel=None) -> dict[str, object]:
     """Render an edited plan and return PNG data, regions and machine tech metrics."""
     if state.plan is None:
         raise ValueError("load a design first")
+    if cancel is not None and cancel():
+        raise RenderCancelled("render")
     width_mm = float(payload.get("width_mm", state.plan.width*.145))
     height_mm = float(payload.get("height_mm", state.plan.height*.145))
     quality = str(payload.get("quality", "high" if payload.get("final_quality") else "fast"))
@@ -153,7 +155,7 @@ def render(state: ApiState, payload: dict[str, object]) -> dict[str, object]:
                             plan_payload)
     png = _png_bytes(plan, str(payload.get("material", "rayon")),
                      str(payload.get("texture", "silky")), width_mm, height_mm,
-                     quality == "high")
+                     quality == "high", cancel)
     mmpp = width_mm/plan.width
     _, counts, _, _, thread_mm = _encode_body(plan, mmpp, True)
     nst, _, stops, trims = counts
@@ -198,9 +200,9 @@ def dst_preview(state: ApiState, payload: dict[str, object]) -> dict[str, object
     events = _dst_events(records)
     return {"stitches": paths, "events": events, "jumps": counts[1],
             "trims": counts[3], "color_changes": counts[2], "bounds_01mm": bounds}
-def export(state: ApiState, payload: dict[str, object]) -> dict[str, object]:
+def export(state: ApiState, payload: dict[str, object], cancel=None) -> dict[str, object]:
     """Generate an embroidery file or operator text sheet as base64."""
-    render(state, {**payload, "quality": "high", "final_quality": True})
+    render(state, {**payload, "quality": "high", "final_quality": True}, cancel)
     plan, kind = state.last_plan, str(payload.get("format", "DST")).upper()
     mmpp = float(payload.get("width_mm", plan.width*.145))/plan.width
     with tempfile.TemporaryDirectory() as d:

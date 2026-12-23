@@ -17,3 +17,7 @@
 - W04 RENDER_CANCEL: planner.py — RenderCancelled, _check_cancel(); cancel-токен в plan_embroidery_png (фазы load и по регионам) и в render_plan/render_to_png (проверка каждые 256 стежков). Файл при отмене не пишется. Проверка: отмена плана — мгновенно; отмена рендера через 3 проверки — 0.56 с, файл не создан; рендер без отмены — 2302x1957, 18020056 байт.
 - MAP: loc planner 250, renderer 264, shader 196 — по факту (G1 перепроверен).
 - Не сделано в этом ходе: W05 API_JOBS (src/web/api.py + server.py) и W06 UI_ABORT (docs/app.js + editor.js) — отложены, нужен «Продолжай».
+- W05 API_JOBS: src/web/server.py — модель задач: POST /api/jobs {op: render|export, payload} -> 202 + id; GET /api/jobs/<id> -> статус (queued/running/done/cancelled/error); POST /api/jobs/<id>/cancel. Задачи выполняются по одной (общий _RUN_LOCK). src/web/api.py — cancel протянут через render/_png_bytes/export до render_plan.
+- Проверка W05 (локальный сервер в процессе): submit -> poll -> done с preview; отмена задачи в очереди -> cancelled; неверная операция -> 400; неизвестная задача -> 404.
+- MAP: web_api loc 226, web_server loc 191 и импорт web_server->emb_planner описан.
+- Ограничение: готовые задачи хранятся в памяти без очистки (локальный стенд).
