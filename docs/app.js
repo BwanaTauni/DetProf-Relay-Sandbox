@@ -18,14 +18,14 @@ const S = {regions: [], spools: [], width: 640, height: 420, selected: null,
 async function post(path, body, signal) {
   const res = await fetch(path, {method: 'POST', headers: {'Content-Type': 'application/json'},
     body: JSON.stringify(body), signal}); const data = await res.json();
-  if (!res.ok) throw Error(data.error || `HTTP ${res.status}`); return data; }
+  if (!res.ok) { hudSet({err: data.error || `HTTP ${res.status}`}); throw Error(data.error || `HTTP ${res.status}`); } return data; }
 // W06: отмена рендера — AbortController на каждый запрос; задача на сервере отменяется через cancel.
 const JOB_POLL_MS = 150;
 function cancelRender() { if (S.renderAbort) { S.renderAbort.abort(); S.renderAbort = null; } }
 // W29: отмена DST-запроса и очистка его буферов — иначе остатки прошлого файла остаются на холсте
 function cancelDst() { if (S.dstAbort) { S.dstAbort.abort(); S.dstAbort = null; } S.dstPaths = []; S.dstEvents = []; }
 async function runJob(op, payload, signal) {
-  const job = await post('/api/jobs', {op, payload}, signal);
+  const job = await post('/api/jobs', {op, payload}, signal); hudSet({job: job.id, jobStatus: job.status, err: ''});
   const onAbort = () => fetch(`/api/jobs/${job.id}/cancel`, {method: 'POST'}).catch(() => {});
   signal.addEventListener('abort', onAbort, {once: true});
   try {
@@ -33,7 +33,7 @@ async function runJob(op, payload, signal) {
     while (view.status === 'queued' || view.status === 'running') {
       await new Promise(r => setTimeout(r, JOB_POLL_MS));
       if (signal.aborted) throw new DOMException('cancelled', 'AbortError');
-      view = await (await fetch(`/api/jobs/${job.id}`, {signal})).json();
+      view = await (await fetch(`/api/jobs/${job.id}`, {signal})).json(); hudSet({jobStatus: view.status});
     }
     if (view.status === 'done') return view.result;
     if (view.status === 'cancelled') throw new DOMException('cancelled', 'AbortError');
@@ -87,7 +87,7 @@ $('techSummary').textContent='Демо · 3 области';}async function dete
   $('techSummary').textContent = 'Загрузите макет'; drawOverlay(); drawDial(); }
 async function loadFile(file) {
   if (!file) return; cancelRender(); cancelDst(); resetCanvas(); status('Читаю макет…');
-  $('projectName').textContent = file.name; let physicalSize = null; if (S.server) {
+  $('projectName').textContent = file.name; hudSet({file: file.name, job: '—', jobStatus: '—', err: ''}); let physicalSize = null; if (S.server) {
     const form = new FormData(); form.append('file', file);
     const res = await fetch('/api/load', {method: 'POST', body: form});
     const data = await res.json(); if (!res.ok) throw Error(data.error);
@@ -297,3 +297,19 @@ function setCurtain(p) {
 // W30: смена слоя перерисовывает стежки
 ['layerFabric', 'layerStitch', 'layerTech'].forEach(id => $(id)?.addEventListener('change',
   () => renderNow().catch(e => status(e.message))));
+
+// W32: HUD-бейдж — файл, задача, viewBox→мм, слои, последняя ошибка (клик — свернуть)
+const HUD = {file: '—', job: '—', jobStatus: '—', err: '', compact: false};
+function hudSet(patch) { Object.assign(HUD, patch); renderHud(); }
+function renderHud() {
+  const el = $('hud'); if (!el) return;
+  const px = S.width || 0, mm = Number($('widthMm')?.value) || 0;
+  const scale = px ? (mm / px).toFixed(4) : '—';
+  const head = `файл: ${HUD.file} · задача: ${HUD.job} ${HUD.jobStatus}`;
+  el.textContent = HUD.compact ? head : [head,
+    `viewBox→mm: ${px}px → ${mm.toFixed(1)}мм (×${scale})`,
+    `слои: ${currentLayer()}`, `ошибка: ${HUD.err || '—'}`].join('\n');
+}
+$('hud')?.addEventListener('click', () => { HUD.compact = !HUD.compact; renderHud(); });
+$('widthMm')?.addEventListener('change', renderHud);
+renderHud();
