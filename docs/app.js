@@ -58,8 +58,7 @@ function setImages(before, after, width, height) {
     const img = $(id); img.src = src;
     img.style.width = `${width}px`; img.style.height = `${height}px`; });
   resizeCanvas($('overlay'),width,height); $('emptyState').style.display = 'none';
-  $('beforeImage').style.clipPath='inset(0 50% 0 0)';
-  $('afterImage').style.clipPath='inset(0 0 0 50%)';
+  setCurtain(50);
   $('curtainLine').style.width='1.5px';
   $('dimensionText').textContent = `${width} × ${height} px`; drawOverlay(); }
 async function loadDemo() {
@@ -79,8 +78,7 @@ $('techSummary').textContent='Демо · 3 области';}async function dete
   $('dstMode')?.classList.remove('active'); S.editContour=false; S.vertex=null;
   ['beforeImage','afterImage'].forEach(id => { $(id).removeAttribute('src'); });
   $('zoom').value = '1'; $('imageStage').style.transform = 'translate(0px,0px) scale(1)';
-  $('beforeImage').style.clipPath='inset(0 50% 0 0)';
-  $('afterImage').style.clipPath='inset(0 0 0 50%)'; $('curtain').value = '50';
+  setCurtain(50); $('curtain').value = '50';
   $('curtainLine').style.left = '50%'; $('areaList').replaceChildren();
   $('spoolOrder').replaceChildren(); $('emptyState').style.display = 'flex';
   $('imageStage').style.display = 'none';
@@ -243,9 +241,7 @@ function fitToScreen() {
   frame.ondragleave=()=>frame.classList.remove('drop-target');
   frame.ondrop=e=>{e.preventDefault();frame.classList.remove('drop-target');
     const file=e.dataTransfer.files[0]; if(file)loadFile(file).catch(err=>alert(err.message));};
-  $('curtain').oninput = e => { const p=Number(e.target.value);
-    $('beforeImage').style.clipPath=`inset(0 ${100-p}% 0 0)`;
-    $('afterImage').style.clipPath=`inset(0 0 0 ${p}%)`; $('curtainLine').style.left = `${p}%`; };
+  $('curtain').oninput = e => setCurtain(Number(e.target.value));
   $('zoom').onchange = e => { S.zoom=Number(e.target.value); applyView(); };
   $('zoom').replaceChildren(...Array.from({length:80},(_,i)=>
     new Option(`${(i+1)*10}%`,((i+1)/10).toFixed(1))));
@@ -273,3 +269,12 @@ function fitToScreen() {
   document.querySelectorAll('[data-export]').forEach(b => b.onclick = () =>
     exportFile(b.dataset.export).catch(e => alert(e.message))); } bind(); detectServer();
 
+// W22: строгое разделение зон. Слева от курсора — Before (растр + исходный контур),
+// справа — After (только растр стежков: ткань + стежки, без исходного контура).
+function setCurtain(p) {
+  p = Math.max(0, Math.min(100, p));
+  $('beforeImage').style.clipPath = `inset(0 ${100 - p}% 0 0)`;
+  $('afterImage').style.clipPath = `inset(0 0 0 ${p}%)`;
+  $('vectorLayer').style.clipPath = `inset(0 ${100 - p}% 0 0)`;
+  $('curtainLine').style.left = `${p}%`;
+}
