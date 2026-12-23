@@ -92,6 +92,8 @@ def _build_plan(gw: int, gh: int, palette: tuple[RGB, ...], cmap: array,
     stitches = []
     for reg in ordered:
         _check_cancel(cancel, "plan")
+        if reg.area <= 0:  # W08: пустой регион пропускается до оцифровки
+            continue
         stitches.extend(Stitch(*s[:6], s.width*factor, s.region_id)
                         for s in _digitize_region(reg, conf)
                         if math.hypot(s.x1-s.x0, s.y1-s.y0) * conf.mm_per_px >= 0.4)
