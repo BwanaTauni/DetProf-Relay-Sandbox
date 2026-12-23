@@ -74,7 +74,8 @@ h1, h2, h3 {
 /* ————— каркас страницы: контент слева, липкие списки справа ————— */
 .view { flex: 1; }
 .shell {
-  max-width: 1120px;
+  width: 1120px;
+  max-width: 100%;
   margin: 22px auto 40px;
   padding: 0 28px;
   display: grid;
@@ -116,6 +117,11 @@ h1, h2, h3 {
 .art-row .date { width: 88px; flex: none; font-size: 13px; color: var(--muted); }
 .art-row h3 { font-size: 19px; margin: 0 0 4px; }
 .art-row p { margin: 0; font-size: 14px; color: var(--muted); }
+.art-row h3 .tag {
+  display: block;
+  width: fit-content;
+  margin: 6px 0 0;
+}
 .tag {
   display: inline-block;
   font-size: 11px;
@@ -492,6 +498,12 @@ body:not(.admin-mode) {
   font-weight: 600;
 }
 .rail .list a.cat { cursor: pointer; }
+.rail .list li { flex-wrap: wrap; }
+.rail .list a, .rail .list span {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
 
 /* ————— W10: плавающая панель On-Air (правый нижний угол) ————— */
 .onair-bar {

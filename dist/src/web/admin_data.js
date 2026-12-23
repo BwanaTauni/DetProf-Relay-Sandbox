@@ -29,22 +29,47 @@ export const PAGES = [
 ];
 
 export const TABLES = [
-  { name: "admins", icon: "◉", fallbackCols: ["id", "email", "created_at"] },
-  { name: "articles", icon: "▤",
+  { name: "articles", icon: "▤", title: "Статьи",
+    desc: "лента, рубрики, авторы",
     fallbackCols: ["id", "title", "tag", "date", "author", "body", "lead"] },
-  { name: "gyms", icon: "▣",
+  { name: "gyms", icon: "▣", title: "Клубы",
+    desc: "залы, адреса, участники",
     fallbackCols: ["id", "name", "schedule", "members", "note"] },
-  {
-    name: "menu_items", icon: "☰",
-    fallbackCols: ["id", "kind", "name", "role", "label", "href"]
-  },
-  { name: "page_blocks", icon: "▦", fallbackCols: ["id", "page", "type", "ord", "props"] },
-  { name: "pages", icon: "▥", fallbackCols: ["id", "blocks"] },
-  { name: "schedule", icon: "▦", fallbackCols: ["id", "day", "lesson", "time", "coach"] },
-  { name: "site_settings", icon: "⚙", fallbackCols: ["key", "value"] }
+  { name: "schedule", icon: "◷", title: "Расписание",
+    desc: "дни, занятия, тренеры",
+    fallbackCols: ["id", "day", "lesson", "time", "coach"] },
+  { name: "menu_items", icon: "☰", title: "Команда и меню",
+    desc: "тренеры, роли, ссылки",
+    fallbackCols: ["id", "kind", "name", "role", "label", "href"] },
+  { name: "page_blocks", icon: "▦", title: "Конструктор страниц",
+    desc: "блоки и их содержимое",
+    fallbackCols: ["id", "page", "type", "ord", "props"] },
+  { name: "site_settings", icon: "⚙", title: "Настройки и тема",
+    desc: "акценты, ссылки, контакты",
+    fallbackCols: ["key", "value"] },
+  { name: "admins", icon: "◉", title: "Администраторы",
+    desc: "доступ к панели",
+    fallbackCols: ["id", "email", "created_at"] },
+  { name: "pages", icon: "▥", title: "Страницы (служебная)",
+    desc: "структура страниц",
+    fallbackCols: ["id", "blocks"] }
 ];
 
 const CORE_PAGES = ["home", "team", "clubs", "articles"];
+
+export function dbStatus() {
+  const cfg = window.MAGMA_CONFIG_LOCAL || {};
+  const cloud = Boolean(cfg.SUPABASE_URL && cfg.SUPABASE_PUBLISHABLE_KEY);
+  return { ok: true,
+    label: cloud ? "Supabase: подключено" : "Демо-данные: локально" };
+}
+
+export function overviewCounts() {
+  let blocks = 0;
+  for (const page of CORE_PAGES) blocks += pageBlocks(page).length;
+  return { articles: tableRows("articles").length,
+    gyms: tableRows("gyms").length, blocks: blocks };
+}
 
 export function accentPresets() {
   return (CONFIG.accentPresets || []).slice();

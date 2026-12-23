@@ -12,7 +12,6 @@ import {
   adminNow,
   adminIn,
   adminOut,
-  resetDemo,
   blockCatalog,
   blockFields,
   pageBlocks,
@@ -24,7 +23,7 @@ import {
   themeSet
 } from "./admin_data.js";
 import { toast } from "./ui.js";
-import { signIn } from "./db.js";
+import { signIn, getSettings } from "./db.js";
 
 const state = {
   table: "articles",
@@ -67,10 +66,31 @@ const STYLE = [
   "padding:10px 14px;border-bottom:1px solid var(--adm-line,#2e2e2e)}\n",
   ".studio .studio-bar input[type=text]{flex:1;min-width:180px;max-width:420px}\n",
   ".studio .chip{border:1px solid var(--adm-line,#2e2e2e);border-radius:999px;",
-  "padding:3px 10px;font-size:12px;color:var(--adm-muted,#a3a3a3)}
-",
-  ".studio .chip.ok{color:#4ade80;border-color:#4ade80}
-",
+  "padding:3px 10px;font-size:12px;color:var(--adm-muted,#a3a3a3)}\n",
+  ".studio .chip.ok{color:#4ade80;border-color:#4ade80}\n",
+  ".studio .palette{display:flex;gap:8px;align-items:center;",
+  "padding:10px 14px;flex-wrap:wrap}\n",
+  ".studio .palette .lbl{font-size:12px;color:var(--adm-muted,#a3a3a3);",
+  "margin-right:6px}\n",
+  ".studio .palette .sw{width:22px;height:22px;border-radius:50%;",
+  "border:1px solid var(--adm-line,#2e2e2e);cursor:pointer}\n",
+  ".studio .palette .sw.active{outline:2px solid #fff;outline-offset:2px}\n",
+  ".text-modal{position:fixed;inset:0;background:rgba(0,0,0,.55);",
+  "display:flex;align-items:center;justify-content:center;z-index:60}\n",
+  ".text-modal-box{width:min(720px,92vw);background:var(--adm-panel,#1f1f1f);",
+  "border:1px solid var(--adm-line,#2e2e2e);border-radius:12px;padding:16px}\n",
+  ".text-modal-head{font-size:12px;color:var(--adm-muted,#a3a3a3);",
+  "margin:0 0 8px}\n",
+  ".text-modal-box textarea{width:100%;height:320px;resize:vertical;",
+  "box-sizing:border-box;padding:10px;border-radius:8px;",
+  "border:1px solid var(--adm-line,#2e2e2e);background:transparent;",
+  "color:inherit;font:inherit}\n",
+  ".text-modal-foot{display:flex;gap:8px;justify-content:flex-end;",
+  "margin-top:12px}\n",
+  ".grid .cell-long{cursor:pointer;text-align:left;max-width:260px;",
+  "overflow:hidden;text-overflow:ellipsis;white-space:nowrap;",
+  "background:transparent;border:1px dashed var(--adm-line,#2e2e2e);",
+  "border-radius:6px;padding:3px 8px;color:inherit;font:inherit}\n",
   ".studio .grid-wrap{flex:1;overflow:auto;padding:0 14px 10px}\n",
   ".studio .grid{width:100%;border-collapse:collapse;font-size:13px}\n",
   ".studio .grid th{position:sticky;top:0;text-align:left;cursor:pointer;",
@@ -183,7 +203,6 @@ function renderIconRail() {
     'title="Конструктор блоков"' + (t ? ' class="active"' : "") + ">✎</button>" +
     '<div class="spacer"></div>' +
     '<button type="button" data-act="theme" title="Тема">◐</button>' +
-    '<button type="button" data-act="reset" title="Сбросить демо">↺</button>' +
     '<button type="button" data-act="logout" title="Выйти">⏻</button></aside>';
 }
 
@@ -247,10 +266,13 @@ function shellAction(view, act) {
     toggleTheme(view);
     return;
   }
-  if (act === "reset") {
-    resetDemo();
-    toast("Демо-данные сброшены");
-    renderStudio(view);
+  if (act === "accent") {
+    const color = btn.dataset.color;
+    void setCell("site_settings", "accent", "value", color).then((ok) => {
+      toast(ok ? "Акцент сохранён" : "Ошибка сохранения");
+      renderMain(view);
+    });
+    return;
   }
 }
 
@@ -267,8 +289,22 @@ function renderMain(view) {
   bindTableView(view, def);
 }
 
+const ACCENTS = ["#2563eb", "#0284c7", "#0d9488", "#16a34a",
+  "#4f46e5", "#7c3aed", "#b45309", "#475569"];
+
+function renderAccentPalette() {
+  const cur = getSettings().accent || "";
+  return '<div class="palette"><span class="lbl">Акцент сайта</span>' +
+    ACCENTS.map((c) => '<button type="button" data-act="accent" ' +
+      'data-color="' + c + '" class="sw' + (c === cur ? " active" : "") +
+      '" style="background:' + c + '" title="' + c + '"></button>').join("") +
+    "</div>";
+}
+
 function renderTableView(def) {
-  return renderToolbar() + '<div class="grid-wrap"><table class="grid">' +
+  return renderToolbar() +
+    (def.name === "site_settings" ? renderAccentPalette() : "") +
+    '<div class="grid-wrap"><table class="grid">' +
     renderGridHead(def) + renderGridBody(def) + "</table></div>" +
     renderPager();
 }
@@ -329,6 +365,44 @@ function renderGridHead(def) {
     cells + "</tr></thead>";
 }
 
+const LONG_COLS = { body: 1, lead: 1, text: 1, description: 1 };
+
+function isLongText(col, value) {
+  return Boolean(LONG_COLS[col]) &&
+    String(value === undefined ? "" : value).length > 50;
+}
+
+function closeTextModal() {
+  const box = document.getElementById("text-modal");
+  if (box && box.parentNode) box.parentNode.removeChild(box);
+}
+
+function openTextModal(view, id, col, value) {
+  closeTextModal();
+  const box = document.createElement("div");
+  box.id = "text-modal";
+  box.className = "text-modal";
+  box.innerHTML = '<div class="text-modal-box">' +
+    '<div class="text-modal-head">' + esc(col) + "</div>" +
+    '<textarea id="text-modal-area"></textarea>' +
+    '<div class="text-modal-foot">' +
+    '<button type="button" class="btn ghost" id="text-modal-cancel">' +
+    "Отмена</button>" +
+    '<button type="button" class="btn solid" id="text-modal-save">' +
+    "Сохранить</button></div></div>";
+  document.body.appendChild(box);
+  const area = box.querySelector("#text-modal-area");
+  area.value = value;
+  box.querySelector("#text-modal-cancel")
+    .addEventListener("click", closeTextModal);
+  box.querySelector("#text-modal-save").addEventListener("click", async () => {
+    const ok = await setCell(state.table, id, col, area.value);
+    toast(ok ? "Сохранено" : "Только чтение");
+    closeTextModal();
+    renderMain(view);
+  });
+}
+
 function renderGridBody(def) {
   const rows = pageSlice(gridRows());
   if (!rows.length) {
@@ -340,6 +414,11 @@ function renderGridBody(def) {
     const cells = cols.map((c) => {
       const val = r[c] === undefined ? "" : r[c];
       if (!isEditable(def.name, c)) return "<td>" + esc(val) + "</td>";
+      if (isLongText(c, val)) {
+        return '<td><button type="button" class="cell-long" data-id="' +
+          esc(r.id) + '" data-col="' + c + '">' +
+          esc(String(val).slice(0, 50)) + "…</button></td>";
+      }
       return '<td><input class="cell" data-id="' + esc(r.id) +
         '" data-col="' + c + '" value="' + esc(val) + '"></td>';
     }).join("");
@@ -415,6 +494,14 @@ function bindGridCells(view, def) {
         input.dataset.col, input.value);
       toast(ok ? "Сохранено" : "Только чтение");
       renderMain(view);
+    });
+  }
+  for (const btn of view.querySelectorAll(".cell-long")) {
+    btn.addEventListener("click", () => {
+      const rec = tableRows(state.table)
+        .find((r) => String(r.id) === String(btn.dataset.id));
+      openTextModal(view, btn.dataset.id, btn.dataset.col,
+        rec ? rec[btn.dataset.col] : "");
     });
   }
   for (const box of view.querySelectorAll(".row-check")) {
