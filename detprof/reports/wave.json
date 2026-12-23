@@ -1,9 +1,9 @@
 {
- "wave": "CODE:docs/editor.js,docs/app.js,MAP.md",
- "opened": "2026-12-23T18:51:33+00:00",
+ "wave": "CODE:docs/index.html,docs/style.css,MAP.md",
+ "opened": "2026-12-23T18:52:40+00:00",
  "allow": [
-  "docs/editor.js",
-  "docs/app.js",
+  "docs/index.html",
+  "docs/style.css",
   "MAP.md"
  ],
  "snapshot": {
@@ -13,7 +13,7 @@
   ".gitignore": "b3775ae33698825cd16f935ded25613ab2526692be555383c78700a285a760ee",
   "AGENT.md": "3c526216ce3e37ae788dab431d840c5b2d7b6aca6ab05fc4e761e5fd4774ad61",
   "CONSTITUTION.md": "cbadfe6762a4ce853093226a6d5c9821bdf8804a328a45966bdd67823d612b23",
-  "MAP.md": "f3e8ef4c851bf4c18af263ac88605b3635f23bb800d66f38e461c03b77af779e",
+  "MAP.md": "e45a30d70d3ee8810484ca55f6adc33a2a5673f1ca7e40cd39f9e7c83c08981a",
   "README.md": "5c52594ffcc8a8bc3228205ba2e5159fec856ab9cfddf7d7b75ff1e0c8c96f1f",
   "contracts/REGISTRY.json": "b3db3e60a72e3f5c6bbf5f7f7b3d5ff2a88f7753842a4bb37353046a5cf483c0",
   "demo/MAP.md": "fe291c088be149774ba9a98a2b976ba60de97011ef02628da143989bf8a9ee8b",
@@ -69,8 +69,8 @@
   "docs/ARCHITECTURE.md": "122321a040dde4f7c422e15c8ac542185be1135a1cbbdd9bfb4c6a58b40dc5c4",
   "docs/CAD_ROADMAP.md": "9e667f8ac83a0700e95cb31f42b9035bb4c9342a805ce3c11739d607b77183ca",
   "docs/HISTORY_CONSTITUTION_v31.md": "5a7f5d0c828bc5e97ab8d451304c80c45b8479597f79b6199c1c710238f40afb",
-  "docs/app.js": "cb01620309b7449b51a59fde947a3f4ba5b914936920effe9e013ef664fbcd0a",
-  "docs/editor.js": "127bf1557ca4cfcbd3220082b0ce7296b1b7f61e15a4aee0bc5c4327e054028d",
+  "docs/app.js": "a932c16a8efc1144d1ab1eca823f959aa820dabf514713ce926d3781543f5404",
+  "docs/editor.js": "a18af28dd35031b375b5fd6834270cdf6afa72107405aa21e7bde5a8cd362afa",
   "docs/index.html": "bbaa7e2f335eec4f7b6ff732184f627bac65d363e219ded09b4507141276b3ae",
   "docs/style.css": "e721cdcd24fc5d195ab88ae653615ea9521b3b6fe4132a271bc127a19dc8fc29",
   "fixtures/_stand/01.json": "5cec3e922fbc890c7e5753626c5befc8a19af9a31d753e2daade553051222fa1",
@@ -169,7 +169,7 @@
  },
  "backed": [
   "MAP.md",
-  "docs/app.js",
-  "docs/editor.js"
+  "docs/index.html",
+  "docs/style.css"
  ]
 }
