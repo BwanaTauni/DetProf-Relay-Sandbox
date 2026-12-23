@@ -39,7 +39,13 @@
   <button id="dstMode" class="mode" type="button">DST View</button> </div>
         <div class="layer-controls" role="group" aria-label="Слои холста">
   <label><input id="layerVector" type="checkbox" checked>Контур</label>
-  <label><input id="layerEmbroidery" type="checkbox" checked>Вышивка</label> </div>
+  <label><input id="layerEmbroidery" type="checkbox" checked>Вышивка</label>
+  <label><input id="layerSource" type="checkbox">Исходник</label>
+  <label><input id="layerFabric" type="checkbox" checked>Ткань</label>
+  <label><input id="layerStitch" type="checkbox" checked>Стежки</label>
+  <label><input id="layerTech" type="checkbox">DST-тех</label> </div>
+        <div id="regionControls" class="region-controls" aria-label="Управление областями"></div>
+        <div id="diagnosticsPanel" class="diagnostics-panel" aria-live="polite"></div>
         <div class="view-tools">
   <button id="fitView" class="icon-button" title="Вписать">⌗</button>
   <label>Масштаб <select id="zoom">

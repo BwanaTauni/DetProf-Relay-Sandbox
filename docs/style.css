@@ -208,3 +208,11 @@ h2 { margin: 5px 0 0; font-size: 18px; }
   .canvas-toolbar .view-tools { flex-wrap: wrap; gap: 8px; }
   #fitView { width: 32px; min-width: 32px; flex: 0 0 32px; white-space: nowrap; }
 }
+
+/* W21 UI_SHELL: переключатели слоёв, mount-точки и базовая адаптивность */
+.layer-controls { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; }
+.layer-controls label { white-space: nowrap; }
+.region-controls, .diagnostics-panel { margin-top: 8px; }
+@media (max-width: 720px) {
+  .layer-controls { font-size: 13px; }
+}
