@@ -230,3 +230,13 @@ h2 { margin: 5px 0 0; font-size: 18px; }
 /* состояние загрузки: полупрозрачный After во время расчёта (см. app.js) */
 #afterImage[style*="opacity"] { transition: opacity .2s ease; }
 #diagnosticsPanel:empty::before { content: 'Диагностика появится после расчёта'; opacity: .6; }
+
+/* W28 UNBOUNDED_CANVAS_VIEWPORT: холст фиксирован в окне, SVG масштабируется внутри него */
+.workarea { min-height: 0; min-width: 0; overflow: hidden; }
+.canvas-frame {
+  height: calc(100vh - 220px); min-height: 320px; max-height: 100%;
+  overflow: hidden; position: relative; }
+#imageStage { transform-origin: 0 0; max-width: none; }
+@media (max-width: 720px) {
+  .canvas-frame { height: calc(100vh - 260px); min-height: 260px; }
+}

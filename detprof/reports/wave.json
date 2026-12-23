@@ -1,9 +1,9 @@
 {
- "wave": "CODE:src/web/server.py,src/web/api.py,MAP.md",
- "opened": "2026-12-23T19:15:16+00:00",
+ "wave": "CODE:docs/index.html,docs/style.css,MAP.md",
+ "opened": "2026-12-23T19:15:35+00:00",
  "allow": [
-  "src/web/server.py",
-  "src/web/api.py",
+  "docs/index.html",
+  "docs/style.css",
   "MAP.md"
  ],
  "snapshot": {
@@ -13,7 +13,7 @@
   ".gitignore": "b3775ae33698825cd16f935ded25613ab2526692be555383c78700a285a760ee",
   "AGENT.md": "3c526216ce3e37ae788dab431d840c5b2d7b6aca6ab05fc4e761e5fd4774ad61",
   "CONSTITUTION.md": "cbadfe6762a4ce853093226a6d5c9821bdf8804a328a45966bdd67823d612b23",
-  "MAP.md": "2561806b1d001b8844a1cc0c8b0fb32e04c675cd1ce0616ac18b0aadb6ef7fee",
+  "MAP.md": "9c147f30607d318d2fab5a75584945109aef5b51bf42bd4d3a8cf65a4cb56551",
   "README.md": "5c52594ffcc8a8bc3228205ba2e5159fec856ab9cfddf7d7b75ff1e0c8c96f1f",
   "contracts/REGISTRY.json": "b3db3e60a72e3f5c6bbf5f7f7b3d5ff2a88f7753842a4bb37353046a5cf483c0",
   "demo/MAP.md": "fe291c088be149774ba9a98a2b976ba60de97011ef02628da143989bf8a9ee8b",
@@ -136,7 +136,7 @@
   "src/web/admin.js": "b4a7dbb57847b3904c911b4e664ffe1feee9e8d103097374a109b4c9e25fa0e1",
   "src/web/admin_content.js": "e5f8b6ca55d0c4468f129ff41ca4a0982303cab0cd2b85d282a6c8d251c40bcf",
   "src/web/admin_data.js": "a0c9204717e424b3eaaf5361043bf2ae2ee178f282b6dfd0d5559a910b48efcb",
-  "src/web/api.py": "647cad2ee44f987aa6e27ac70b39f4732d344f24d5e4bd66a65e18d53b2aa26d",
+  "src/web/api.py": "722eb2d8b74292a06c465c751e600907548b0fb4dda865bf3e8d32e52a75e205",
   "src/web/app.js": "2777c937ceef5bf45a18284d246ed9b8ddda99bd4046fa509989e8e2aab33dc0",
   "src/web/blocks.js": "37bf69384923d6a52899d8cb5e1df31b1f978a03d6889d38b4392f748b9a9077",
   "src/web/config.js": "130e03887f86cb916662fc9672e73a8bba4b4b4e1d1585ee455a1d4dea13a9f6",
@@ -144,7 +144,7 @@
   "src/web/index.html": "7f5cd36a0bb33943afb8f7630c99c5f31cba631220ea9b0026c3a69a583e77b7",
   "src/web/inline_edit.js": "4b74a967d9f14132f995af92265d41e1b071912ae625a1e3975930a0ece79487",
   "src/web/seed.js": "e49d4cebafb66a5b8c65623792fcca7c960493392a957b54a3cf48c30dabf17b",
-  "src/web/server.py": "9c0fb17da31c2a9bc60f494385312a3ee1a57c7963bc19f62f166766c7c5ddfd",
+  "src/web/server.py": "7bd40b7ba66a2282b6eee248448003b0fef6fa127898810ae63a929bf57668a8",
   "src/web/styles.css": "fe59bab2e3d689dce586c3873e296da62c6ac5aadf36fa1e67721b053f4356ec",
   "src/web/supabase_migration_v2.sql": "360b321f6795658ea396e3708c17bb5d73994ebc5f850aff04ff4f376a6122d4",
   "src/web/svg_replan.py": "78860bcef44be34a436fa5ca0249a9136c36b6748fc27e76e6c84a1e5f61f271",
@@ -169,7 +169,7 @@
  },
  "backed": [
   "MAP.md",
-  "src/web/api.py",
-  "src/web/server.py"
+  "docs/index.html",
+  "docs/style.css"
  ]
 }
