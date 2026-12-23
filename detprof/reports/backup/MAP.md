@@ -27,7 +27,7 @@ U web_index src/web/index.html - 80 -> raid:off bud:- entry:no nb:-
 E web_inline_edit web_ui # inline_edit.js: импортирует el, toast из ui.js
 E web_inline_edit web_db # inline_edit.js: импортирует getPageBlocks, updateBlockProps, loadRows, updateRow из db.js
 E web_inline_edit web_admin_content # inline_edit.js: подключает редакторы контента к панели
-U web_inline_edit src/web/inline_edit.js - 319 -> raid:off bud:- entry:no nb:web_ui,web_db,web_admin_content
+U web_inline_edit src/web/inline_edit.js - 366 -> raid:off bud:- entry:no nb:web_ui,web_db,web_admin_content
 U web_themes src/web/themes.css - 177 -> raid:off bud:- entry:no nb:-
 E web_styles web_themes # styles.css: @import тем админки themes.css
 U web_styles src/web/styles.css - 533 -> raid:off bud:- entry:no nb:web_themes
@@ -43,7 +43,7 @@ E web_app web_blocks # app.js: импортирует renderBlock из blocks.js
 E web_app web_db # app.js: импортирует данные и настройки из db.js
 E web_app web_ui # app.js: импортирует el, toast, каркас из ui.js
 E web_app web_admin # app.js: динамически импортирует admin.js (mountAdmin или default)
-U web_app src/web/app.js - 215 -> raid:off bud:- entry:no nb:web_blocks,web_db,web_ui,web_admin
+U web_app src/web/app.js - 229 -> raid:off bud:- entry:no nb:web_blocks,web_db,web_ui,web_admin
 E web_admin web_db # admin.js: вход signIn (Supabase Auth + rpc is_admin)
 E web_admin web_admin_data # admin.js: таблицы Studio, темы по email, блоки конструктора
 E web_admin web_ui # admin.js: импортирует toast из ui.js

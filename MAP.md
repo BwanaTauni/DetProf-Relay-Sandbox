@@ -30,7 +30,7 @@ E web_inline_edit web_admin_content # inline_edit.js: подключает ре�
 U web_inline_edit src/web/inline_edit.js - 366 -> raid:off bud:- entry:no nb:web_ui,web_db,web_admin_content
 U web_themes src/web/themes.css - 177 -> raid:off bud:- entry:no nb:-
 E web_styles web_themes # styles.css: @import тем админки themes.css
-U web_styles src/web/styles.css - 533 -> raid:off bud:- entry:no nb:web_themes
+U web_styles src/web/styles.css - 545 -> raid:off bud:- entry:no nb:web_themes
 U web_ui src/web/ui.js - 129 -> raid:off bud:- entry:no nb:-
 E web_db web_seed # db.js: SEED - резерв при заглушках/без сети; при ключах - пустое состояние до загрузки
 E web_db web_config # db.js: namespace-импорт config.js (CONFIG, SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, CLUB_FALLBACK)
@@ -48,7 +48,7 @@ E web_admin web_db # admin.js: вход signIn (Supabase Auth + rpc is_admin)
 E web_admin web_admin_data # admin.js: таблицы Studio, темы по email, блоки конструктора
 E web_admin web_ui # admin.js: импортирует toast из ui.js
 E web_admin web_inline_edit # admin.js: динамически импортирует inline_edit.js (On-Air)
-U web_admin src/web/admin.js - 677 -> raid:off bud:- entry:no nb:web_admin_data,web_db,web_ui,web_inline_edit
+U web_admin src/web/admin.js - 744 -> raid:off bud:- entry:no nb:web_admin_data,web_db,web_ui,web_inline_edit
 E web_admin_content web_db # admin_content.js: импортирует данные из db.js
 U web_admin_content src/web/admin_content.js - 254 -> raid:off bud:- entry:no nb:web_db
 E web_admin_data web_config # admin_data.js: импортирует CONFIG из config.js

@@ -66,6 +66,8 @@
 
 - W15: app.js (238) + inline_edit.js (366) — тело статьи как санитизированный HTML (без <script>/on*/javascript:), тумблер On-Air на всех маршрутах (body.dataset.route), клики по правимым ссылкам не уводят, rich-тела блоков правятся с сохранением innerHTML; QA 7/7 + 7/7
 
+- W16: admin.js (744) + styles.css (545) — дубль renderPalette устранён (renderAccentPalette), модалка textarea+Сохранить для длинных текстов (>50), сетка 1120px, перенос рубрик, бейдж строкой; QA 12/12
+
 ## BENCH
 - G4 (на старте): site_check/run медиана 0.119 мс (справочно, без блокировки)
 
