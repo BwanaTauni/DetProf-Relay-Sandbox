@@ -11,6 +11,8 @@ from src.embroidery.motifs import motif_quality_scale
 from src.embroidery.png_io import resize_nn, write_png_rgba
 from src.embroidery.renderer import _LAYERS, render_plan; from src.embroidery.shader import RenderConfig
 from src.web.svg_replan import edited_region, render_vector_plan as _render_plan
+from src.embroidery.regions import fit_document  # W33
+from src.embroidery.svg_io import load_svg  # W33
 _edited_region = edited_region
 class ApiState:
     """State for one in-memory browser session."""
@@ -90,6 +92,21 @@ def _svg_mm_size(text: str, width: int, height: int) -> tuple[float, float]:
     if long: return long*ratio, long
     long = 90.0
     return (long, long/ratio) if ratio >= 1 else (long*ratio, long)
+def _fitted_preview_svg(text: str) -> str:
+    """W33: превью источника в координатах вписанного холста (те же единицы, что у стежков)."""
+    doc = fit_document(load_svg(text))
+    w, h = f"{doc.width:g}", f"{doc.height:g}"
+    parts = [f'<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}" viewBox="0 0 {w} {h}">']
+    for shape in doc.shapes:
+        r, g, b = shape.rgb
+        d = " ".join("M" + " L".join(f"{x:.3f},{y:.3f}" for x, y in ring) + " Z"
+                     for poly in shape.polygons for ring in (poly,) if len(ring) >= 3)
+        if d:
+            parts.append(f'<path d="{d}" fill="rgb({r},{g},{b})" fill-rule="{shape.fill_rule}"/>')
+    parts.append("</svg>")
+    return "".join(parts)
+
+
 def load_file(state: ApiState, payload: dict[str, object]) -> dict[str, object]:
     """Plan an uploaded SVG/PNG and return source preview and editable regions."""
     state.rendered, state.last_plan, state.last_tech = b"", None, {}  # W27: без остатков прошлого файла
@@ -114,6 +131,8 @@ def load_file(state: ApiState, payload: dict[str, object]) -> dict[str, object]:
         physical_size = _svg_mm_size(text, plan.width, plan.height)
         data = text.encode("utf-8")
         mime = "image/svg+xml"
+        preview_url = _data_url(_fitted_preview_svg(text).encode("utf-8"), mime)
+    preview_url = None
     if mime == "image/png":
         long = 90.0; ratio = plan.width/max(plan.height, 1)
         physical_size = (long, long/ratio) if ratio >= 1 else (long*ratio, long)
@@ -122,7 +141,7 @@ def load_file(state: ApiState, payload: dict[str, object]) -> dict[str, object]:
     state.last_plan, state.last_tech = plan, {}
     return {"filename": name, "width": plan.width, "height": plan.height,
             "width_mm": physical_size[0], "height_mm": physical_size[1],
-            "preview": state.source_url, "regions": _region_json(plan.regions),
+            "preview": preview_url or state.source_url, "regions": _region_json(plan.regions),
             "palette": ["#%02x%02x%02x" % c for c in plan.palette]}
 def _png_bytes(plan: StitchPlan, material: str, texture: str,
                width_mm: float, height_mm: float, final: bool, cancel=None,
