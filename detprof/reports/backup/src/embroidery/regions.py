@@ -3,8 +3,10 @@ from __future__ import annotations
 
 import math
 from array import array; from collections import deque
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from src.embroidery.svg_io import Point, RGB, SvgDocument
+
+FIT_MARGIN = 0.125  # W11/W12: поле холста 10–15 %
 
 _PRIMARY_ANG = math.radians(-52.0)
 _TATAMI_ANGLES = tuple(math.radians(d) for d in (-52.0, -26.0, 0.0, 28.0, 56.0))
@@ -260,10 +262,26 @@ def point_in_region(region: Region, x: float, y: float) -> bool:
     edges=((a,b) for ring in region.outline for a,b in zip(ring,ring[1:]+ring[:1]))
     return sum((a[1]>y)!=(b[1]>y) and x<(b[0]-a[0])*(y-a[1])/(b[1]-a[1])+a[0]
                for a,b in edges)%2==1
+def fit_document(doc: SvgDocument, margin: float = FIT_MARGIN) -> SvgDocument:
+    """W11: центрирование и Fit-to-Canvas по истинному векторному bbox (фон не трогаем)."""
+    from src.embroidery.plan_helpers import fit_transform
+    pts = [p for s in doc.shapes if not s.is_background for r in s.polygons for p in r]
+    if not pts:
+        return doc
+    xs, ys = [p[0] for p in pts], [p[1] for p in pts]
+    k, dx, dy = fit_transform(min(xs), min(ys), max(xs), max(ys), doc.width, doc.height, margin)
+    def move(ring):
+        return tuple((x * k + dx, y * k + dy) for x, y in ring)
+    shapes = tuple(s if s.is_background else replace(s, polygons=tuple(move(r) for r in s.polygons))
+                   for s in doc.shapes)
+    return replace(doc, shapes=shapes)
+
+
 def extract_regions(doc: SvgDocument, work_scale: float = 1.0,
                     satin_max_hw: float = 13.5, min_area: int = 4
                     ) -> tuple[int, int, array, list[Region]]:
     """Split flattened SVG into classified connected regions ready for stitching."""
+    doc = fit_document(doc)
     gw, gh, smap, cmap = rasterize_document(doc, work_scale)
     outlines = tuple(s.polygons for s in doc.shapes)
     backgrounds = tuple(s.index for s in doc.shapes if s.is_background)

@@ -1,7 +1,8 @@
 """Pure-stdlib SVG parser (transforms, arcs, Beziers), flattener, and color clustering."""
 from __future__ import annotations
-import math, re, xml.etree.ElementTree as ET; from dataclasses import dataclass, replace
+import math, re, xml.etree.ElementTree as ET; from dataclasses import dataclass
 from src.embroidery.svg_colors import SVG_NAMED_COLORS
+FIT_MARGIN = 0.125  # W12: поле холста; само центрирование — regions.fit_document
 Point=tuple[float,float]; RGB=tuple[int,int,int]; Matrix=tuple[float,float,float,float,float,float]
 _ID: Matrix = (1.0, 0.0, 0.0, 1.0, 0.0, 0.0)
 _TOK_RE = re.compile(r"[MmLlHhVvCcSsQqTtAaZz]|[-+]?(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?")
@@ -198,6 +199,16 @@ def _primitive_polys(elem, tag, tol):
     n=max(12,min(128,int(math.ceil(math.pi*math.sqrt(max(rx,ry,1)/max(tol,.01))))))
     ring=tuple((cx+rx*math.cos(i*math.tau/n),cy+ry*math.sin(i*math.tau/n)) for i in range(n))
     return [ring] if rx>0 and ry>0 else []
+def _elem_tol(elem, base: float) -> float:
+    """W13: допуск флаттенизации по размеру элемента (оценка по числам атрибутов)."""
+    vals = [float(x) for x in _NUM_RE.findall(" ".join(elem.attrib.get(k, "") for k in
+            ("d", "points", "x", "y", "width", "height", "cx", "cy", "r", "rx", "ry")))]
+    if len(vals) < 2:
+        return base
+    ext = max(vals) - min(vals)
+    return min(base, max(ext * 0.02, 1e-3))
+
+
 def _walk(elem, pmat, fill, stroke, rule, op, flat_tol, gradients, canvas, out):
     tag = elem.tag.rsplit("}", 1)[-1]
     if tag in _SKIP: return
@@ -210,7 +221,7 @@ def _walk(elem, pmat, fill, stroke, rule, op, flat_tol, gradients, canvas, out):
     rule = st.get("fill-rule", elem.attrib.get("fill-rule", rule))
     if tag in ("path", "rect", "circle", "ellipse", "polygon", "polyline"):
         rgb = _resolve_fill(fill, gradients)
-        if polys := _primitive_polys(elem, tag, flat_tol):
+        if polys := _primitive_polys(elem, tag, _elem_tol(elem, flat_tol)):
             a,b,c,dm,e,f=mat; tf=tuple(tuple((a*x+c*y+e,b*x+dm*y+f) for x,y in r) for r in polys)
             if rgb is None and stroke:
                 rgb=_resolve_fill(stroke,gradients)
@@ -233,24 +244,6 @@ def _sanitize_svg(text: str) -> str:
     text=text.replace("\ufeff", "").replace("\u200b", "").replace("\x00", "")
     end=re.search(r"</svg\s*>",text,re.IGNORECASE)
     return text[:end.end()] if end else text
-FIT_MARGIN = 0.125  # W12: поле холста 10–15 % с каждой стороны
-def _fit_to_canvas(shapes: tuple[SvgShape, ...], width: float, height: float,
-                   margin: float = FIT_MARGIN) -> tuple[SvgShape, ...]:
-    """W11/W12: истинный bbox векторов -> центр холста с полем margin; фон не трогаем."""
-    pts = [p for s in shapes if not s.is_background for ring in s.polygons for p in ring]
-    if not pts or width <= 0 or height <= 0:
-        return shapes
-    x0, x1 = min(p[0] for p in pts), max(p[0] for p in pts)
-    y0, y1 = min(p[1] for p in pts), max(p[1] for p in pts)
-    bw, bh = max(x1 - x0, 1e-9), max(y1 - y0, 1e-9)
-    k = min(width * (1 - 2 * margin) / bw, height * (1 - 2 * margin) / bh)
-    dx, dy = (width - bw * k) / 2 - x0 * k, (height - bh * k) / 2 - y0 * k
-    def move(ring):
-        return tuple((p[0] * k + dx, p[1] * k + dy) for p in ring)
-    return tuple(s if s.is_background else replace(s, polygons=tuple(move(r) for r in s.polygons))
-                 for s in shapes)
-
-
 def load_svg(svg_text: str, color_tol: float = 28.0, flat_tol: float = 0.25) -> SvgDocument:
     root=ET.fromstring(_sanitize_svg(svg_text)); ox,oy,width,height=_canvas_box(root)
     rule = _parse_style(root.attrib.get("style", "")).get("fill-rule", "evenodd")
@@ -261,5 +254,4 @@ def load_svg(svg_text: str, color_tol: float = 28.0, flat_tol: float = 0.25) -> 
     palette, ids = _cluster_colors([it[0] for it in raw], color_tol)
     shapes=tuple(SvgShape(n,ids[n],palette[ids[n]],*item[1:])
                  for n,item in enumerate(raw))
-    shapes=_fit_to_canvas(shapes, width, height)
     return SvgDocument(width=width, height=height, palette=palette, shapes=shapes)
