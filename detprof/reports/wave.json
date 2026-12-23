@@ -1,9 +1,8 @@
 {
- "wave": "CODE:docs/index.html,docs/style.css,MAP.md",
- "opened": "2026-12-23T18:52:40+00:00",
+ "wave": "CODE:tests/test_core_regression.py,MAP.md",
+ "opened": "2026-12-23T18:52:58+00:00",
  "allow": [
-  "docs/index.html",
-  "docs/style.css",
+  "tests/test_core_regression.py",
   "MAP.md"
  ],
  "snapshot": {
@@ -71,8 +70,8 @@
   "docs/HISTORY_CONSTITUTION_v31.md": "5a7f5d0c828bc5e97ab8d451304c80c45b8479597f79b6199c1c710238f40afb",
   "docs/app.js": "a932c16a8efc1144d1ab1eca823f959aa820dabf514713ce926d3781543f5404",
   "docs/editor.js": "a18af28dd35031b375b5fd6834270cdf6afa72107405aa21e7bde5a8cd362afa",
-  "docs/index.html": "bbaa7e2f335eec4f7b6ff732184f627bac65d363e219ded09b4507141276b3ae",
-  "docs/style.css": "e721cdcd24fc5d195ab88ae653615ea9521b3b6fe4132a271bc127a19dc8fc29",
+  "docs/index.html": "6c3c9197a807148d108753cb7fcbd45a6592e108ff89bbf71d3fc05553da9e38",
+  "docs/style.css": "9adb6ebfa1fd71dfc538a1255e64981587f22bed5ab2d3c96eaa2b36b48cbf2f",
   "fixtures/_stand/01.json": "5cec3e922fbc890c7e5753626c5befc8a19af9a31d753e2daade553051222fa1",
   "fixtures/_stand/02.json": "9e761f03d782c81081d3fc683762531cb6c586a16b12df070be5f9e8a925a4dd",
   "fixtures/_stand/03.json": "b075e117c0832bd938c46c9f04b236f7cbe2c0235e1df977f4fc086b9e33e721",
@@ -169,7 +168,6 @@
  },
  "backed": [
   "MAP.md",
-  "docs/index.html",
-  "docs/style.css"
+  "tests/test_core_regression.py"
  ]
 }
