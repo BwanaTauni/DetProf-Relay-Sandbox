@@ -89,16 +89,21 @@ def _build_plan(gw: int, gh: int, palette: tuple[RGB, ...], cmap: array,
     ordered = _sewing_order(regions)
     factor = {"silky": 0.78, "plush": 1.65, "heavy": 2.35,
               "macro_relief": 1.45}.get(conf.texture, 1.0)
-    stitches = []
+    stitches, skipped = [], []  # W20: журнал пропусков с кодами причин
     for reg in ordered:
         _check_cancel(cancel, "plan")
         if reg.area <= 0:  # W08: пустой регион пропускается до оцифровки
+            skipped.append({"rid": reg.rid, "shape_id": reg.shape_id, "reason": "empty_area"})
             continue
-        stitches.extend(Stitch(*s[:6], s.width*factor, s.region_id)
-                        for s in _digitize_region(reg, conf)
-                        if math.hypot(s.x1-s.x0, s.y1-s.y0) * conf.mm_per_px >= 0.4)
-    return StitchPlan(gw, gh, palette, cmap, tuple(ordered), tuple(stitches),
-                      _compute_stats(ordered, stitches, palette, conf))
+        got = [Stitch(*s[:6], s.width*factor, s.region_id)
+               for s in _digitize_region(reg, conf)
+               if math.hypot(s.x1-s.x0, s.y1-s.y0) * conf.mm_per_px >= 0.4]
+        if not got:
+            skipped.append({"rid": reg.rid, "shape_id": reg.shape_id, "reason": "no_stitches"})
+        stitches.extend(got)
+    stats = _compute_stats(ordered, stitches, palette, conf)
+    stats["skipped"], stats["skipped_count"] = skipped, len(skipped)
+    return StitchPlan(gw, gh, palette, cmap, tuple(ordered), tuple(stitches), stats)
 def machine_stitches(plan: StitchPlan, mm_per_px: float = 0.145) -> tuple[Stitch, ...]:
     out = []
     for st in plan.stitches:

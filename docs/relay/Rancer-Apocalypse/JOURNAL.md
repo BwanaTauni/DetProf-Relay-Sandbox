@@ -45,3 +45,4 @@
 - W17 TIE_JUMP_ISOLATE (renderer.py): _clip_seg (Liang-Barsky) — стежки обрезаются по холсту, полностью внешние отбрасываются перед рисованием фотореалистичного слоя. tie/jump живут только в dst_io (уже изолированы), dst_io не менялся. Юнит-проверка функции: 3 случая ок.
 - W18 MOTIF_FILL_BASIC (motifs.py): обязательный edge run по _trace_rings (каждая 2-я точка кольца) для circles/diamonds.
 - W19 MOTIF_FILL_WAVE (motifs.py): edge run расширен на все мотивы (weave/wave/cross тоже). Не сделано: выделенные генераторы в satin.py (отдельное проектирование); coverage-тест не добавлен (новый файл вне волны) — только smoke по фениксу: все мотивы дают стежки.
+- W20 COVERAGE_DIAG (planner.py): stats["skipped"] — журнал пропусков с кодами empty_area / no_stitches; stats["skipped_count"]. Стежки не меняются. Не сделано: порог заполнения «fill ≥ threshold» per-region — не реализован (нужно решение о пороге); regions.py не менялся.
