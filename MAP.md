@@ -1,4 +1,4 @@
-# MAP v3 | project=DetProf-stand | entry=src/nodes/site_check.py | loc=38/80
+# MAP v3 | project=DetProf-stand | entry=- | loc=33/80
 # legend: U=node E=edge A=asset | col2: *=под пломбой -=живой | col5: -> = без договорных стыков (техзона) | bud:- = бюджета нет
 U config detprof/config.py - 101 -> raid:off bud:- entry:no nb:seals,cli
 U relay detprof/relay.py - 185 -> raid:off bud:- entry:no nb:config,seals
@@ -21,40 +21,23 @@ U build detprof/build.py - 248 -> raid:off bud:- entry:no nb:bench,config,fixtur
 U brief detprof/brief.py - 99 -> raid:off bud:- entry:no nb:config,seals,wavelock
 U wavelock detprof/wavelock.py - 220 -> raid:off bud:- entry:no nb:config,seals
 U gate_util detprof/gate_util.py - 153 -> raid:off bud:- entry:no nb:config,probe,heatmap,fixtures
-U site_check src/nodes/site_check.py - 193 -> raid:off bud:- entry:yes nb:site_rules
-U site_rules src/site_rules.py - 173 -> raid:off bud:- entry:no nb:-
-U web_index src/web/index.html - 80 -> raid:off bud:- entry:no nb:-
-E web_inline_edit web_ui # inline_edit.js: импортирует el, toast из ui.js
-E web_inline_edit web_db # inline_edit.js: импортирует getPageBlocks, updateBlockProps, loadRows, updateRow из db.js
-E web_inline_edit web_admin_content # inline_edit.js: подключает редакторы контента к панели
-U web_inline_edit src/web/inline_edit.js - 366 -> raid:off bud:- entry:no nb:web_ui,web_db,web_admin_content
-U web_themes src/web/themes.css - 177 -> raid:off bud:- entry:no nb:-
-E web_styles web_themes # styles.css: @import тем админки themes.css
-U web_styles src/web/styles.css - 545 -> raid:off bud:- entry:no nb:web_themes
-U web_ui src/web/ui.js - 129 -> raid:off bud:- entry:no nb:-
-E web_db web_seed # db.js: SEED - резерв при заглушках/без сети; при ключах - пустое состояние до загрузки
-E web_db web_config # db.js: namespace-импорт config.js (CONFIG, SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, CLUB_FALLBACK)
-U web_db src/web/db.js - 800 -> raid:off bud:- entry:no nb:web_seed,web_config
-U web_seed src/web/seed.js - 193 -> raid:off bud:- entry:no nb:-
-U web_config src/web/config.js - 18 -> raid:off bud:- entry:no nb:-
-E web_blocks web_admin_content # blocks.js: редакторы контента + renderBlock для обеих форм блоков
-U web_blocks src/web/blocks.js - 308 -> raid:off bud:- entry:no nb:web_admin_content
-E web_app web_blocks # app.js: импортирует renderBlock из blocks.js
-E web_app web_db # app.js: импортирует данные и настройки из db.js
-E web_app web_ui # app.js: импортирует el, toast, каркас из ui.js
-E web_app web_admin # app.js: динамически импортирует admin.js (mountAdmin или default)
-U web_app src/web/app.js - 229 -> raid:off bud:- entry:no nb:web_blocks,web_db,web_ui,web_admin
-E web_admin web_db # admin.js: вход signIn (Supabase Auth + rpc is_admin)
-E web_admin web_admin_data # admin.js: таблицы Studio, темы по email, блоки конструктора
-E web_admin web_ui # admin.js: импортирует toast из ui.js
-E web_admin web_inline_edit # admin.js: динамически импортирует inline_edit.js (On-Air)
-U web_admin src/web/admin.js - 800 -> raid:off bud:- entry:no nb:web_admin_data,web_db,web_ui,web_inline_edit
-E web_admin_content web_db # admin_content.js: импортирует данные из db.js
-U web_admin_content src/web/admin_content.js - 254 -> raid:off bud:- entry:no nb:web_db
-E web_admin_data web_config # admin_data.js: импортирует CONFIG из config.js
-E web_admin_data web_blocks # admin_data.js: импортирует BLOCK_TYPES из blocks.js
-E web_admin_data web_db # admin_data.js: импортирует данные из db.js
-U web_admin_data src/web/admin_data.js - 468 -> raid:off bud:- entry:no nb:web_config,web_blocks,web_db
-U pages_sql supabase/migrations/001_pages_blocks.sql - 138 -> raid:off bud:- entry:no nb:-
-U core_tests tests/test_core_regression.py - 51 -> raid:off bud:- entry:no nb:site_check
-U web_migration_v2 src/web/supabase_migration_v2.sql - 160 -> [create if not exists pages, page_blocks; alter page_blocks (show_title, title_color, settings, slot); демо-данные on conflict do nothing] | nb:-
+U emb_svg_io src/embroidery/svg_io.py - 246 -> raid:off bud:- entry:no nb:emb_regions,emb_planner,emb_shader,emb_cli,emb_svg_colors
+U emb_svg_colors src/embroidery/svg_colors.py - 151 -> raid:off bud:- entry:no nb:emb_svg_io
+U emb_png_io src/embroidery/png_io.py - 179 -> raid:off bud:- entry:no nb:emb_renderer,emb_planner
+U emb_regions src/embroidery/regions.py - 249 -> raid:off bud:- entry:no nb:emb_svg_io,emb_satin,emb_tatami,emb_motifs,emb_planner
+U emb_satin src/embroidery/satin.py - 228 -> raid:off bud:- entry:no nb:emb_regions,emb_tatami,emb_motifs,emb_planner,emb_renderer,emb_dst_io
+U emb_tatami src/embroidery/tatami.py - 164 -> raid:off bud:- entry:no nb:emb_regions,emb_satin,emb_motifs,emb_planner
+U emb_motifs src/embroidery/motifs.py - 187 -> raid:off bud:- entry:no nb:emb_regions,emb_satin,emb_tatami,emb_planner,web_api
+U emb_planner src/embroidery/planner.py - 237 -> raid:off bud:- entry:no nb:emb_svg_io,emb_png_io,emb_regions,emb_satin,emb_tatami,emb_motifs,emb_renderer,emb_cli,emb_dst_io,emb_tracer,emb_plan_helpers
+U emb_plan_helpers src/embroidery/plan_helpers.py - 107 -> raid:off bud:- entry:no nb:emb_regions,emb_satin,emb_tatami,emb_motifs
+U emb_tracer src/embroidery/tracer.py - 88 -> raid:off bud:- entry:no nb:emb_planner
+U emb_dst_io src/embroidery/dst_io.py - 250 -> raid:off bud:- entry:no nb:emb_planner,emb_satin,emb_cli
+U emb_shader src/embroidery/shader.py - 195 -> raid:off bud:- entry:no nb:emb_svg_io,emb_renderer,emb_cli
+U emb_renderer src/embroidery/renderer.py - 245 -> raid:off bud:- entry:no nb:emb_planner,emb_png_io,emb_satin,emb_shader,emb_cli
+U emb_cli src/embroidery/cli.py - 189 -> raid:off bud:- entry:yes nb:emb_planner,emb_renderer,emb_shader,emb_svg_io,emb_dst_io
+U web_api src/web/api.py - 224 -> raid:off bud:- entry:no nb:emb_dst_io,emb_planner,emb_png_io,emb_renderer,emb_shader,emb_svg_io,emb_motifs,web_svg_replan
+U web_svg_replan src/web/svg_replan.py - 130 -> raid:off bud:- entry:no nb:web_api,web_vector_plan,emb_planner,emb_regions
+U web_vector_plan src/web/vector_plan.py - 82 -> raid:off bud:- entry:no nb:emb_planner,web_svg_replan
+U web_server src/web/server.py - 118 -> raid:off bud:- entry:yes nb:web_api
+U web_app docs/app.js - 250 -> raid:off bud:- entry:yes nb:-
+U web_editor docs/editor.js - 166 -> raid:off bud:- entry:no nb:-

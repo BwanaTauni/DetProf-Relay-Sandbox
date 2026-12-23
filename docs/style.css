@@ -41,6 +41,19 @@ button { cursor: pointer; }
   display: flex; align-items: center; justify-content: space-between;
 }
 .canvas-toolbar { min-height: 46px; padding-bottom: 12px; }
+.layer-controls { display:flex; flex-wrap:nowrap; white-space:nowrap; align-items:center;
+  justify-content:center; gap:4px; flex-shrink:0; }
+.layer-controls label { position:relative; cursor:pointer; padding:7px 9px;
+  border:1px solid var(--line); border-radius:6px; color:var(--muted); white-space:nowrap; }
+.layer-controls input { position:absolute; opacity:0; }
+.layer-controls input:checked { color:var(--accent); }
+.layer-controls label:has(input:checked) { color:var(--accent); border-color:var(--accent); }
+.layer-controls label:has(input:focus-visible) { outline:2px solid var(--accent); }
+#vectorLayer { display:none; position:absolute; inset:0; z-index:3; width:100%; height:100%;
+  pointer-events:none; }
+.vector-on #vectorLayer { display:block; }
+.image-off #beforeImage, .embroidery-off #afterImage { display:none; }
+.embroidery-off #curtainLine { display:none; }
 .canvas-toolbar > div:first-child { display: flex; flex-direction: column; gap: 4px; }
 .eyebrow { color: #7e8a9c; font: 10px 'DM Mono', monospace; letter-spacing: .13em; }
 .view-tools { gap: 14px; color: var(--muted); font-size: 11px; }
@@ -172,8 +185,26 @@ h2 { margin: 5px 0 0; font-size: 18px; }
   .workspace { grid-template-columns: minmax(0, 1fr) 340px; }
   .workarea { padding: 12px 14px; }
 }
+@media (max-width: 1200px) {
+  .canvas-toolbar { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:8px; }
+  .canvas-toolbar > div:first-child { grid-column:1; }
+  .canvas-toolbar .view-modes { grid-column:2; }
+  .layer-controls, .canvas-toolbar .view-tools { grid-column:1 / -1; }
+  .canvas-toolbar .view-tools { justify-content:space-between; }
+}
 @media (max-width: 900px) {
   .workspace { grid-template-columns: 1fr; }
   .sidebar { border-top: 1px solid var(--line); border-left: 0; }
   .canvas-frame { min-height: 55vh; }
+}
+@media (max-width: 600px) {
+  .canvas-frame { min-height: min(55svh, 520px); }
+  .topbar { height: auto; min-height: 60px; gap: 10px; padding: 10px; }
+  .brand > span:last-child { letter-spacing: .06em; }
+  .canvas-toolbar { grid-template-columns: minmax(0, 1fr) auto; gap: 6px; }
+  .view-modes { min-width: 0; gap: 3px; }
+  .view-modes .mode { padding: 6px 4px; font-size: 10px; white-space: nowrap; }
+  .layer-controls { max-width: 100%; overflow-x: auto; justify-content: flex-start; }
+  .canvas-toolbar .view-tools { flex-wrap: wrap; gap: 8px; }
+  #fitView { width: 32px; min-width: 32px; flex: 0 0 32px; white-space: nowrap; }
 }
