@@ -28,12 +28,12 @@ U emb_regions src/embroidery/regions.py - 249 -> raid:off bud:- entry:no nb:emb_
 U emb_satin src/embroidery/satin.py - 228 -> raid:off bud:- entry:no nb:emb_regions,emb_tatami,emb_motifs,emb_planner,emb_renderer,emb_dst_io
 U emb_tatami src/embroidery/tatami.py - 164 -> raid:off bud:- entry:no nb:emb_regions,emb_satin,emb_motifs,emb_planner
 U emb_motifs src/embroidery/motifs.py - 187 -> raid:off bud:- entry:no nb:emb_regions,emb_satin,emb_tatami,emb_planner,web_api
-U emb_planner src/embroidery/planner.py - 237 -> raid:off bud:- entry:no nb:emb_svg_io,emb_png_io,emb_regions,emb_satin,emb_tatami,emb_motifs,emb_renderer,emb_cli,emb_dst_io,emb_tracer,emb_plan_helpers
+U emb_planner src/embroidery/planner.py - 250 -> raid:off bud:- entry:no nb:emb_svg_io,emb_png_io,emb_regions,emb_satin,emb_tatami,emb_motifs,emb_renderer,emb_cli,emb_dst_io,emb_tracer,emb_plan_helpers
 U emb_plan_helpers src/embroidery/plan_helpers.py - 107 -> raid:off bud:- entry:no nb:emb_regions,emb_satin,emb_tatami,emb_motifs
 U emb_tracer src/embroidery/tracer.py - 88 -> raid:off bud:- entry:no nb:emb_planner
 U emb_dst_io src/embroidery/dst_io.py - 250 -> raid:off bud:- entry:no nb:emb_planner,emb_satin,emb_cli,emb_dst_routes
 U emb_shader src/embroidery/shader.py - 196 -> raid:off bud:- entry:no nb:emb_svg_io,emb_renderer,emb_cli
-U emb_renderer src/embroidery/renderer.py - 261 -> raid:off bud:- entry:no nb:emb_planner,emb_png_io,emb_satin,emb_shader,emb_cli
+U emb_renderer src/embroidery/renderer.py - 264 -> raid:off bud:- entry:no nb:emb_planner,emb_png_io,emb_satin,emb_shader,emb_cli
 U emb_cli src/embroidery/cli.py - 189 -> raid:off bud:- entry:yes nb:emb_planner,emb_renderer,emb_shader,emb_svg_io,emb_dst_io
 U web_api src/web/api.py - 224 -> raid:off bud:- entry:no nb:emb_dst_io,emb_planner,emb_png_io,emb_renderer,emb_shader,emb_svg_io,emb_motifs,web_svg_replan
 U web_svg_replan src/web/svg_replan.py - 130 -> raid:off bud:- entry:no nb:web_api,web_vector_plan,emb_planner,emb_regions

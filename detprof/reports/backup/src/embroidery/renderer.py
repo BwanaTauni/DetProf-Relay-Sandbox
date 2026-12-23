@@ -25,6 +25,7 @@ _AA = 0.85
 _INV_AA = 1.0 / _AA
 _MAX_THREAD_HW = 7.0  # 14 render px ~= 1.4 mm at the 10 px/mm output scale.
 _UM, _VM, _SM, _TM = LUT_U - 1, LUT_V - 1, LUT_SPEC - 1, LUT_TWIST - 1
+_LAYERS = ("full", "fabric", "stitch", "tech")  # W03: слои без источника
 
 
 def _paint_recessed_base(plan: StitchPlan, rgba: bytearray, zbuf: array,
@@ -200,21 +201,36 @@ def _make_profiles(tbl: ThreadTables) -> tuple[tuple[object, ...], ...]:
             (tbl.u_h_tat, tbl.u_sn_tat, tbl.u_zn_tat, tbl.u_ao_tat, tbl.spec_tat, 8.0) + tail)
 
 
+def _keep_stitch(layer: str, kind: int) -> bool:
+    """W03: фотореалистичная строчка (stitch) отделена от технического слоя (tech)."""
+    if layer == "full":
+        return True
+    if layer == "fabric":
+        return False
+    if layer == "stitch":
+        return kind != KIND_UNDERLAY
+    return kind == KIND_UNDERLAY
+
+
 def render_plan(plan: StitchPlan, cfg: RenderConfig | None = None
                 ) -> tuple[int, int, bytearray]:
     """Render a StitchPlan into an 8-bit RGBA bytearray with transparent background."""
     conf = RenderConfig() if cfg is None else cfg
+    if conf.layer not in _LAYERS:
+        raise ValueError(f"unknown render layer: {conf.layer}")
     sc, pad = conf.scale, conf.padding
     out_w, out_h = int(math.ceil(plan.width * sc)) + 2 * pad, int(
         math.ceil(plan.height * sc)) + 2 * pad
     rgba, zbuf = bytearray(out_w * out_h * 4), array("H", [0] * (out_w * out_h))
     tbl, mats = build_tables(conf), [lift_thread_color(c) for c in plan.palette]
-    if conf.recessed_base:
+    if conf.recessed_base and conf.layer in ("full", "fabric"):
         _paint_recessed_base(plan, rgba, zbuf, out_w, out_h, sc, pad, mats)
     profs, tw_k = _make_profiles(tbl), conf.twist_freq * LUT_TWIST / max(1.0, sc)
     reg_rank, n_regs = {r.rid: i for i, r in enumerate(plan.regions)}, max(1, len(plan.regions))
     sdx, sdy = conf.shadow_offset[0] * sc, conf.shadow_offset[1] * sc
     for idx, st in enumerate(plan.stitches):
+        if not _keep_stitch(conf.layer, st.kind):
+            continue
         x0, y0 = st.x0 * sc + pad, st.y0 * sc + pad
         dx, dy = (st.x1 - st.x0) * sc, (st.y1 - st.y0) * sc
         ln = math.hypot(dx, dy)

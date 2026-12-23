@@ -5,7 +5,7 @@ import math
 from array import array
 from pathlib import Path
 
-from src.embroidery.planner import StitchPlan
+from src.embroidery.planner import RenderCancelled, StitchPlan
 from src.embroidery.png_io import composite_bg, write_png_rgba
 from src.embroidery.satin import KIND_SATIN, KIND_UNDERLAY
 from src.embroidery.shader import (
@@ -212,7 +212,7 @@ def _keep_stitch(layer: str, kind: int) -> bool:
     return kind == KIND_UNDERLAY
 
 
-def render_plan(plan: StitchPlan, cfg: RenderConfig | None = None
+def render_plan(plan: StitchPlan, cfg: RenderConfig | None = None, cancel=None
                 ) -> tuple[int, int, bytearray]:
     """Render a StitchPlan into an 8-bit RGBA bytearray with transparent background."""
     conf = RenderConfig() if cfg is None else cfg
@@ -229,6 +229,8 @@ def render_plan(plan: StitchPlan, cfg: RenderConfig | None = None
     reg_rank, n_regs = {r.rid: i for i, r in enumerate(plan.regions)}, max(1, len(plan.regions))
     sdx, sdy = conf.shadow_offset[0] * sc, conf.shadow_offset[1] * sc
     for idx, st in enumerate(plan.stitches):
+        if cancel is not None and idx % 256 == 0 and cancel():
+            raise RenderCancelled("render")
         if not _keep_stitch(conf.layer, st.kind):
             continue
         x0, y0 = st.x0 * sc + pad, st.y0 * sc + pad
@@ -254,8 +256,9 @@ def render_plan(plan: StitchPlan, cfg: RenderConfig | None = None
 
 
 def render_to_png(plan: StitchPlan, path: str | Path,
-                  cfg: RenderConfig | None = None, compress_level: int = 3) -> tuple[int, int]:
+                  cfg: RenderConfig | None = None, compress_level: int = 3,
+                  cancel=None) -> tuple[int, int]:
     """Render a StitchPlan and write the resulting RGBA PNG to disk."""
-    w, h, rgba = render_plan(plan, cfg)
+    w, h, rgba = render_plan(plan, cfg, cancel)
     write_png_rgba(path, w, h, rgba, compress_level=compress_level)
     return w, h
