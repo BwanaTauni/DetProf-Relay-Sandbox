@@ -18,14 +18,14 @@ class RenderConfig:
     scale: float = 3.0
     padding: int = 8
     light_dir: tuple[float, float, float] = (-0.28, -0.62, 0.73)
-    twist_strength: float = 0.042
+    twist_strength: float = 0.024  # W34: меньше периодической модуляции — без «бревенчатых» полос
     twist_freq: float = 0.48
     jitter_tatami: float = 0.032
     jitter_satin: float = 0.056
     shadow_strength: float = 0.28
     shadow_offset: tuple[float, float] = (0.35, 0.48)
-    satin_arch: float = 0.62
-    tatami_arch: float = 0.56
+    satin_arch: float = 0.50  # W34: мягче выгиб нормалей
+    tatami_arch: float = 0.46
     recessed_base: bool = True
     background: RGB | None = None
     material: str = "rayon"
@@ -121,7 +121,8 @@ def build_tables(cfg: RenderConfig) -> ThreadTables:
         u = i / (LUT_U - 1)
         e = _clamp(min(u, 1.0 - u) / 0.09)
         taper.append(1.0 / (0.74 + 0.26 * (e * e * (3.0 - 2.0 * e))))
-    power = {"silky": 25.0, "plush": 6.0, "heavy": 8.0,
+    power = {"silky": 16.0, "plush": 6.0,  # W34: шире блик у шёлка
+             "heavy": 8.0,
              "macro_relief": 16.0}.get(cfg.texture, 12.0)
     spec_t = tuple((i / (LUT_SPEC - 1)) ** power for i in range(LUT_SPEC))
     spec_s = tuple((i / (LUT_SPEC - 1)) ** max(4.0, power - 1.0)

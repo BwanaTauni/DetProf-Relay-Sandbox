@@ -32,7 +32,7 @@ U emb_planner src/embroidery/planner.py - 257 -> raid:off bud:- entry:no nb:emb_
 U emb_plan_helpers src/embroidery/plan_helpers.py - 116 -> raid:off bud:- entry:no nb:emb_regions,emb_satin,emb_tatami,emb_motifs
 U emb_tracer src/embroidery/tracer.py - 88 -> raid:off bud:- entry:no nb:emb_planner
 U emb_dst_io src/embroidery/dst_io.py - 250 -> raid:off bud:- entry:no nb:emb_planner,emb_satin,emb_cli,emb_dst_routes
-U emb_shader src/embroidery/shader.py - 196 -> raid:off bud:- entry:no nb:emb_svg_io,emb_renderer,emb_cli
+U emb_shader src/embroidery/shader.py - 197 -> raid:off bud:- entry:no nb:emb_svg_io,emb_renderer,emb_cli
 U emb_renderer src/embroidery/renderer.py - 318 -> raid:off bud:- entry:no nb:emb_planner,emb_png_io,emb_satin,emb_shader,emb_cli
 U emb_cli src/embroidery/cli.py - 189 -> raid:off bud:- entry:yes nb:emb_planner,emb_renderer,emb_shader,emb_svg_io,emb_dst_io
 U web_api src/web/api.py - 251 -> raid:off bud:- entry:no nb:emb_dst_io,emb_regions,emb_planner,emb_png_io,emb_renderer,emb_shader,emb_svg_io,emb_motifs,web_svg_replan
