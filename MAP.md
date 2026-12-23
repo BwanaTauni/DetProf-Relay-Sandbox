@@ -24,12 +24,12 @@ U gate_util detprof/gate_util.py - 153 -> raid:off bud:- entry:no nb:config,prob
 U emb_svg_io src/embroidery/svg_io.py - 265 -> raid:off bud:- entry:no nb:emb_regions,emb_planner,emb_shader,emb_cli,emb_svg_colors
 U emb_svg_colors src/embroidery/svg_colors.py - 151 -> raid:off bud:- entry:no nb:emb_svg_io
 U emb_png_io src/embroidery/png_io.py - 179 -> raid:off bud:- entry:no nb:emb_renderer,emb_planner
-U emb_regions src/embroidery/regions.py - 272 -> raid:off bud:- entry:no nb:emb_svg_io,emb_satin,emb_tatami,emb_motifs,emb_planner
+U emb_regions src/embroidery/regions.py - 290 -> raid:off bud:- entry:no nb:emb_svg_io,emb_satin,emb_tatami,emb_motifs,emb_planner
 U emb_satin src/embroidery/satin.py - 228 -> raid:off bud:- entry:no nb:emb_regions,emb_tatami,emb_motifs,emb_planner,emb_renderer,emb_dst_io
 U emb_tatami src/embroidery/tatami.py - 164 -> raid:off bud:- entry:no nb:emb_regions,emb_satin,emb_motifs,emb_planner
 U emb_motifs src/embroidery/motifs.py - 187 -> raid:off bud:- entry:no nb:emb_regions,emb_satin,emb_tatami,emb_planner,web_api
 U emb_planner src/embroidery/planner.py - 252 -> raid:off bud:- entry:no nb:emb_svg_io,emb_png_io,emb_regions,emb_satin,emb_tatami,emb_motifs,emb_renderer,emb_cli,emb_dst_io,emb_tracer,emb_plan_helpers
-U emb_plan_helpers src/embroidery/plan_helpers.py - 107 -> raid:off bud:- entry:no nb:emb_regions,emb_satin,emb_tatami,emb_motifs
+U emb_plan_helpers src/embroidery/plan_helpers.py - 116 -> raid:off bud:- entry:no nb:emb_regions,emb_satin,emb_tatami,emb_motifs
 U emb_tracer src/embroidery/tracer.py - 88 -> raid:off bud:- entry:no nb:emb_planner
 U emb_dst_io src/embroidery/dst_io.py - 250 -> raid:off bud:- entry:no nb:emb_planner,emb_satin,emb_cli,emb_dst_routes
 U emb_shader src/embroidery/shader.py - 196 -> raid:off bud:- entry:no nb:emb_svg_io,emb_renderer,emb_cli

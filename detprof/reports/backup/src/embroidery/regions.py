@@ -80,6 +80,28 @@ def _downsample_maps(src_s: array, src_c: array, sw: int, sh: int,
             if counts:
                 sid,cid=max(counts,key=counts.get); i=y*gw+x; smap[i],cmap[i]=sid,cid
     return smap,cmap
+def _rescue_lost_shapes(doc: SvgDocument, smap: array, cmap: array, gw: int, gh: int) -> int:
+    """W10: фигура без единого пикселя сетки рисуется по своему контуру, деталь не теряется."""
+    fx, fy = gw / max(doc.width, 1e-9), gh / max(doc.height, 1e-9)
+    present, rescued = set(smap), 0
+    for shape in doc.shapes:
+        if shape.is_background or shape.index in present:
+            continue
+        for ring in shape.polygons:
+            n = len(ring)
+            for i in range(n):
+                (ax, ay), (bx, by) = ring[i], ring[(i + 1) % n]
+                ax, ay, bx, by = ax * fx, ay * fy, bx * fx, by * fy
+                steps = int(math.hypot(bx - ax, by - ay) * 2) + 1
+                for k in range(steps + 1):
+                    t = k / steps
+                    px, py = int(ax + (bx - ax) * t), int(ay + (by - ay) * t)
+                    if 0 <= px < gw and 0 <= py < gh and smap[py * gw + px] == -1:
+                        smap[py * gw + px], cmap[py * gw + px] = shape.index, shape.color_id
+                        rescued += 1
+    return rescued
+
+
 def rasterize_document(doc: SvgDocument, work_scale: float = 1.0
                        ) -> tuple[int, int, array, array]:
     """Supersample SVG fills at 1200px minimum, then retain dominant subpixel paint."""
@@ -97,6 +119,7 @@ def rasterize_document(doc: SvgDocument, work_scale: float = 1.0
                       shape.index,shape.color_id)
             if active: active=[(x+s,s,ye,w) for x,s,ye,w in active if ye>y]
     if sw!=gw or sh!=gh: smap,cmap=_downsample_maps(smap,cmap,sw,sh,gw,gh)
+    _rescue_lost_shapes(doc,smap,cmap,gw,gh)
     return gw,gh,smap,cmap
 def _chamfer_pass(dist: array, bw: int, bh: int, rev: bool) -> int:
     ys, xs = (range(bh - 1, -1, -1), range(bw - 1, -1, -1)) if rev else (range(bh), range(bw))

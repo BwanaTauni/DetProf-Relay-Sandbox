@@ -1,9 +1,9 @@
 {
- "wave": "CODE:src/embroidery/regions.py,src/embroidery/svg_io.py,MAP.md",
- "opened": "2026-12-23T18:37:42+00:00",
+ "wave": "CODE:src/embroidery/regions.py,src/embroidery/plan_helpers.py,MAP.md",
+ "opened": "2026-12-23T18:38:53+00:00",
  "allow": [
   "src/embroidery/regions.py",
-  "src/embroidery/svg_io.py",
+  "src/embroidery/plan_helpers.py",
   "MAP.md"
  ],
  "snapshot": {
@@ -13,7 +13,7 @@
   ".gitignore": "b3775ae33698825cd16f935ded25613ab2526692be555383c78700a285a760ee",
   "AGENT.md": "3c526216ce3e37ae788dab431d840c5b2d7b6aca6ab05fc4e761e5fd4774ad61",
   "CONSTITUTION.md": "cbadfe6762a4ce853093226a6d5c9821bdf8804a328a45966bdd67823d612b23",
-  "MAP.md": "437885c7ca1ac6e3725abd66a6dbaba019004d0aacd8777757266a58787b6b23",
+  "MAP.md": "17a53b19a3c92f696ee751a705dbdf5e370cd0ef2192c115b2667accf7124e79",
   "README.md": "5c52594ffcc8a8bc3228205ba2e5159fec856ab9cfddf7d7b75ff1e0c8c96f1f",
   "contracts/REGISTRY.json": "b3db3e60a72e3f5c6bbf5f7f7b3d5ff2a88f7753842a4bb37353046a5cf483c0",
   "demo/MAP.md": "fe291c088be149774ba9a98a2b976ba60de97011ef02628da143989bf8a9ee8b",
@@ -122,7 +122,7 @@
   "src/embroidery/plan_helpers.py": "7516173c4edd19bf4844a61668c1464407b8da779b8f729a531fd21ef85b5095",
   "src/embroidery/planner.py": "bc33c222905e8ea49d68031c255767290b57a4ce4ff4f16e2170329fd2dbc332",
   "src/embroidery/png_io.py": "818160d441bfa6ea65ec515100dc0082c258c863f4eea25cb3f3a055aedb724b",
-  "src/embroidery/regions.py": "5bd4ba08c8c4d3aab1c43696e5f25855dab6b68d81286ff035f6f1a217fb68ba",
+  "src/embroidery/regions.py": "c7619fa410c5d81ded7b21e2028aaa2bd68dcdc066e39fb3dcfa9ca109fb4256",
   "src/embroidery/renderer.py": "f62654250b44aedfd6e0f4f611cac78ad9fbe82aec39c76a7d60d08074b72969",
   "src/embroidery/satin.py": "a1ed01ad3f6fc3baad59aaa960eb68c12196762aba2415b8daff64af198ff1fc",
   "src/embroidery/satin_safety.py": "a316fba5037893218c1cef63950957f559e7c336f5985e5717d00f2300459eb6",
@@ -169,7 +169,7 @@
  },
  "backed": [
   "MAP.md",
-  "src/embroidery/regions.py",
-  "src/embroidery/svg_io.py"
+  "src/embroidery/plan_helpers.py",
+  "src/embroidery/regions.py"
  ]
 }

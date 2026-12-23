@@ -1,8 +1,9 @@
 """Fallback digitizing and physical-size helpers."""
 from __future__ import annotations
 import math
-from typing import Any
-from src.embroidery.regions import Region
+from typing import TYPE_CHECKING, Any
+if TYPE_CHECKING:
+    from src.embroidery.regions import Region
 from src.embroidery.satin import Stitch, KIND_SATIN
 def scale_for_width(svg_width: float, target_mm: float = 70.0) -> float:
     """Return working pixels per SVG unit at 10 pixels per millimeter."""
@@ -105,3 +106,11 @@ def digitize_region(reg: Region, cfg: Any) -> list[Stitch]:
     if not out and reg.mode.startswith("satin_"):
         out = centerline_stitches(reg, cfg.satin_width)
     return _push_compensate(out, push_mm, cfg.mm_per_px)
+
+
+def fit_transform(x0: float, y0: float, x1: float, y1: float, width: float, height: float,
+                  margin: float) -> tuple[float, float, float]:
+    """W11: масштаб k и сдвиг (dx, dy): bbox вписан в холст с полем margin и отцентрирован."""
+    bw, bh = max(x1 - x0, 1e-9), max(y1 - y0, 1e-9)
+    k = min(width * (1 - 2 * margin) / bw, height * (1 - 2 * margin) / bh)
+    return k, (width - bw * k) / 2 - x0 * k, (height - bh * k) / 2 - y0 * k
