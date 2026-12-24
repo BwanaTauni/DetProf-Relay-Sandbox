@@ -140,3 +140,6 @@ RUN | 2026-12-24T10:16:21+00:00 | YELLOW | G1:ok,G2:ok,G3b:ok,G4:ok,G5:ok
 RUN | 2026-12-24T10:17:40+00:00 | YELLOW | G1:ok,G2:ok,G3b:ok,G4:ok,G5:ok
 RUN | 2026-12-24T10:19:48+00:00 | RED | G1:fail,G2:ok,G3b:ok,G4:ok,G5:ok
 RUN | 2026-12-24T10:23:14+00:00 | YELLOW | G1:ok,G2:ok,G3b:ok,G4:ok,G5:ok
+RUN | 2026-12-24T10:25:56+00:00 | RED | G1:fail,G2:ok,G3b:ok,G4:ok,G5:ok
+RUN | 2026-12-24T10:26:31+00:00 | RED | G1:fail,G2:ok,G3b:ok,G4:ok,G5:ok
+RUN | 2026-12-24T10:26:36+00:00 | YELLOW | G1:ok,G2:ok,G3b:ok,G4:ok,G5:ok
