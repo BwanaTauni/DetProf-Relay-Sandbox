@@ -147,8 +147,8 @@
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.beginPath(); ctx.rect(0, 0, x, R.canvas.height); ctx.clip();
     setWorld(R);
-    paintFabric(R);
-    paintSource(R, true);
+    if (R.layers.fabric) paintFabric(R);
+    if (R.layers.source) paintSource(R, true);
     ctx.restore();
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.fillStyle = '#ffffff';
@@ -164,6 +164,7 @@
     setWorld(R);
     paintAfter(R);
     if (R.split !== null) paintBeforeClipped(R);
+    if (R.split !== null && R.split >= 1) { setWorld(R); paintStitches(R); paintOverlays(R); } // W45: при 100% Before закрывает холст, вышивка поверх
   }
 
   function measure(R) {

@@ -1,9 +1,9 @@
 {
- "wave": "CODE:src/embroidery/plan_helpers.py,src/embroidery/svg_io.py,MAP.md",
- "opened": "2026-12-24T10:14:34+00:00",
+ "wave": "CODE:docs/canvas_render.js,docs/app.js,MAP.md",
+ "opened": "2026-12-24T10:16:27+00:00",
  "allow": [
-  "src/embroidery/plan_helpers.py",
-  "src/embroidery/svg_io.py",
+  "docs/canvas_render.js",
+  "docs/app.js",
   "MAP.md"
  ],
  "snapshot": {
@@ -129,7 +129,7 @@
   "src/embroidery/satin_safety.py": "a316fba5037893218c1cef63950957f559e7c336f5985e5717d00f2300459eb6",
   "src/embroidery/shader.py": "13abb5d87cfd8844c7e3b1158f33ebd0a92da88fddf42eaa206a014a7cc9a9de",
   "src/embroidery/svg_colors.py": "e4a001c052284061982748be1fe0f08c5218fc2998b99292b22c4154c4c72138",
-  "src/embroidery/svg_io.py": "24581b72d009468dc82d922f214b645c9bc77ccbdf3bb1c7987f752305249aef",
+  "src/embroidery/svg_io.py": "7a5f9c09c7a56457abf39e1c5e65f5ca4c76cf93ae7ea783960c8190886af5be",
   "src/embroidery/tatami.py": "f4231069b4302b41308c5142655539799133df78cb2fb568c30d4924084190be",
   "src/embroidery/tracer.py": "0a44c85db77109ea7768f3082466ebe11fc905e19d6ac5cd5f20a128435420a9",
   "src/nodes/site_check.py": "071d0fe81c3f5672c43092c8514ee4d5e2e808fe2e46a2d9d71fdf0fc3cccafe",
@@ -170,7 +170,7 @@
  },
  "backed": [
   "MAP.md",
-  "src/embroidery/plan_helpers.py",
-  "src/embroidery/svg_io.py"
+  "docs/app.js",
+  "docs/canvas_render.js"
  ]
 }
