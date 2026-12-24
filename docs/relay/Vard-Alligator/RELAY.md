@@ -4,7 +4,7 @@
 - session: Vard-Alligator
 - branch: arena/beb2b026-detprof-relay-sandbox
 - base: b982b09ece57d2c6fcc2181c31a108248ddb4bc5
-- waves_done: W35 (96d133e), W36 (b508305), W37 (e3a20e5), W38 (1431ffd), W39 (07e4dc2), W40 (см. git log)
+- waves_done: W35 (96d133e), W36 (b508305), W37 (e3a20e5), W38 (1431ffd), W39 (07e4dc2), W40 (см. git log), W41 (2006311, исправление db2af8c)
 - wave_open: нет
 - push: выполнен в arena/beb2b026-detprof-relay-sandbox по «Одобряю push»
 - seal: не перепечатана (SEAL-ID 8CF4D48A - Maurasi - Armageddon)
