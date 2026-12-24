@@ -82,6 +82,11 @@ function setPlan(plan) {
   renderer.setData(plan); $('emptyState').style.display = 'none';
   $('dimensionText').textContent = `${plan.width} × ${plan.height} px`;
   setCurtain(Number($('curtain').value)); syncLayers(); }
+// W41: новый план из последнего расчёта (стежки и контуры с правками) — без сброса S.regions
+async function refreshPlan() {
+  const res = await fetch('/api/plan_data'); const plan = await res.json();
+  if (!res.ok) throw Error(plan.error || `HTTP ${res.status}`);
+  setPlan(plan); }
 async function loadDemo() {
   S.regions = demoRegions.map(r => ({...r})); S.spools = [0, 1, 2];
   setPlan(demoPlan()); $('projectName').textContent = 'Dragon · демо';
