@@ -162,9 +162,12 @@
     ctx.fillRect(0, 0, R.canvas.width, R.canvas.height);
     if (!R.cache) return;
     setWorld(R);
-    paintAfter(R);
-    if (R.split !== null) paintBeforeClipped(R);
-    if (R.split !== null && R.split >= 1) { setWorld(R); paintStitches(R); paintOverlays(R); } // W45: при 100% Before закрывает холст, вышивка поверх
+    if (R.split !== null && R.split >= 1) { // W45: при 100% Before закрывает холст; вышивка рисуется один раз поверх
+      paintBeforeClipped(R); setWorld(R); paintStitches(R); paintOverlays(R);
+    } else {
+      paintAfter(R);
+      if (R.split !== null) paintBeforeClipped(R);
+    }
   }
 
   function measure(R) {
