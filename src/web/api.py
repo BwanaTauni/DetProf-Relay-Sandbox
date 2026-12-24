@@ -232,14 +232,14 @@ def dst_preview(state: ApiState, payload: dict[str, object]) -> dict[str, object
 def _pt(x: float, y: float) -> list[float]:
     """Округлить точку до 0.01 для компактного JSON."""
     return [round(x, 2), round(y, 2)]
-def _source_polylines(text: str) -> list[dict[str, object]]:
-    """W35: исходные контуры SVG в координатах вписанного холста (как у стежков)."""
+def _source_polylines(text: str, kx: float = 1.0, ky: float = 1.0) -> list[dict[str, object]]:
+    """W35: исходные контуры SVG в координатах вписанного холста (как у стежков); kx/ky — W40."""
     if not text:
         return []
     doc = fit_document(load_svg(text))
     return [{"color": "#%02x%02x%02x" % shape.rgb, "fill_rule": shape.fill_rule,
              "background": shape.is_background,
-             "polygons": [[[round(x, 3), round(y, 3)] for x, y in ring]
+             "polygons": [[[round(x * kx, 3), round(y * ky, 3)] for x, y in ring]
                           for ring in shape.polygons if len(ring) >= 3]}
             for shape in doc.shapes]
 _JUMP_PX = 2.2 / 0.145  # порог jump как у DST-энкодера: 22 единицы по 0.1 мм при 0.145 мм/px
@@ -266,10 +266,13 @@ def plan_data(state: ApiState) -> dict[str, object]:
     """W35: JSON для клиентского Canvas: контуры, регионы, стежки, цвета и прогресс."""
     if state.plan is None:
         raise ValueError("load a design first")
-    plan = state.plan
+    base = state.plan
+    # W40: после «Пересчитать» показываем последний расчёт (с правками); контуры — в его масштабе
+    plan = state.last_plan or base
+    kx, ky = plan.width / max(1, base.width), plan.height / max(1, base.height)
     return {"filename": state.filename, "width": plan.width, "height": plan.height,
             "palette": ["#%02x%02x%02x" % c for c in plan.palette],
-            "source": _source_polylines(state.source_text),
+            "source": _source_polylines(state.source_text, kx, ky),
             "regions": _region_json(plan.regions),
             "stitch_format": ["kind", "x0", "y0", "x1", "y1", "color", "region"],
             "stitches": _stitch_items(plan),

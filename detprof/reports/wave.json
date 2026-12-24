@@ -1,9 +1,8 @@
 {
- "wave": "CODE:src/embroidery/planner.py,src/embroidery/dst_routes.py,MAP.md",
- "opened": "2026-12-24T05:01:54+00:00",
+ "wave": "CODE:src/web/api.py,MAP.md",
+ "opened": "2026-12-24T05:07:16+00:00",
  "allow": [
-  "src/embroidery/planner.py",
-  "src/embroidery/dst_routes.py",
+  "src/web/api.py",
   "MAP.md"
  ],
  "snapshot": {
@@ -13,7 +12,7 @@
   ".gitignore": "b3775ae33698825cd16f935ded25613ab2526692be555383c78700a285a760ee",
   "AGENT.md": "3c526216ce3e37ae788dab431d840c5b2d7b6aca6ab05fc4e761e5fd4774ad61",
   "CONSTITUTION.md": "cbadfe6762a4ce853093226a6d5c9821bdf8804a328a45966bdd67823d612b23",
-  "MAP.md": "03cb47d0eb59524897c33c58d0f2119023bdee6ce044795150f7909bb70d2081",
+  "MAP.md": "bf691ab34784a42ce38d61cf681a9fc25613ee04a05bfd042de09ec8d320aa61",
   "README.md": "5c52594ffcc8a8bc3228205ba2e5159fec856ab9cfddf7d7b75ff1e0c8c96f1f",
   "contracts/REGISTRY.json": "b3db3e60a72e3f5c6bbf5f7f7b3d5ff2a88f7753842a4bb37353046a5cf483c0",
   "demo/MAP.md": "fe291c088be149774ba9a98a2b976ba60de97011ef02628da143989bf8a9ee8b",
@@ -118,7 +117,7 @@
   "src/.gitkeep": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
   "src/embroidery/cli.py": "9153c157498f0e985637844fb7f815bb5a58fe8d13c37b4d1387ac766f7bde73",
   "src/embroidery/dst_io.py": "4b2db442ce4fcdcf41fa6f8fc87ed5a7ca49b1ac45d054cc9c0b77a5d16feb01",
-  "src/embroidery/dst_routes.py": "8b72de95213918931642887ec1b0d3504098e02fa2840c754582dd8db8ec5f92",
+  "src/embroidery/dst_routes.py": "dad7c5225ed2f8a07f23af05ab088bb535e4916e2b6924422dfa03e85b4932a1",
   "src/embroidery/motifs.py": "930084797844d7aee811df87852c91abe05374c48e75f655ba9cc57f394a7238",
   "src/embroidery/plan_helpers.py": "06efda69f7945bb1b5ea20454c614de63ba450e9b809dc2ef41f29acbf279aab",
   "src/embroidery/planner.py": "9df14b28f74c1548b075c9a89a197e4583550ed27065165530426af9fdb9d61d",
@@ -170,7 +169,6 @@
  },
  "backed": [
   "MAP.md",
-  "src/embroidery/dst_routes.py",
-  "src/embroidery/planner.py"
+  "src/web/api.py"
  ]
 }

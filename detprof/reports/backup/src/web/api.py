@@ -1,0 +1,300 @@
+"""JSON and multipart API for the stdlib embroidery service."""
+from __future__ import annotations
+import base64, math, os, tempfile, re, xml.etree.ElementTree as ET
+from dataclasses import replace
+from pathlib import Path
+from src.embroidery.dst_io import _encode_body, export_dst, export_exp, export_pes, inspect_dst
+from src.embroidery.planner import (RenderCancelled, StitchConfig, StitchPlan, plan_embroidery,
+                                    plan_embroidery_png, tech_summary)
+from src.embroidery.svg_io import _sanitize_svg
+from src.embroidery.motifs import motif_quality_scale
+from src.embroidery.png_io import resize_nn, write_png_rgba
+from src.embroidery.satin import KIND_UNDERLAY  # W35: тип стежка для JSON плана
+from src.embroidery.renderer import _LAYERS, render_plan; from src.embroidery.shader import RenderConfig
+from src.web.svg_replan import edited_region, render_vector_plan as _render_plan
+from src.embroidery.regions import fit_document  # W33
+from src.embroidery.svg_io import load_svg  # W33
+_edited_region = edited_region
+class ApiState:
+    """State for one in-memory browser session."""
+    def __init__(self):
+        self.plan: StitchPlan | None = None
+        self.filename = "design.svg"
+        self.source_url = ""
+        self.source_text = ""  # W35: очищенный SVG-текст для контуров; пусто для PNG
+        self.rendered: bytes = b""
+        self.last_plan: StitchPlan | None = None
+        self.last_tech: dict[str, object] = {}
+def _data_url(data: bytes, mime: str) -> str:
+    return "data:" + mime + ";base64," + base64.b64encode(data).decode("ascii")
+def _mask_rings(region) -> tuple[tuple[tuple[int, int], ...], ...]:
+    """Trace cell boundaries when source SVG rings cannot represent a component."""
+    bw, bh, mask = region.bw, region.bh, region.mask
+    edges = {}
+    def add(a, b):
+        edges.setdefault(a, []).append(b)
+    for y in range(bh):
+        for x in range(bw):
+            i = y * bw + x
+            if not mask[i]:
+                continue
+            if y == 0 or not mask[i-bw]: add((x, y), (x+1, y))
+            if x+1 == bw or not mask[i+1]: add((x+1, y), (x+1, y+1))
+            if y+1 == bh or not mask[i+bw]: add((x+1, y+1), (x, y+1))
+            if x == 0 or not mask[i-1]: add((x, y+1), (x, y))
+    rings = []
+    while edges:
+        start = min(edges); point = start; ring = []
+        while point in edges:
+            ring.append((point[0]+region.bbox[0], point[1]+region.bbox[1]))
+            targets = edges[point]
+            next_point = targets.pop()
+            if not targets:
+                del edges[point]
+            point = next_point
+            if point == start:
+                break
+        if len(ring) >= 3: rings.append(tuple(ring))
+    return tuple(rings)
+def _region_json(regions) -> list[dict[str, object]]:
+    return [{"id":r.rid,"color":"#%02x%02x%02x"%r.rgb,"type":r.mode,
+             "angle":math.degrees(r.stitch_angle),"bbox":list(r.bbox),"area":r.area,
+             "enabled":not r.is_background,"is_background":r.is_background,
+             "shape_id":r.shape_id,"thumbnail":[[list(p) for p in ring]
+             for ring in (r.outline or _mask_rings(r))]} for r in regions]
+def _entry_exit_plan(plan, payload):
+    """Move each selected region's first and last stitches to serialized handles."""
+    settings=payload.get("regions",{}); stitches=list(plan.stitches)
+    for region in plan.regions:
+        item=settings.get(str(region.rid),{}) if isinstance(settings,dict) else {}
+        old=item.get("bbox",region.bbox)
+        for key,first in (("entry",True),("exit",False)):
+            point=item.get(key)
+            if not isinstance(point,(list,tuple)) or len(point)!=2: continue
+            ids=[i for i,s in enumerate(stitches) if s.region_id==region.rid]
+            if not ids: continue
+            index=ids[0] if first else ids[-1]; stitch=stitches[index]
+            x=region.bbox[0]+(float(point[0])-old[0])*region.bw/max(1,old[2]-old[0])
+            y=region.bbox[1]+(float(point[1])-old[1])*region.bh/max(1,old[3]-old[1])
+            stitches[index]=stitch._replace(**({"x0":x,"y0":y} if first else {"x1":x,"y1":y}))
+    return replace(plan,stitches=tuple(stitches))
+def _svg_mm_size(text: str, width: int, height: int) -> tuple[float, float]:
+    """Use declared physical SVG dimensions, otherwise normalize long side to 90 mm."""
+    root = ET.fromstring(_sanitize_svg(text)); units = {"mm": 1., "cm": 10., "in": 25.4,
+                                       "pt": 25.4/72, "pc": 25.4/6}
+    vals = []
+    for key in ("width", "height"):
+        match = re.fullmatch(r"\s*([0-9.]+)\s*(mm|cm|in|pt|pc)?\s*",
+                             root.attrib.get(key, ""))
+        vals.append(float(match[1])*units[match[2]] if match and match[2] else None)
+    ratio = width/max(height, 1)
+    if vals[0] and vals[1]: return vals[0], vals[1]
+    long = vals[0] or vals[1]
+    if long and vals[0]: return long, long/ratio
+    if long: return long*ratio, long
+    long = 90.0
+    return (long, long/ratio) if ratio >= 1 else (long*ratio, long)
+def _fitted_preview_svg(text: str) -> str:
+    """W33: превью источника в координатах вписанного холста (те же единицы, что у стежков)."""
+    doc = fit_document(load_svg(text))
+    w, h = f"{doc.width:g}", f"{doc.height:g}"
+    parts = [f'<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}" viewBox="0 0 {w} {h}">']
+    for shape in doc.shapes:
+        r, g, b = shape.rgb
+        d = " ".join("M" + " L".join(f"{x:.3f},{y:.3f}" for x, y in ring) + " Z"
+                     for poly in shape.polygons for ring in (poly,) if len(ring) >= 3)
+        if d:
+            parts.append(f'<path d="{d}" fill="rgb({r},{g},{b})" fill-rule="{shape.fill_rule}"/>')
+    parts.append("</svg>")
+    return "".join(parts)
+
+
+def load_file(state: ApiState, payload: dict[str, object]) -> dict[str, object]:
+    """Plan an uploaded SVG/PNG and return source preview and editable regions."""
+    state.rendered, state.last_plan, state.last_tech = b"", None, {}  # W27: без остатков прошлого файла
+    state.source_text = ""  # W35: контуры прошлого файла не должны пережить новую загрузку
+    name = str(payload.get("filename", "design.svg"))[:128]
+    data = payload.get("file", b"")
+    if isinstance(data, str):
+        data = data.encode("utf-8")
+    if not isinstance(data, bytes) or not data:
+        raise ValueError("upload a non-empty SVG or PNG file")
+    cfg = StitchConfig(underlay=False)
+    if name.lower().endswith(".png") or data.startswith(b"\x89PNG\r\n\x1a\n"):
+        fd, name_tmp = tempfile.mkstemp(suffix=".png"); os.close(fd)
+        try:
+            Path(name_tmp).write_bytes(data)
+            plan = plan_embroidery_png(name_tmp, cfg)
+        finally:
+            Path(name_tmp).unlink(missing_ok=True)
+        mime = "image/png"
+    else:
+        text = _sanitize_svg(data.decode("utf-8-sig"))
+        plan = plan_embroidery(text, cfg)
+        physical_size = _svg_mm_size(text, plan.width, plan.height)
+        data = text.encode("utf-8")
+        state.source_text = text  # W35
+        mime = "image/svg+xml"
+        preview_url = _data_url(_fitted_preview_svg(text).encode("utf-8"), mime)
+    preview_url = None
+    if mime == "image/png":
+        long = 90.0; ratio = plan.width/max(plan.height, 1)
+        physical_size = (long, long/ratio) if ratio >= 1 else (long*ratio, long)
+    state.plan, state.filename = plan, name
+    state.source_url = _data_url(data, mime)
+    state.last_plan, state.last_tech = plan, {}
+    return {"filename": name, "width": plan.width, "height": plan.height,
+            "width_mm": physical_size[0], "height_mm": physical_size[1],
+            "preview": preview_url or state.source_url, "regions": _region_json(plan.regions),
+            "palette": ["#%02x%02x%02x" % c for c in plan.palette]}
+def _png_bytes(plan: StitchPlan, material: str, texture: str,
+               width_mm: float, height_mm: float, final: bool, cancel=None,
+               layer: str = "full") -> bytes:
+    out_w, out_h = max(1, round(width_mm*10)), max(1, round(height_mm*10))
+    limit = 1000 if final else 680
+    factor = max(1.0, limit/max(out_w,out_h)) if final else min(1.0,limit/max(out_w,out_h))
+    out_w, out_h = round(out_w*factor), round(out_h*factor)
+    scale = max(1.1, out_w/plan.width, out_h/plan.height)
+    w, h, rgba = render_plan(plan, RenderConfig(scale=scale, padding=8,
+                      material=material, texture=texture, recessed_base=False, layer=layer), cancel)
+    if (w, h) != (out_w, out_h):
+        rgba = resize_nn(w, h, rgba, out_w, out_h)
+        w, h = out_w, out_h
+    with tempfile.TemporaryDirectory() as d:
+        path = Path(d) / "render.png"
+        write_png_rgba(path, w, h, rgba)
+        return path.read_bytes()
+def render(state: ApiState, payload: dict[str, object], cancel=None) -> dict[str, object]:
+    """Render an edited plan and return PNG data, regions and machine tech metrics."""
+    if state.plan is None:
+        raise ValueError("load a design first")
+    if cancel is not None and cancel():
+        raise RenderCancelled("render")
+    width_mm = float(payload.get("width_mm", state.plan.width*.145))
+    height_mm = float(payload.get("height_mm", state.plan.height*.145))
+    quality = str(payload.get("quality", "high" if payload.get("final_quality") else "fast"))
+    layer = str(payload.get("layer", "full"))  # W26: слой из переключателей UI
+    if layer not in _LAYERS:
+        raise ValueError(f"unknown layer: {layer}")
+    factor = motif_quality_scale(width_mm, height_mm, quality)
+    plan_payload = {**payload, "width_mm": width_mm*factor,
+                    "height_mm": height_mm*factor, "final_quality": quality == "high"}
+    plan = _entry_exit_plan(_render_plan(state.plan, plan_payload, state.source_url),
+                            plan_payload)
+    png = _png_bytes(plan, str(payload.get("material", "rayon")),
+                     str(payload.get("texture", "silky")), width_mm, height_mm,
+                     quality == "high", cancel, layer)
+    mmpp = width_mm/plan.width
+    _, counts, _, _, thread_mm = _encode_body(plan, mmpp, True)
+    nst, _, stops, trims = counts
+    tech = tech_summary(plan, mmpp, nst, trims, stops, thread_mm / 1000.0)
+    state.rendered, state.last_plan, state.last_tech = png, plan, tech
+    return {"preview": _data_url(png, "image/png"), "width": plan.width,
+            "height": plan.height,
+            "quality": quality,
+            "regions": _region_json(plan.regions), "tech": tech,
+            "layer": layer, "stats": {"skipped": plan.stats.get("skipped", [])}}
+def _dst_events(records: list[dict[str, object]]) -> list[dict[str, object]]:
+    events, x, y, i = [], 0, 0, 0
+    while i < len(records):
+        rec = records[i]; nx, ny = int(rec["x"]), int(rec["y"])
+        kind = str(rec["kind"]); trim = False
+        if kind == "jump" and i + 2 < len(records):
+            group = records[i:i+3]
+            trim = all(r["kind"] == "jump" and r["x"] == nx and r["y"] == ny
+                       for r in group)
+        events.append({"x0": x, "y0": y, "x1": nx, "y1": ny,
+                       "kind": "trim" if trim else kind})
+        x, y = nx, ny; i += 3 if trim else 1
+    return events
+def dst_preview(state: ApiState, payload: dict[str, object]) -> dict[str, object]:
+    """Return machine-coordinate stitch paths and DST event counts."""
+    if state.plan is None:
+        raise ValueError("load a design first")
+    plan = _render_plan(state.plan, payload, state.source_url)
+    mmpp = float(payload.get("width_mm", plan.width*.145))/plan.width
+    scale = mmpp * 10
+    paths = []
+    for stitch in plan.stitches:
+        paths.append({"x0": round((stitch.x0-plan.width/2)*scale),
+                      "y0": round(-(stitch.y0-plan.height/2)*scale),
+                      "x1": round((stitch.x1-plan.width/2)*scale),
+                      "y1": round(-(stitch.y1-plan.height/2)*scale),
+                      "color": stitch.color_id, "kind": stitch.kind})
+    _, counts, bounds, _, _ = _encode_body(plan, scale / 10, True)
+    with tempfile.TemporaryDirectory() as d:
+        dst = Path(d) / "preview.dst"
+        export_dst(plan, dst, scale / 10, minimize_stops=True)
+        records = inspect_dst(dst, include_records=True).get("records", [])
+    events = _dst_events(records)
+    return {"stitches": paths, "events": events, "jumps": counts[1],
+            "trims": counts[3], "color_changes": counts[2], "bounds_01mm": bounds}
+def _pt(x: float, y: float) -> list[float]:
+    """Округлить точку до 0.01 для компактного JSON."""
+    return [round(x, 2), round(y, 2)]
+def _source_polylines(text: str) -> list[dict[str, object]]:
+    """W35: исходные контуры SVG в координатах вписанного холста (как у стежков)."""
+    if not text:
+        return []
+    doc = fit_document(load_svg(text))
+    return [{"color": "#%02x%02x%02x" % shape.rgb, "fill_rule": shape.fill_rule,
+             "background": shape.is_background,
+             "polygons": [[[round(x, 3), round(y, 3)] for x, y in ring]
+                          for ring in shape.polygons if len(ring) >= 3]}
+            for shape in doc.shapes]
+_JUMP_PX = 2.2 / 0.145  # порог jump как у DST-энкодера: 22 единицы по 0.1 мм при 0.145 мм/px
+def _stitch_items(plan: StitchPlan) -> list[list[object]]:
+    """Стежки в порядке шитья; разрыв больше порога между концами соседних стежков — jump."""
+    out: list[list[object]] = []
+    end = None
+    for s in plan.stitches:
+        if end is not None and math.hypot(s.x0 - end[0], s.y0 - end[1]) > _JUMP_PX:
+            out.append(["jump", *_pt(*end), *_pt(s.x0, s.y0), s.color_id, s.region_id])
+        kind = "underlay" if s.kind == KIND_UNDERLAY else "stitch"
+        out.append([kind, *_pt(s.x0, s.y0), *_pt(s.x1, s.y1), s.color_id, s.region_id])
+        end = (s.x1, s.y1)
+    return out
+def _plan_steps(state: ApiState) -> list[dict[str, object]]:
+    """W35: 4 шага прогресса 1/4 SVG -> 2/4 Regions -> 3/4 Stitches -> 4/4 Route."""
+    plan = state.plan
+    done = [plan is not None, bool(plan and plan.regions), bool(plan and plan.stitches),
+            bool(state.last_tech)]
+    names = ["SVG", "Regions", "Stitches", "Route"]
+    return [{"text": f"{i}/4 {name}", "done": ok}
+            for i, (name, ok) in enumerate(zip(names, done), 1)]
+def plan_data(state: ApiState) -> dict[str, object]:
+    """W35: JSON для клиентского Canvas: контуры, регионы, стежки, цвета и прогресс."""
+    if state.plan is None:
+        raise ValueError("load a design first")
+    plan = state.plan
+    return {"filename": state.filename, "width": plan.width, "height": plan.height,
+            "palette": ["#%02x%02x%02x" % c for c in plan.palette],
+            "source": _source_polylines(state.source_text),
+            "regions": _region_json(plan.regions),
+            "stitch_format": ["kind", "x0", "y0", "x1", "y1", "color", "region"],
+            "stitches": _stitch_items(plan),
+            "progress": _plan_steps(state)}
+def export(state: ApiState, payload: dict[str, object], cancel=None) -> dict[str, object]:
+    """Generate an embroidery file or operator text sheet as base64."""
+    render(state, {**payload, "quality": "high", "final_quality": True}, cancel)
+    plan, kind = state.last_plan, str(payload.get("format", "DST")).upper()
+    mmpp = float(payload.get("width_mm", plan.width*.145))/plan.width
+    with tempfile.TemporaryDirectory() as d:
+        path = Path(d) / ("output." + kind.lower())
+        if kind == "DST":
+            export_dst(plan, path, mmpp)
+        elif kind == "PES":
+            export_pes(plan, path, mmpp, label=Path(state.filename).stem.upper())
+        elif kind == "EXP":
+            export_exp(plan, path, mmpp)
+        elif kind == "PNG":
+            path.write_bytes(state.rendered)
+        elif kind == "TXT":
+            text = state.last_tech
+            path.write_text("\n".join(f"{k}: {v}" for k, v in text.items()) + "\n",
+                            encoding="utf-8", newline="\n")
+        else:
+            raise ValueError("format must be DST, PES, EXP, PNG or TXT")
+        data = path.read_bytes()
+    return {"filename": Path(state.filename).stem + "." + kind.lower(),
+            "data": base64.b64encode(data).decode("ascii"), "bytes": len(data)}
