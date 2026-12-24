@@ -22,3 +22,4 @@
 - Уточнение: проверка «элемент виден» измеряет скрытый #curtainLine (app.js:178); линия раздела на снимках рисуется в холсте. Слои при 100% — открытый вопрос, см. SHOWCASE.html.
 - Отчёт: SHOWCASE.html, данные: assets/qa-results.json.
 
+- AUDIT W43 (read-only): профиль и причина пропусков — docs/relay/Vard-Alligator/AUDIT_W43.md. Правило заливки evenodd/nonzero не объясняет пропуски (расхождение 0.0% на phoenix и peas); причина не установлена. Регрессия скорости от W39 (dst_routes, crosses_background) подтверждена профилем.

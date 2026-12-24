@@ -1,17 +1,11 @@
 {
-  "cmd": "run",
-  "ts": "2026-12-24T09:45:31+00:00",
+  "cmd": "relay",
+  "ts": "2026-12-24T09:51:38+00:00",
   "seal_id": "8CF4D48A - Maurasi - Armageddon",
-  "gates": {
-    "G1": "ok",
-    "G2": "ok",
-    "G3b": "ok",
-    "G4": "ok",
-    "G5": "ok"
-  },
-  "color": "YELLOW",
+  "gates": {},
+  "color": "GREEN",
   "status": "OK",
-  "next": "см. статусы рубежей в gates",
+  "next": "можно коммитить",
   "warnings": [],
-  "wall_ms": 910
+  "wall_ms": 7
 }
