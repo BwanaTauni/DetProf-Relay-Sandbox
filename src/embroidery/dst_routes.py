@@ -4,6 +4,9 @@ import math
 from src.embroidery.planner import StitchPlan
 from src.embroidery.satin import KIND_SATIN, Stitch
 
+BG_JUMP_PX = 2.2 / 0.145  # W39: переход длиннее 2.2 мм (при 0.145 мм/px) — кандидат на TRIM
+BG_SAMPLE_PX = 0.75       # W39: шаг проверки отрезка перехода, px
+
 
 def _reverse(block: list[Stitch]) -> list[Stitch]:
     """Reverse a sewn block without changing stitch identity or width."""
@@ -71,6 +74,45 @@ def can_hidden_travel(plan: StitchPlan, rid_a: int | None, rid_b: int,
     return True
 
 
+def _covered(regions, x: float, y: float) -> bool:
+    """True, if the point lies inside at least one non-background component."""
+    return any(not r.is_background and _inside(r, x, y) for r in regions)
+
+
+def crosses_background(regions, start: tuple[float, float], end: tuple[float, float]) -> bool:
+    """W39: переход выходит за маски областей (над фоном или между разрозненными частями)."""
+    distance = math.hypot(end[0] - start[0], end[1] - start[1])
+    samples = max(2, math.ceil(distance / BG_SAMPLE_PX))
+    for index in range(1, samples):
+        t = index / samples
+        x = start[0] + (end[0] - start[0]) * t
+        y = start[1] + (end[1] - start[1]) * t
+        if not _covered(regions, x, y):
+            return True
+    return False
+
+
+def split_background_jumps(plan: StitchPlan, items: list[Stitch]) -> list[Stitch]:
+    """W39: после перехода над фоном следующий блок получает отдельный id, и энкодер ставит TRIM."""
+    regions = plan.regions
+    out: list[Stitch] = []
+    previous: Stitch | None = None
+    emitted = 0
+    virtual = -1
+    for stitch in items:
+        same_block = previous is not None and previous.region_id == stitch.region_id
+        if not same_block:
+            emitted = stitch.region_id
+        elif (previous.color_id == stitch.color_id
+              and math.hypot(stitch.x0 - previous.x1, stitch.y0 - previous.y1) > BG_JUMP_PX
+              and crosses_background(regions, (previous.x1, previous.y1), (stitch.x0, stitch.y0))):
+            emitted = virtual
+            virtual -= 1
+        out.append(stitch._replace(region_id=emitted))
+        previous = stitch
+    return out
+
+
 def order_for_dst(plan: StitchPlan, minimize_stops: bool,
                   stitches: tuple[Stitch, ...]) -> list[Stitch]:
     """Keep tatami before satin and route each color group by nearest endpoint."""
@@ -82,5 +124,6 @@ def order_for_dst(plan: StitchPlan, minimize_stops: bool,
         satin = satin_regions.get(stitch.region_id, False) or stitch.kind == KIND_SATIN
         key = satin, stitch.color_id
         groups.setdefault(key, {}).setdefault(stitch.region_id, []).append(stitch)
-    return [stitch for key in sorted(groups)
-            for stitch in _closest_blocks(groups[key])]
+    ordered = [stitch for key in sorted(groups)
+               for stitch in _closest_blocks(groups[key])]
+    return split_background_jumps(plan, ordered)
