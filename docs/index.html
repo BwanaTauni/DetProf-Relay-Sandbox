@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#10141c">
   <title>DetProf · Студия вышивки</title>
-  <link rel="stylesheet" href="style.css?v=64">
+  <link rel="stylesheet" href="style.css?v=65">
   <style>
     .object-dispatcher { display:grid; gap:8px; }
     .object-card { display:grid; grid-template-columns:120px 10px 1fr auto; gap:8px;
@@ -56,19 +56,23 @@
       <div id="canvasFrame" class="canvas-frame">
         <div class="canvas-grid"> </div>
         <div id="imageStage" class="image-stage">
-          <img id="beforeImage" alt="Исходный макет">
-          <img id="afterImage" alt="Предпросмотр стежков">
-          <svg id="vectorLayer" aria-hidden="true" preserveAspectRatio="none"></svg>
+          <canvas id="previewCanvas" aria-label="Предпросмотр вышивки (единый холст)"></canvas>
           <canvas id="overlay" aria-label="Выбор и угол области">
   </canvas>
-          <div id="curtainLine" class="curtain-line"> </div>
-          <div id="hud" class="hud-badge" title="Нажмите, чтобы свернуть" style="position:absolute;top:6px;right:6px;z-index:5;font:12px/1.35 monospace;white-space:pre;background:rgba(0,0,0,.65);color:#cfe;padding:4px 7px;border-radius:4px;pointer-events:auto;cursor:pointer;max-width:70%"></div> </div>
+          <div id="curtainLine" class="curtain-line" hidden> </div>
+        </div>
         <div id="emptyState" class="empty-state">
   <div class="empty-icon">✳</div>
   <strong>Добавьте макет вышивки</strong>
   <span>SVG или PNG · останется в этой сессии браузера</span>
   <label class="button secondary">Выбрать файл<input id="emptyFile" type="file"
-      accept=".svg,.png,image/svg+xml,image/png"> </label> </div> </div>
+      accept=".svg,.png,image/svg+xml,image/png"> </label> </div>
+        <div id="progressOverlay" class="progress-overlay" hidden role="status" aria-live="polite" aria-modal="true">
+  <div class="progress-card">
+  <strong id="progressTitle">Расчёт стежков…</strong>
+  <div class="progress-track"><i id="progressFill"></i></div>
+  <span id="progressStep" class="muted">Подождите, интерфейс заблокирован</span> </div> </div>
+      </div>
       <div class="canvas-controls">
   <label class="range-control">
   <span>До</span>
@@ -87,6 +91,7 @@
   <span class="ruler">
   <i>
   </i>10 мм</span>
+  <span id="hud" class="hud-badge" title="Нажмите, чтобы развернуть"></span>
   </footer> </section>
     <aside class="sidebar">
       <nav class="tabs" role="tablist">
@@ -185,38 +190,5 @@
   <button id="renderNow" class="button primary wide">Пересчитать <span>↗</span>
   </button>
   <span class="tiny">Локально · без облака</span> </div> </aside>
-  </main><script src="editor.js?v=64" defer></script><script src="app.js?v=64" defer></script>
-<script>
-document.addEventListener('DOMContentLoaded',()=>{
-  const svg=document.getElementById('vectorLayer'),ns='http://www.w3.org/2000/svg';
-  const checks=['layerVector','layerEmbroidery'].map(id=>document.getElementById(id));
-  const paint=()=>{
-    svg.setAttribute('viewBox',`0 0 ${S.width} ${S.height}`);
-    svg.replaceChildren(...S.regions.filter(r=>!r.is_background).map(r=>{
-      const p=document.createElementNS(ns,'path');
-      p.setAttribute('d',(r.thumbnail||[]).map(points=>points.map((v,i)=>
-        `${i?'L':'M'}${v[0]} ${v[1]}`).join(' ')+' Z').join(' '));
-      p.setAttribute('fill',r.color);p.setAttribute('fill-rule','evenodd');
-      p.setAttribute('stroke',r.color);p.setAttribute('stroke-width','1.2');
-      p.setAttribute('stroke-linejoin','round');return p;}));
-    document.body.classList.toggle('vector-on',checks[0].checked);
-    document.body.classList.toggle('embroidery-off',!checks[1].checked);
-    if(!checks[1].checked&&S.viewMode==='dst')document.getElementById('realismMode').click();
-  }; checks.forEach(c=>c.addEventListener('change',paint));
-  new MutationObserver(paint).observe(document.getElementById('areaList'),{childList:true});paint();
-  const frame=document.getElementById('canvasFrame'),stage=document.getElementById('imageStage');
-  const fitToViewport=()=>{
-    if(!S.width||!S.height||stage.style.display==='none')return;
-    const zoom=Math.max(.1,Math.min(frame.clientWidth*.88/S.width,
-      frame.clientHeight*.88/S.height));
-    S.zoom=zoom;S.panX=S.panY=0;
-    stage.style.transform=`translate(0px,0px) scale(${zoom})`;
-    document.getElementById('zoom').value=zoom.toFixed(1);
-  };
-  const observer=new ResizeObserver(()=>requestAnimationFrame(fitToViewport));
-  observer.observe(frame);observer.observe(stage);
-  new MutationObserver(()=>requestAnimationFrame(fitToViewport)).observe(stage,
-    {subtree:true,attributes:true,attributeFilter:['src']});
-  requestAnimationFrame(fitToViewport);
-});
-</script></body></html>
+  </main><script src="canvas_render.js?v=65" defer></script><script src="editor.js?v=65" defer></script><script src="app.js?v=65" defer></script>
+</body></html>

@@ -13,7 +13,7 @@ from pathlib import Path
 from urllib.parse import unquote, urlsplit
 
 from src.embroidery.planner import RenderCancelled
-from src.web.api import ApiState, dst_preview, export, load_file, render
+from src.web.api import ApiState, dst_preview, export, load_file, plan_data, render
 
 _DOCS = Path(__file__).resolve().parents[2] / "docs"
 _STATE = ApiState()
@@ -76,6 +76,7 @@ def reset_session() -> None:
         _JOBS.clear()
     with _RUN_LOCK:  # дождаться выхода текущей (отменённой) задачи, чтобы не писать в новое состояние
         _STATE.plan, _STATE.rendered, _STATE.last_plan, _STATE.last_tech = None, b"", None, {}
+        _STATE.source_text = ""  # W35: контуры SVG тоже сбрасываются
 
 
 def find_job(job_id: str) -> Job | None:
@@ -139,6 +140,10 @@ class Handler(BaseHTTPRequestHandler):
         path = urlsplit(self.path).path
         if path == "/api/health":
             self._json(200, {"ok": True, "loaded": _STATE.plan is not None}); return
+        if path == "/api/plan_data":  # W35: JSON плана для клиентского Canvas
+            try: self._json(200, plan_data(_STATE))
+            except ValueError as exc: self._json(400, {"error": str(exc)})
+            return
         if path.startswith("/api/jobs/"):
             job = find_job(path.rsplit("/", 1)[-1])
             if job is None: self._json(404, {"error": "unknown job"})
