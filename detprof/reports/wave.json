@@ -1,8 +1,8 @@
 {
- "wave": "CODE:docs/app.js,MAP.md",
- "opened": "2026-12-24T05:10:37+00:00",
+ "wave": "CODE:src/web/api.py,MAP.md",
+ "opened": "2026-12-24T10:26:30+00:00",
  "allow": [
-  "docs/app.js",
+  "src/web/api.py",
   "MAP.md"
  ],
  "snapshot": {
@@ -12,7 +12,7 @@
   ".gitignore": "b3775ae33698825cd16f935ded25613ab2526692be555383c78700a285a760ee",
   "AGENT.md": "3c526216ce3e37ae788dab431d840c5b2d7b6aca6ab05fc4e761e5fd4774ad61",
   "CONSTITUTION.md": "cbadfe6762a4ce853093226a6d5c9821bdf8804a328a45966bdd67823d612b23",
-  "MAP.md": "f4d4af851d10d76ab009b32d5cf9d1d231d5ad02c7dc0d90fd7280871caca682",
+  "MAP.md": "df8433f59a76c8ff7b090a1d3ab50cd364089c5fa2187146b4fbf429e425d141",
   "README.md": "5c52594ffcc8a8bc3228205ba2e5159fec856ab9cfddf7d7b75ff1e0c8c96f1f",
   "contracts/REGISTRY.json": "b3db3e60a72e3f5c6bbf5f7f7b3d5ff2a88f7753842a4bb37353046a5cf483c0",
   "demo/MAP.md": "fe291c088be149774ba9a98a2b976ba60de97011ef02628da143989bf8a9ee8b",
@@ -68,8 +68,8 @@
   "docs/ARCHITECTURE.md": "122321a040dde4f7c422e15c8ac542185be1135a1cbbdd9bfb4c6a58b40dc5c4",
   "docs/CAD_ROADMAP.md": "9e667f8ac83a0700e95cb31f42b9035bb4c9342a805ce3c11739d607b77183ca",
   "docs/HISTORY_CONSTITUTION_v31.md": "5a7f5d0c828bc5e97ab8d451304c80c45b8479597f79b6199c1c710238f40afb",
-  "docs/app.js": "6f5faa3bd4a63b8c9fe5016d6d8d0fd72e8d04f1aefed0ade4d6a445e2279359",
-  "docs/canvas_render.js": "a2e35e086f719cac3332a3ba7bb8583384fa1267ffc14eece5daac0973f8fd49",
+  "docs/app.js": "491a7023b0b483150e5e34551ee4c2cb17ddebe442e8f29b0fff4dc133199b0e",
+  "docs/canvas_render.js": "037f7022afd5dc58ed37419c5079744b29f5412617f933d8b7966d03cf6040d5",
   "docs/editor.js": "a18af28dd35031b375b5fd6834270cdf6afa72107405aa21e7bde5a8cd362afa",
   "docs/index.html": "2bf5aed8a74aa4ae7cf082c3f7f4ff64ae04f1fcec00a912679db287a61d5bec",
   "docs/style.css": "3797990ff116f6698ed88052e1dc658944a38880689e236362eee5c92bc31731",
@@ -128,7 +128,7 @@
   "src/embroidery/satin_safety.py": "a316fba5037893218c1cef63950957f559e7c336f5985e5717d00f2300459eb6",
   "src/embroidery/shader.py": "13abb5d87cfd8844c7e3b1158f33ebd0a92da88fddf42eaa206a014a7cc9a9de",
   "src/embroidery/svg_colors.py": "e4a001c052284061982748be1fe0f08c5218fc2998b99292b22c4154c4c72138",
-  "src/embroidery/svg_io.py": "24581b72d009468dc82d922f214b645c9bc77ccbdf3bb1c7987f752305249aef",
+  "src/embroidery/svg_io.py": "7a5f9c09c7a56457abf39e1c5e65f5ca4c76cf93ae7ea783960c8190886af5be",
   "src/embroidery/tatami.py": "f4231069b4302b41308c5142655539799133df78cb2fb568c30d4924084190be",
   "src/embroidery/tracer.py": "0a44c85db77109ea7768f3082466ebe11fc905e19d6ac5cd5f20a128435420a9",
   "src/nodes/site_check.py": "071d0fe81c3f5672c43092c8514ee4d5e2e808fe2e46a2d9d71fdf0fc3cccafe",
@@ -136,7 +136,7 @@
   "src/web/admin.js": "b4a7dbb57847b3904c911b4e664ffe1feee9e8d103097374a109b4c9e25fa0e1",
   "src/web/admin_content.js": "e5f8b6ca55d0c4468f129ff41ca4a0982303cab0cd2b85d282a6c8d251c40bcf",
   "src/web/admin_data.js": "a0c9204717e424b3eaaf5361043bf2ae2ee178f282b6dfd0d5559a910b48efcb",
-  "src/web/api.py": "9477dc67d691ee9fee2d336b93058ec02017e431e201b3a8d9488d6900aa7e92",
+  "src/web/api.py": "c8f7193f01118146626bfc6093342349afb0fc0e81cb33d1c5a151312aaad77a",
   "src/web/app.js": "2777c937ceef5bf45a18284d246ed9b8ddda99bd4046fa509989e8e2aab33dc0",
   "src/web/blocks.js": "37bf69384923d6a52899d8cb5e1df31b1f978a03d6889d38b4392f748b9a9077",
   "src/web/config.js": "130e03887f86cb916662fc9672e73a8bba4b4b4e1d1585ee455a1d4dea13a9f6",
@@ -169,6 +169,6 @@
  },
  "backed": [
   "MAP.md",
-  "docs/app.js"
+  "src/web/api.py"
  ]
 }

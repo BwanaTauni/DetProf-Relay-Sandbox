@@ -279,7 +279,13 @@ def plan_data(state: ApiState) -> dict[str, object]:
             "progress": _plan_steps(state)}
 def export(state: ApiState, payload: dict[str, object], cancel=None) -> dict[str, object]:
     """Generate an embroidery file or operator text sheet as base64."""
-    render(state, {**payload, "quality": "high", "final_quality": True}, cancel)
+    # W47: план уже рассчитан для тех же параметров (plan и last_plan — те же объекты) — повторный рендер не нужен
+    ckey = repr(sorted((k, str(v)) for k, v in payload.items() if k != "format"))
+    cache = getattr(state, "export_cache", None)
+    fresh = bool(cache) and cache[0] == ckey and cache[1] is state.plan and cache[2] is state.last_plan
+    if not (fresh and state.last_plan is not None):
+        render(state, {**payload, "quality": "high", "final_quality": True}, cancel)
+        state.export_cache = (ckey, state.plan, state.last_plan)
     plan, kind = state.last_plan, str(payload.get("format", "DST")).upper()
     mmpp = float(payload.get("width_mm", plan.width*.145))/plan.width
     with tempfile.TemporaryDirectory() as d:

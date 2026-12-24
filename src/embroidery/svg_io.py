@@ -246,7 +246,7 @@ def _sanitize_svg(text: str) -> str:
     return text[:end.end()] if end else text
 def load_svg(svg_text: str, color_tol: float = 28.0, flat_tol: float = 0.25) -> SvgDocument:
     root=ET.fromstring(_sanitize_svg(svg_text)); ox,oy,width,height=_canvas_box(root)
-    rule = _parse_style(root.attrib.get("style", "")).get("fill-rule", "evenodd")
+    rule = _parse_style(root.attrib.get("style", "")).get("fill-rule", "nonzero")  # W44: SVG default is nonzero
     raw: list[tuple[RGB, tuple[tuple[Point, ...], ...], str, bool]] = []
     grads = _gradient_colors(root); curve_tol = min(flat_tol, min(width, height) / 1200.0 * 0.25)
     _walk(root, (1.0, 0.0, 0.0, 1.0, -ox, -oy), None, None, rule, 1.0,
