@@ -1,9 +1,8 @@
 {
- "wave": "CODE:docs/index.html,docs/style.css,MAP.md",
- "opened": "2026-12-24T04:53:52+00:00",
+ "wave": "CODE:docs/app.js,MAP.md",
+ "opened": "2026-12-24T04:57:13+00:00",
  "allow": [
-  "docs/index.html",
-  "docs/style.css",
+  "docs/app.js",
   "MAP.md"
  ],
  "snapshot": {
@@ -72,8 +71,8 @@
   "docs/app.js": "fe896a327364f1927f133fee53946898da3337d5fe32ee2ec9c2ee96507bb343",
   "docs/canvas_render.js": "a2e35e086f719cac3332a3ba7bb8583384fa1267ffc14eece5daac0973f8fd49",
   "docs/editor.js": "a18af28dd35031b375b5fd6834270cdf6afa72107405aa21e7bde5a8cd362afa",
-  "docs/index.html": "15d4b50c7cfec6fa0811f4123be4bd31bf1745e4fe7e2fe4e05c6bfcc98ac9e8",
-  "docs/style.css": "aec44ad20765af793f7f1c5c5289a1c53b09ce1edff31bef7d9c78d5a9ba5335",
+  "docs/index.html": "2bf5aed8a74aa4ae7cf082c3f7f4ff64ae04f1fcec00a912679db287a61d5bec",
+  "docs/style.css": "3797990ff116f6698ed88052e1dc658944a38880689e236362eee5c92bc31731",
   "fixtures/_stand/01.json": "5cec3e922fbc890c7e5753626c5befc8a19af9a31d753e2daade553051222fa1",
   "fixtures/_stand/02.json": "9e761f03d782c81081d3fc683762531cb6c586a16b12df070be5f9e8a925a4dd",
   "fixtures/_stand/03.json": "b075e117c0832bd938c46c9f04b236f7cbe2c0235e1df977f4fc086b9e33e721",
@@ -170,7 +169,6 @@
  },
  "backed": [
   "MAP.md",
-  "docs/index.html",
-  "docs/style.css"
+  "docs/app.js"
  ]
 }

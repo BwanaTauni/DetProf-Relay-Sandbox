@@ -39,7 +39,7 @@ U web_api src/web/api.py - 300 -> raid:off bud:- entry:no nb:emb_dst_io,emb_regi
 U web_svg_replan src/web/svg_replan.py - 130 -> raid:off bud:- entry:no nb:web_api,web_vector_plan,emb_planner,emb_regions
 U web_vector_plan src/web/vector_plan.py - 82 -> raid:off bud:- entry:no nb:emb_planner,web_svg_replan
 U web_server src/web/server.py - 208 -> raid:off bud:- entry:yes nb:web_api,emb_planner
-U web_app docs/app.js - 315 -> raid:off bud:- entry:yes nb:-
+U web_app docs/app.js - 355 -> raid:off bud:- entry:yes nb:-
 U web_editor docs/editor.js - 181 -> raid:off bud:- entry:no nb:-
 U web_canvas_render docs/canvas_render.js - 274 -> raid:off bud:- entry:no nb:-
 U emb_dst_routes src/embroidery/dst_routes.py - 86 -> raid:off bud:- entry:no nb:emb_satin,emb_planner
