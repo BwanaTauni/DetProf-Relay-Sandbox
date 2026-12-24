@@ -1,8 +1,9 @@
 {
- "wave": "CODE:docs/canvas_render.js,MAP.md",
- "opened": "2026-12-24T04:49:30+00:00",
+ "wave": "CODE:docs/index.html,docs/style.css,MAP.md",
+ "opened": "2026-12-24T04:53:52+00:00",
  "allow": [
-  "docs/canvas_render.js",
+  "docs/index.html",
+  "docs/style.css",
   "MAP.md"
  ],
  "snapshot": {
@@ -12,7 +13,7 @@
   ".gitignore": "b3775ae33698825cd16f935ded25613ab2526692be555383c78700a285a760ee",
   "AGENT.md": "3c526216ce3e37ae788dab431d840c5b2d7b6aca6ab05fc4e761e5fd4774ad61",
   "CONSTITUTION.md": "cbadfe6762a4ce853093226a6d5c9821bdf8804a328a45966bdd67823d612b23",
-  "MAP.md": "dabaa8a1aebbc45f41bd1f3d7bca17ea9ee332d8502284466afa46cb566fa61f",
+  "MAP.md": "df73cc2a7bfbe219da4aea816599463c955c9b35d3c09f7582036b64ab772d31",
   "README.md": "5c52594ffcc8a8bc3228205ba2e5159fec856ab9cfddf7d7b75ff1e0c8c96f1f",
   "contracts/REGISTRY.json": "b3db3e60a72e3f5c6bbf5f7f7b3d5ff2a88f7753842a4bb37353046a5cf483c0",
   "demo/MAP.md": "fe291c088be149774ba9a98a2b976ba60de97011ef02628da143989bf8a9ee8b",
@@ -69,6 +70,7 @@
   "docs/CAD_ROADMAP.md": "9e667f8ac83a0700e95cb31f42b9035bb4c9342a805ce3c11739d607b77183ca",
   "docs/HISTORY_CONSTITUTION_v31.md": "5a7f5d0c828bc5e97ab8d451304c80c45b8479597f79b6199c1c710238f40afb",
   "docs/app.js": "fe896a327364f1927f133fee53946898da3337d5fe32ee2ec9c2ee96507bb343",
+  "docs/canvas_render.js": "a2e35e086f719cac3332a3ba7bb8583384fa1267ffc14eece5daac0973f8fd49",
   "docs/editor.js": "a18af28dd35031b375b5fd6834270cdf6afa72107405aa21e7bde5a8cd362afa",
   "docs/index.html": "15d4b50c7cfec6fa0811f4123be4bd31bf1745e4fe7e2fe4e05c6bfcc98ac9e8",
   "docs/style.css": "aec44ad20765af793f7f1c5c5289a1c53b09ce1edff31bef7d9c78d5a9ba5335",
@@ -167,6 +169,8 @@
   "tests/test_vector_import.py": "043294ec97e13a96c8a2b9b0183001cc986e9799e85b643fa0dcc52f633320bc"
  },
  "backed": [
-  "MAP.md"
+  "MAP.md",
+  "docs/index.html",
+  "docs/style.css"
  ]
 }
