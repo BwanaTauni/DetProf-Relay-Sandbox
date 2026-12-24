@@ -194,6 +194,7 @@ async function renderNow(finalQuality = false) {
     catch (e) { if (e.name === 'AbortError') return; throw e; }
     finally { if (S.renderAbort === ctrl) S.renderAbort = null; }
     renderDiagnostics(result.stats && result.stats.skipped); // W23
+    if (finalQuality) await refreshPlan(); // W41: «Пересчитать» — холст показывает план с правками
     $('techSummary').textContent = `${result.tech.width_mm} × ${result.tech.height_mm} мм · ` +
       `${result.tech.stitches} стежков · ${result.tech.thread_m} м`;
   } else {
