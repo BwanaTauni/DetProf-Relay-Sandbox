@@ -1,8 +1,9 @@
 {
- "wave": "CODE:src/embroidery/shader.py,MAP.md",
- "opened": "2026-12-23T19:20:18+00:00",
+ "wave": "CODE:src/web/api.py,src/web/server.py,MAP.md",
+ "opened": "2026-12-24T04:46:20+00:00",
  "allow": [
-  "src/embroidery/shader.py",
+  "src/web/api.py",
+  "src/web/server.py",
   "MAP.md"
  ],
  "snapshot": {
@@ -12,7 +13,7 @@
   ".gitignore": "b3775ae33698825cd16f935ded25613ab2526692be555383c78700a285a760ee",
   "AGENT.md": "3c526216ce3e37ae788dab431d840c5b2d7b6aca6ab05fc4e761e5fd4774ad61",
   "CONSTITUTION.md": "cbadfe6762a4ce853093226a6d5c9821bdf8804a328a45966bdd67823d612b23",
-  "MAP.md": "d18807a2081d2172fe2333fdd6a8597a223f24578f23931e5db776900f68b2d4",
+  "MAP.md": "6a626dd52d94bfc8ef623750ff0b1af2f3182dde01b32cb02b29774a4164e64b",
   "README.md": "5c52594ffcc8a8bc3228205ba2e5159fec856ab9cfddf7d7b75ff1e0c8c96f1f",
   "contracts/REGISTRY.json": "b3db3e60a72e3f5c6bbf5f7f7b3d5ff2a88f7753842a4bb37353046a5cf483c0",
   "demo/MAP.md": "fe291c088be149774ba9a98a2b976ba60de97011ef02628da143989bf8a9ee8b",
@@ -125,7 +126,7 @@
   "src/embroidery/renderer.py": "e14f2e4676dd7d98fc01bfba3603168000894ee07693ba6d16de0c9f3ae89cb0",
   "src/embroidery/satin.py": "66e8430078d82e623ecbdf645153bdb66636af263230d05226dcce6d3f5a9f42",
   "src/embroidery/satin_safety.py": "a316fba5037893218c1cef63950957f559e7c336f5985e5717d00f2300459eb6",
-  "src/embroidery/shader.py": "2759b8a62299691956a39c866153ea97eabeaea1a5493a475bac13dea0847eb8",
+  "src/embroidery/shader.py": "13abb5d87cfd8844c7e3b1158f33ebd0a92da88fddf42eaa206a014a7cc9a9de",
   "src/embroidery/svg_colors.py": "e4a001c052284061982748be1fe0f08c5218fc2998b99292b22c4154c4c72138",
   "src/embroidery/svg_io.py": "24581b72d009468dc82d922f214b645c9bc77ccbdf3bb1c7987f752305249aef",
   "src/embroidery/tatami.py": "f4231069b4302b41308c5142655539799133df78cb2fb568c30d4924084190be",
@@ -168,6 +169,7 @@
  },
  "backed": [
   "MAP.md",
-  "src/embroidery/shader.py"
+  "src/web/api.py",
+  "src/web/server.py"
  ]
 }

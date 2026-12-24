@@ -9,6 +9,7 @@ from src.embroidery.planner import (RenderCancelled, StitchConfig, StitchPlan, p
 from src.embroidery.svg_io import _sanitize_svg
 from src.embroidery.motifs import motif_quality_scale
 from src.embroidery.png_io import resize_nn, write_png_rgba
+from src.embroidery.satin import KIND_UNDERLAY  # W35: тип стежка для JSON плана
 from src.embroidery.renderer import _LAYERS, render_plan; from src.embroidery.shader import RenderConfig
 from src.web.svg_replan import edited_region, render_vector_plan as _render_plan
 from src.embroidery.regions import fit_document  # W33
@@ -20,6 +21,7 @@ class ApiState:
         self.plan: StitchPlan | None = None
         self.filename = "design.svg"
         self.source_url = ""
+        self.source_text = ""  # W35: очищенный SVG-текст для контуров; пусто для PNG
         self.rendered: bytes = b""
         self.last_plan: StitchPlan | None = None
         self.last_tech: dict[str, object] = {}
@@ -110,6 +112,7 @@ def _fitted_preview_svg(text: str) -> str:
 def load_file(state: ApiState, payload: dict[str, object]) -> dict[str, object]:
     """Plan an uploaded SVG/PNG and return source preview and editable regions."""
     state.rendered, state.last_plan, state.last_tech = b"", None, {}  # W27: без остатков прошлого файла
+    state.source_text = ""  # W35: контуры прошлого файла не должны пережить новую загрузку
     name = str(payload.get("filename", "design.svg"))[:128]
     data = payload.get("file", b"")
     if isinstance(data, str):
@@ -130,6 +133,7 @@ def load_file(state: ApiState, payload: dict[str, object]) -> dict[str, object]:
         plan = plan_embroidery(text, cfg)
         physical_size = _svg_mm_size(text, plan.width, plan.height)
         data = text.encode("utf-8")
+        state.source_text = text  # W35
         mime = "image/svg+xml"
         preview_url = _data_url(_fitted_preview_svg(text).encode("utf-8"), mime)
     preview_url = None
@@ -225,6 +229,51 @@ def dst_preview(state: ApiState, payload: dict[str, object]) -> dict[str, object
     events = _dst_events(records)
     return {"stitches": paths, "events": events, "jumps": counts[1],
             "trims": counts[3], "color_changes": counts[2], "bounds_01mm": bounds}
+def _pt(x: float, y: float) -> list[float]:
+    """Округлить точку до 0.01 для компактного JSON."""
+    return [round(x, 2), round(y, 2)]
+def _source_polylines(text: str) -> list[dict[str, object]]:
+    """W35: исходные контуры SVG в координатах вписанного холста (как у стежков)."""
+    if not text:
+        return []
+    doc = fit_document(load_svg(text))
+    return [{"color": "#%02x%02x%02x" % shape.rgb, "fill_rule": shape.fill_rule,
+             "background": shape.is_background,
+             "polygons": [[[round(x, 3), round(y, 3)] for x, y in ring]
+                          for ring in shape.polygons if len(ring) >= 3]}
+            for shape in doc.shapes]
+_JUMP_PX = 2.2 / 0.145  # порог jump как у DST-энкодера: 22 единицы по 0.1 мм при 0.145 мм/px
+def _stitch_items(plan: StitchPlan) -> list[list[object]]:
+    """Стежки в порядке шитья; разрыв больше порога между концами соседних стежков — jump."""
+    out: list[list[object]] = []
+    end = None
+    for s in plan.stitches:
+        if end is not None and math.hypot(s.x0 - end[0], s.y0 - end[1]) > _JUMP_PX:
+            out.append(["jump", *_pt(*end), *_pt(s.x0, s.y0), s.color_id, s.region_id])
+        kind = "underlay" if s.kind == KIND_UNDERLAY else "stitch"
+        out.append([kind, *_pt(s.x0, s.y0), *_pt(s.x1, s.y1), s.color_id, s.region_id])
+        end = (s.x1, s.y1)
+    return out
+def _plan_steps(state: ApiState) -> list[dict[str, object]]:
+    """W35: 4 шага прогресса 1/4 SVG -> 2/4 Regions -> 3/4 Stitches -> 4/4 Route."""
+    plan = state.plan
+    done = [plan is not None, bool(plan and plan.regions), bool(plan and plan.stitches),
+            bool(state.last_tech)]
+    names = ["SVG", "Regions", "Stitches", "Route"]
+    return [{"text": f"{i}/4 {name}", "done": ok}
+            for i, (name, ok) in enumerate(zip(names, done), 1)]
+def plan_data(state: ApiState) -> dict[str, object]:
+    """W35: JSON для клиентского Canvas: контуры, регионы, стежки, цвета и прогресс."""
+    if state.plan is None:
+        raise ValueError("load a design first")
+    plan = state.plan
+    return {"filename": state.filename, "width": plan.width, "height": plan.height,
+            "palette": ["#%02x%02x%02x" % c for c in plan.palette],
+            "source": _source_polylines(state.source_text),
+            "regions": _region_json(plan.regions),
+            "stitch_format": ["kind", "x0", "y0", "x1", "y1", "color", "region"],
+            "stitches": _stitch_items(plan),
+            "progress": _plan_steps(state)}
 def export(state: ApiState, payload: dict[str, object], cancel=None) -> dict[str, object]:
     """Generate an embroidery file or operator text sheet as base64."""
     render(state, {**payload, "quality": "high", "final_quality": True}, cancel)
