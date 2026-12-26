@@ -73,8 +73,29 @@ class SvgStressTest(unittest.TestCase):
             self.assertEqual(result['tech']['width_mm'],size)
             self.assertGreater(result['tech']['stitches'],0)
 
+    def test_region_thumbnails_and_vector_geometry_share_one_frame(self):
+        """W56: контуры региона и его векторное кольцо лежат в одной системе."""
+        svg = ('<svg width="30mm" height="20mm" viewBox="0 0 30 20">'
+               '<path fill="#398" fill-rule="evenodd" '
+               'd="M1 1 H29 V19 H1 Z M8 6 V14 H22 V6 Z"/></svg>')
+        loaded = self.upload('frame.svg', svg, '/api/plan')
+        regions = loaded['regions']
+        self.assertTrue(regions)
+        for region in regions:
+            x0, y0, x1, y1 = region['bbox']
+            for ring in region['thumbnail']:
+                for x, y in ring:
+                    self.assertGreaterEqual(x, x0 - 0.5)
+                    self.assertLessEqual(x, x1 + 0.5)
+                    self.assertGreaterEqual(y, y0 - 0.5)
+                    self.assertLessEqual(y, y1 + 0.5)
+            vector = region['vector']
+            self.assertIn('ring', vector)
+            self.assertIn('area', vector)
+            if vector['ring']:
+                self.assertGreater(vector['area'], 0.0)
+
     def upload(self, name, svg, route='/api/load'):
-        """Send multipart SVG through either supported planning endpoint."""
         boundary = 'stress-boundary'
         body = (f'--{boundary}\r\nContent-Disposition: form-data; '
                 f'name="file"; filename="{name}"\r\n'
