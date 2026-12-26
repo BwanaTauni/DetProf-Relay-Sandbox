@@ -1,11 +1,13 @@
 {
-  "cmd": "relay",
-  "ts": "2026-12-24T10:26:36+00:00",
-  "seal_id": "8CF4D48A - Maurasi - Armageddon",
+  "cmd": "seal",
+  "ts": "2026-12-26T03:42:07+00:00",
+  "seal_id": "3548EC7B - Ignoitton - Cenotaph",
   "gates": {},
   "color": "GREEN",
   "status": "OK",
-  "next": "можно коммитить",
-  "warnings": [],
-  "wall_ms": 8
+  "next": "заказчик записывает SEAL-ID в журнал вне рабочей папки",
+  "warnings": [
+    "изменений нет"
+  ],
+  "wall_ms": 6
 }
