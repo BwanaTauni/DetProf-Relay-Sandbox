@@ -1,11 +1,81 @@
 """Deterministic nearest-endpoint routing and safe concealed travel checks."""
 from __future__ import annotations
 import math
+import numpy as np
 from src.embroidery.planner import StitchPlan
 from src.embroidery.satin import KIND_SATIN, Stitch
 
 BG_JUMP_PX = 2.2 / 0.145  # W39: переход длиннее 2.2 мм (при 0.145 мм/px) — кандидат на TRIM
 BG_SAMPLE_PX = 0.75       # W39: шаг проверки отрезка перехода, px
+
+
+def _cell_index(cell: int, origin: int, frac: float, size: int) -> int:
+    """Индекс клетки точки в регионе: прежнее отсечение отрицательных смещений к нулю.
+
+    `cell` — целая часть координаты, `frac` — дробная часть (0 у целой точки).
+    Смещение -1 читает первую колонку/строку региона, но только если точка не
+    стоит ровно на границе клетки: при frac == 0 смещение -1 остаётся вне."""
+    d = cell - origin
+    if d < 0:
+        if d != -1 or frac <= 0.0:
+            return -1
+        d = 0
+    return d if d < size else -1
+
+
+class Coverage:
+    """W50: карта покрытия «точка над рисунком» — один раз на план, а не обход регионов.
+
+    Сетка хранит объединение масок нефоновых регионов; прежняя проверка читала
+    каждую маску отдельно (миллионы обращений на экспорт). Правило прежней
+    проверки (точка слева от региона читает его первую колонку) сохранено полями
+    by_col/by_row, поэтому ответ совпадает с прежним до последнего бита.
+    """
+
+    __slots__ = ("width", "height", "grid", "by_col", "by_row", "regions")
+
+    def __init__(self, regions, width: int | None = None, height: int | None = None):
+        self.regions = list(regions)
+        if width is None:
+            width = max((r.bbox[2] for r in self.regions), default=0)
+        if height is None:
+            height = max((r.bbox[3] for r in self.regions), default=0)
+        self.width = max(0, int(width))
+        self.height = max(0, int(height))
+        grid = np.zeros((max(1, self.height), max(1, self.width)), dtype=np.uint8)
+        by_col: dict[int, list] = {}
+        by_row: dict[int, list] = {}
+        for region in self.regions:
+            if region.is_background or region.bw <= 0 or region.bh <= 0:
+                continue
+            x0, y0, x1, y1 = region.bbox
+            mask = np.frombuffer(bytes(region.mask), dtype=np.uint8).reshape(region.bh, region.bw)
+            grid[y0:y1, x0:x1] |= mask
+            by_col.setdefault(x0, []).append(region)
+            by_row.setdefault(y0, []).append(region)
+        self.grid = grid.tobytes()
+        self.by_col = by_col
+        self.by_row = by_row
+
+    def covers(self, x: float, y: float) -> bool:
+        """True, если точка лежит над рисунком (как прежняя проверка по регионам)."""
+        gx, gy = int(x), int(y)
+        if not (0 <= gx < self.width and 0 <= gy < self.height):
+            return any(not r.is_background and _inside(r, x, y) for r in self.regions)
+        if self.grid[gy * self.width + gx]:
+            return True
+        fx, fy = x - gx, y - gy
+        if fx > 0.0:
+            for region in self.by_col.get(gx + 1, ()):
+                iy = _cell_index(gy, region.bbox[1], fy, region.bh)
+                if iy >= 0 and region.mask[iy * region.bw]:
+                    return True
+        if fy > 0.0:
+            for region in self.by_row.get(gy + 1, ()):
+                ix = _cell_index(gx, region.bbox[0], fx, region.bw)
+                if ix >= 0 and region.mask[ix]:
+                    return True
+        return False
 
 
 def _reverse(block: list[Stitch]) -> list[Stitch]:
@@ -79,15 +149,17 @@ def _covered(regions, x: float, y: float) -> bool:
     return any(not r.is_background and _inside(r, x, y) for r in regions)
 
 
-def crosses_background(regions, start: tuple[float, float], end: tuple[float, float]) -> bool:
+def crosses_background(regions, start: tuple[float, float], end: tuple[float, float],
+                      coverage: Coverage | None = None) -> bool:
     """W39: переход выходит за маски областей (над фоном или между разрозненными частями)."""
     distance = math.hypot(end[0] - start[0], end[1] - start[1])
     samples = max(2, math.ceil(distance / BG_SAMPLE_PX))
+    cover = coverage if coverage is not None else Coverage(regions)
     for index in range(1, samples):
         t = index / samples
         x = start[0] + (end[0] - start[0]) * t
         y = start[1] + (end[1] - start[1]) * t
-        if not _covered(regions, x, y):
+        if not cover.covers(x, y):
             return True
     return False
 
@@ -95,6 +167,7 @@ def crosses_background(regions, start: tuple[float, float], end: tuple[float, fl
 def split_background_jumps(plan: StitchPlan, items: list[Stitch]) -> list[Stitch]:
     """W39: после перехода над фоном следующий блок получает отдельный id, и энкодер ставит TRIM."""
     regions = plan.regions
+    cover = Coverage(regions, plan.width, plan.height)
     out: list[Stitch] = []
     previous: Stitch | None = None
     emitted = 0
@@ -105,7 +178,8 @@ def split_background_jumps(plan: StitchPlan, items: list[Stitch]) -> list[Stitch
             emitted = stitch.region_id
         elif (previous.color_id == stitch.color_id
               and math.hypot(stitch.x0 - previous.x1, stitch.y0 - previous.y1) > BG_JUMP_PX
-              and crosses_background(regions, (previous.x1, previous.y1), (stitch.x0, stitch.y0))):
+              and crosses_background(regions, (previous.x1, previous.y1), (stitch.x0, stitch.y0),
+                                    cover)):
             emitted = virtual
             virtual -= 1
         out.append(stitch._replace(region_id=emitted))
