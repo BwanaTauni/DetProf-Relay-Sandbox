@@ -3,8 +3,10 @@
 Проверки (конституция <10_GATES>, G1):
   [пломбы]   MODIFIED/DELETED/UNTRACKED по SEALS.json; нет пломб -> замечание;
   [лимиты]   файл <=250 строк (WARN с 230), ширина <=100, функция <=40;
-  [импорты]  только stdlib по sys.stdlib_module_names (I-1); src не импортирует
-             detprof (I-3); регистр путей локальных импортов (Windows/Termux);
+  [импорты]  stdlib по sys.stdlib_module_names; I-1 снят в W48a: в src/ и demo/
+             разрешены ещё config.EXTERNAL_ALLOWED (numpy, shapely,
+             pyembroidery); detprof/ — строго stdlib; src не импортирует detprof
+             (I-3); регистр путей локальных импортов (Windows/Termux);
   [кодировка] open/read_text/write_text без encoding=; записи без newline= (I-10);
   [билет]    граница волны (I-13) — подключается с W14 (detprof.wavelock);
   [карта]    «исполняемая карта» — подключается с W05 (detprof.maplib).
@@ -106,8 +108,15 @@ def _case_check(root: Path, parts, rel: str, lineno: int):
     return []
 
 
+def _allowed_external(rel: str):
+    """Внешние пакеты файла: I-1 снят (W48a) — allowlist в src/ и demo/, стенд — stdlib."""
+    if config.I1_MODE == "LIFTED_FOR_ALLOWLIST" and rel.startswith(("src/", "demo/")):
+        return frozenset(config.EXTERNAL_ALLOWED)
+    return frozenset()
+
+
 def check_imports(root: Path, scanned: dict):
-    """[импорты] stdlib-only (I-1), направление src->detprof (I-3), регистр."""
+    """[импорты] stdlib + allowlist (W48a), src->detprof (I-3), регистр."""
     red, stdlib = [], sys.stdlib_module_names
     tops = _local_tops(root)
     for rel, (_text, tree) in scanned.items():
@@ -123,6 +132,8 @@ def check_imports(root: Path, scanned: dict):
             for parts in paths:
                 top = parts[0]
                 if not top or top in stdlib:
+                    continue
+                if top in _allowed_external(rel):
                     continue
                 if top not in tops:
                     red.append(f"[импорты] внешняя зависимость {rel}:{node.lineno}"

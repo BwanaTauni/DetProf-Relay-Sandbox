@@ -1,5 +1,5 @@
-# MAP v3 | project=DetProf-stand | entry=- | loc=33/80
-# legend: U=node E=edge A=asset | col2: *=под пломбой -=живой | col5: -> = без договорных стыков (техзона) | bud:- = бюджета нет
+# MAP v3 | project=DetProf-stand | entry=- | loc=34/80
+# legend: U=node E=edge A=asset (W48b: requirements.txt = A requirements) | col2: *=под пломбой -=живой | col5: -> = без договорных стыков (техзона) | bud:- = бюджета нет
 U config detprof/config.py - 107 -> raid:off bud:- entry:no nb:seals,cli
 U relay detprof/relay.py - 185 -> raid:off bud:- entry:no nb:config,seals
 U relay_check detprof/relay_check.py - 164 -> raid:off bud:- entry:no nb:relay,config,seals
@@ -9,7 +9,7 @@ U cli detprof/cli.py - 237 -> raid:off bud:- entry:no nb:main,config,seals,fixtu
 U main detprof/__main__.py - 10 -> raid:off bud:- entry:no nb:cli
 U schema detprof/schema.py - 214 -> raid:off bud:- entry:no nb:rules
 U rules detprof/rules.py - 145 -> raid:off bud:- entry:no nb:schema
-U g1 detprof/g1_integrity.py - 227 -> raid:off bud:- entry:no nb:config,seals,maplib,wavelock
+U g1 detprof/g1_integrity.py - 238 -> raid:off bud:- entry:no nb:config,seals,maplib,wavelock
 U maplib detprof/maplib.py - 206 -> raid:off bud:- entry:no nb:-
 U fixtures detprof/fixtures.py - 249 -> raid:off bud:- entry:no nb:schema,rules
 U g2 detprof/g2_contracts.py - 250 -> raid:off bud:- entry:no nb:fixtures,schema,rules,config,gate_util
@@ -45,3 +45,4 @@ U web_canvas_render docs/canvas_render.js - 278 -> raid:off bud:- entry:no nb:-
 U emb_dst_routes src/embroidery/dst_routes.py - 129 -> raid:off bud:- entry:no nb:emb_satin,emb_planner
 U nodes_site_check src/nodes/site_check.py - 193 -> raid:off bud:- entry:no nb:site_rules
 U site_rules src/site_rules.py - 173 -> raid:off bud:- entry:no nb:-
+A requirements requirements.txt - 3 -> bud:- pin:numpy,shapely,pyembroidery
