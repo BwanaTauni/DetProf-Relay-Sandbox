@@ -1,6 +1,7 @@
 """Rotated-frame tatami fill and sparse perpendicular underlay stitch generators."""
 from __future__ import annotations
 import math
+import numpy as np
 from src.embroidery.regions import Region
 from src.embroidery.motifs import (generate_bean_outline as _bean,
                                    generate_motif_stitches, generate_satin_dot as _dot)
@@ -24,40 +25,54 @@ def _clip_ray_box(ox: float, oy: float, vx: float, vy: float,
                 return None
     return t0, t1
 
+def _refine_edge(mask: bytearray, bw: int, bh: int, ox: float, oy: float,
+                 vx: float, vy: float, lo: float, hi: float) -> float:
+    """Уточнить границу отрезка: три шага пополам, как в прежнем коде."""
+    for _ in range(3):
+        m = 0.5 * (lo + hi)
+        mx, my = int(ox + m * vx), int(oy + m * vy)
+        if 0 <= mx < bw and 0 <= my < bh and mask[my * bw + mx]:
+            lo = m
+        else:
+            hi = m
+    return lo
+
+
 def _scan_row_spans(mask: bytearray, bw: int, bh: int, ox: float, oy: float,
                     vx: float, vy: float, step: float = 0.75) -> list[tuple[float, float]]:
+    """W52: отрезки вдоль луча — выборка маски сразу массивом, границы уточняются как раньше."""
     clipped = _clip_ray_box(ox, oy, vx, vy, bw, bh)
     if clipped is None:
         return []
     v_lo, v_hi = clipped
+    count = int((v_hi - v_lo) / step) + 3
+    if count <= 0:
+        return []
+    samples = np.cumsum(np.concatenate(([v_lo], np.full(count, step))))
+    keep = int(np.searchsorted(samples, v_hi, side="right"))
+    if keep <= 0:
+        return []
+    vs = samples[:keep]
+    ix = (ox + vs * vx).astype(np.int64)
+    iy = (oy + vs * vy).astype(np.int64)
+    inside = (ix >= 0) & (ix < bw) & (iy >= 0) & (iy < bh)
+    hits = np.zeros(len(vs), dtype=bool)
+    if inside.any():
+        grid = np.frombuffer(mask, dtype=np.uint8).reshape(bh, bw)
+        hits[inside] = grid[iy[inside], ix[inside]] != 0
     spans: list[tuple[float, float]] = []
-    in_seg, start_v, v = False, 0.0, v_lo
-    while v <= v_hi:
-        ix, iy = int(ox + v * vx), int(oy + v * vy)
-        hit = 0 <= ix < bw and 0 <= iy < bh and mask[iy * bw + ix] != 0
-        if hit and not in_seg:
-            lo, hi = v, v - step
-            for _ in range(3):
-                m = 0.5 * (lo + hi)
-                mx, my = int(ox + m * vx), int(oy + m * vy)
-                if 0 <= mx < bw and 0 <= my < bh and mask[my * bw + mx]:
-                    lo = m
-                else:
-                    hi = m
-            start_v, in_seg = lo, True
-        elif not hit and in_seg:
-            lo, hi = v - step, v
-            for _ in range(3):
-                m = 0.5 * (lo + hi)
-                mx, my = int(ox + m * vx), int(oy + m * vy)
-                if 0 <= mx < bw and 0 <= my < bh and mask[my * bw + mx]:
-                    lo = m
-                else:
-                    hi = m
-            spans.append((start_v, lo))
-            in_seg = False
-        v += step
-    if in_seg:
+    start_v: float | None = None
+    if hits[0]:
+        start_v = _refine_edge(mask, bw, bh, ox, oy, vx, vy, float(vs[0]), float(vs[0]) - step)
+    changes = np.nonzero(hits[1:] != hits[:-1])[0] + 1
+    for index in changes.tolist():
+        v = float(vs[index])
+        if hits[index]:
+            start_v = _refine_edge(mask, bw, bh, ox, oy, vx, vy, v, v - step)
+        else:
+            spans.append((start_v, _refine_edge(mask, bw, bh, ox, oy, vx, vy, v - step, v)))
+            start_v = None
+    if start_v is not None:
         spans.append((start_v, v_hi))
     return spans
 
