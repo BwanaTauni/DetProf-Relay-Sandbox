@@ -39,12 +39,10 @@ class Region:
     rings: tuple[tuple[Point, ...], ...] = ()     # exterior ring in world units
     holes: tuple[tuple[tuple[Point, ...], ...], ...] = ()   # interior rings, world units
     fill_rule: str = FILL_RULE_DEFAULT; is_stroke: bool = False
-    @property
-    def bw(self) -> int:
-        return self.bbox[2] - self.bbox[0]
-    @property
-    def bh(self) -> int:
-        return self.bbox[3] - self.bbox[1]
+    bw: int = 0; bh: int = 0                      # the box size, cached (W55)
+    def __post_init__(self) -> None:
+        object.__setattr__(self, "bw", self.bbox[2] - self.bbox[0])
+        object.__setattr__(self, "bh", self.bbox[3] - self.bbox[1])
 def finite_points(ring) -> list[Point]:
     """The finite points of a ring; the repeated closing vertex is dropped."""
     clean = [(float(p[0]), float(p[1])) for p in ring
@@ -265,7 +263,7 @@ def _piece_masks(piece, shape, gw: int, gh: int, sx: float, sy: float):
     if isinstance(piece, LineString):
         mask = np.zeros((h, w), dtype=bool)
         _stamp_line(mask, local, max(0.5, 0.5 * float(shape.stroke_width) * sx))
-        rings = (_rounded_ring(piece.coords),)
+        rings = (_rounded_ring(local.coords),)
     else:
         poly = _parts_of(local)[0]
         rings = (_rounded_ring(poly.exterior.coords),)
@@ -287,10 +285,11 @@ def _region_from_piece(rid: int, shape, piece, bbox, mask: np.ndarray, rings, sx
     angle = major + math.pi * 0.5 if mode[0] == "s" else _PRIMARY_ANG
     holes = () if isinstance(piece, LineString) else tuple(
         (_rounded_ring(r.coords),) for r in _parts_of(piece)[0].interiors)
-    cells = (tuple((x * sx, y * sy) for x, y in rings[0]),)
+    cells = (tuple((x + x0, y + y0) for x, y in rings[0]),)
+    world = (tuple((round((x + x0) / sx, 4), round((y + y0) / sy, 4)) for x, y in rings[0]),)
     return Region(rid, shape.index, shape.color_id, shape.rgb, bbox, area,
                   bytearray(mask.astype(np.uint8).tobytes()), max_d, major, minor, mode, angle,
-                  False, cells, rings, holes, shape.fill_rule, shape.is_stroke)
+                  False, cells, world, holes, shape.fill_rule, shape.is_stroke)
 def _pieces_of_shape(shape) -> list:
     """The painted pieces of one element: the fill polygons or the stroke centre lines."""
     if shape.is_stroke:
