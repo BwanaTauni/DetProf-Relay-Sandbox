@@ -1,13 +1,11 @@
 {
-  "cmd": "seal",
-  "ts": "2026-12-26T03:42:07+00:00",
+  "cmd": "relay",
+  "ts": "2026-12-26T03:44:22+00:00",
   "seal_id": "3548EC7B - Ignoitton - Cenotaph",
   "gates": {},
   "color": "GREEN",
   "status": "OK",
-  "next": "заказчик записывает SEAL-ID в журнал вне рабочей папки",
-  "warnings": [
-    "изменений нет"
-  ],
-  "wall_ms": 6
+  "next": "можно коммитить",
+  "warnings": [],
+  "wall_ms": 12
 }
