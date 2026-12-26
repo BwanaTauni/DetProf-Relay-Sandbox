@@ -75,14 +75,19 @@ class StitchBugHuntTests(unittest.TestCase):
         self.assertIn((0, 0, 0), [shape.rgb for shape in shapes])
 
     def test_showcase_batch_has_no_long_air_stitches_or_white_artifacts(self):
+        """W53: в витрине нет длинных стежков по воздуху и нет белых обводок.
+
+        Белые заливки в рисунке допустимы (это части рисунка), а белая обводка
+        цвета ткани — это артефакт, его движок отбрасывает (W09)."""
         files = sorted(Path("fixtures/showcase_batch").glob("*.svg"))
-        self.assertEqual(len(files), 8)
+        self.assertEqual(len(files), 12)
         with tempfile.TemporaryDirectory() as folder:
             for source in files:
                 with self.subTest(svg=source.name):
                     text = source.read_text(encoding="utf-8")
                     doc = load_svg(text)
-                    self.assertNotIn((255, 255, 255), [shape.rgb for shape in doc.shapes])
+                    self.assertNotIn((255, 255, 255),
+                                     [shape.rgb for shape in doc.shapes if shape.is_stroke])
                     plan = plan_embroidery(text)
                     path = Path(folder) / f"{source.stem}.dst"
                     export_dst(plan, path)

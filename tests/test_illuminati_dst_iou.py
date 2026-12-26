@@ -62,6 +62,17 @@ class IlluminatiDstIoU(unittest.TestCase):
         union=sum(a or b for a,b in zip(target,predicted))
         self.assertGreater(inter/union,0.97)
 
+    def test_committed_dst_has_no_long_air_stitches(self):
+        """W54: в файле машины нет стежков длиннее 6.5 мм по воздуху."""
+        records=inspect_dst(DST,include_records=True)['records']
+        prev=(0,0)
+        for record in records:
+            point=(record['x'],record['y'])
+            if record['kind']=='stitch':
+                length=((point[0]-prev[0])**2+(point[1]-prev[1])**2)**0.5/10
+                self.assertLessEqual(length,6.5+1e-9)
+            prev=point
+
     def test_dst_regenerates_deterministically(self):
         plan=plan_embroidery_png(REFERENCE)
         with tempfile.TemporaryDirectory() as folder:
