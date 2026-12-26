@@ -1,14 +1,15 @@
-"""DetProf v3.3 — КОНСТАНТЫ СТЕНДА (таблица законов).
+"""DetProf v3.5 — КОНСТАНТЫ СТЕНДА (таблица законов).
 
 Файл содержит только значения и комментарии — логики здесь нет намеренно.
 Это «таблица законов» для согласования заказчиком.
 Правка любой константы = политическая волна с явным одобрением.
 Единицы: строки — физические; время — секунды (с) и миллисекунды (мс);
 доля — 0..1; % — 0..100.
-Ревизия значений: 3.3 (фаза 1: команды, лимиты, имена файлов).
+Ревизия значений: 3.3 (фаза 1: команды, лимиты, имена файлов);
+3.5 (W48a: I-1 снят для списка EXTERNAL_ALLOWED — HYBRID_COMPATIBLE).
 """
 
-VERSION = "3.3"                         # версия движка
+VERSION = "3.5"                         # версия движка
 
 # --- Команды (ровно 6, заморожены) -----------------------------------------
 COMMANDS = ("brief", "run", "bench", "seal", "build", "restore", "relay")
@@ -99,3 +100,8 @@ RELAY_ROOT = "docs/relay"                   # сессии: docs/relay/<SealName
 RELAY_STATE = ".detprof/session_relay.json"  # привязка ветка -> SealName (gitignore)
 RELAY_EXEMPT = ("docs/relay", ".detprof")   # вне границы билета и лимитов G1
 RELAY_MAX_TRIES = 4096                      # попыток перебора имени (64 x 64)
+
+# --- I-1 снят заказчиком (W48a, USER_PRE_AUTHORIZED) ---------------------
+I1_MODE = "LIFTED_FOR_ALLOWLIST"       # вместо stdlib-only; одобрено W48a
+EXTERNAL_ALLOWED = ("numpy", "shapely", "pyembroidery")  # I-1, HYBRID CAD
+EXTERNAL_INSTALL_FILE = "requirements.txt"  # список внешних пакетов (W48b)

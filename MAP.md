@@ -1,6 +1,6 @@
 # MAP v3 | project=DetProf-stand | entry=- | loc=33/80
 # legend: U=node E=edge A=asset | col2: *=под пломбой -=живой | col5: -> = без договорных стыков (техзона) | bud:- = бюджета нет
-U config detprof/config.py - 101 -> raid:off bud:- entry:no nb:seals,cli
+U config detprof/config.py - 107 -> raid:off bud:- entry:no nb:seals,cli
 U relay detprof/relay.py - 185 -> raid:off bud:- entry:no nb:config,seals
 U relay_check detprof/relay_check.py - 164 -> raid:off bud:- entry:no nb:relay,config,seals
 U relay_templates detprof/relay_templates.py - 69 -> raid:off bud:- entry:no nb:-
