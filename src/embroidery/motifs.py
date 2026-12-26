@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import math
+import numpy as np
 from src.embroidery.regions import Region
 from src.embroidery.satin import KIND_SATIN, KIND_TATAMI, Stitch
 
@@ -109,16 +110,45 @@ def generate_motif_stitches(reg: Region, motif: str, pitch: float = 8.0,
 
 
 def _boundary_edges(reg: Region) -> dict[tuple[int, int], list[tuple[int, int]]]:
+    """W51: граница маски региона — расчёт на numpy вместо обхода всех клеток.
+
+    Порядок рёбер прежний: клетки по строкам, внутри клетки верх, право, низ,
+    лево. Благодаря этому обход колец и строчки выходят те же самые."""
+    bw, bh = reg.bw, reg.bh
+    if bw <= 0 or bh <= 0:
+        return {}
+    m = np.frombuffer(reg.mask, dtype=np.uint8).reshape(bh, bw) != 0
+    up = np.zeros_like(m)
+    up[1:] = m[:-1]
+    down = np.zeros_like(m)
+    down[:-1] = m[1:]
+    left = np.zeros_like(m)
+    left[:, 1:] = m[:, :-1]
+    right = np.zeros_like(m)
+    right[:, :-1] = m[:, 1:]
+    ids = np.arange(bh * bw, dtype=np.int64).reshape(bh, bw)
+    chunks = []
+    for order, kind in enumerate((m & ~up, m & ~right, m & ~down, m & ~left)):
+        ys, xs = np.nonzero(kind)
+        if len(ys):
+            chunks.append(ids[ys, xs] * 4 + order)
     edges: dict[tuple[int, int], list[tuple[int, int]]] = {}
-    def add(a, b): edges.setdefault(a, []).append(b)
-    for y in range(reg.bh):
-        for x in range(reg.bw):
-            if not reg.mask[y * reg.bw + x]:
-                continue
-            if y == 0 or not reg.mask[(y-1)*reg.bw+x]: add((x,y),(x+1,y))
-            if x == reg.bw-1 or not reg.mask[y*reg.bw+x+1]: add((x+1,y),(x+1,y+1))
-            if y == reg.bh-1 or not reg.mask[(y+1)*reg.bw+x]: add((x+1,y+1),(x,y+1))
-            if x == 0 or not reg.mask[y*reg.bw+x-1]: add((x,y+1),(x,y))
+    if not chunks:
+        return edges
+    keys = np.concatenate(chunks)
+    keys.sort()
+    for key in keys.tolist():
+        idx, order = divmod(key, 4)
+        y, x = divmod(idx, bw)
+        if order == 0:
+            a, b = (x, y), (x + 1, y)
+        elif order == 1:
+            a, b = (x + 1, y), (x + 1, y + 1)
+        elif order == 2:
+            a, b = (x + 1, y + 1), (x, y + 1)
+        else:
+            a, b = (x, y + 1), (x, y)
+        edges.setdefault(a, []).append(b)
     return edges
 
 
