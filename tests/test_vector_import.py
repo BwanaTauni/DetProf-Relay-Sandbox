@@ -74,5 +74,45 @@ class VectorCases(unittest.TestCase):
         self.assertEqual(len(plan.stitches) > 0, True)
 
 
+class VectorFrames(unittest.TestCase):
+    """W55: контуры региона лежат в той же системе, что и его рамка."""
+    def test_region_rings_and_outline_are_absolute(self):
+        svg = ('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 90">'
+               '<rect x="30" y="20" width="50" height="40" fill="#2060c0"/></svg>')
+        plan = plan_embroidery(svg)
+        self.assertTrue(plan.regions)
+        for region in plan.regions:
+            x0, y0, x1, y1 = region.bbox
+            self.assertEqual((region.bw, region.bh), (x1 - x0, y1 - y0))
+            for ring in region.outline:
+                for x, y in ring:
+                    self.assertGreaterEqual(x, x0 - 0.001)
+                    self.assertLessEqual(x, x1 + 0.001)
+                    self.assertGreaterEqual(y, y0 - 0.001)
+                    self.assertLessEqual(y, y1 + 0.001)
+            for ring in region.rings:
+                for x, y in ring:
+                    self.assertGreaterEqual(x, x0 - 0.001)
+                    self.assertLessEqual(x, x1 + 0.001)
+
+    def test_hole_rings_sit_inside_the_outer_ring(self):
+        svg = ('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 90">'
+               '<path d="M20 20 H100 V70 H20 Z M40 35 V55 H80 V35 Z" fill="#2060c0" '
+               'fill-rule="evenodd"/></svg>')
+        plan = plan_embroidery(svg)
+        holes = [h for region in plan.regions for h in region.holes]
+        self.assertTrue(holes)
+        for hole in holes:
+            ring = hole[0]
+            self.assertTrue(all(region.rings for region in plan.regions))
+            xs = [p[0] for p in ring]
+            ys = [p[1] for p in ring]
+            outer = [p for region in plan.regions for p in region.rings[0]]
+            self.assertGreaterEqual(min(xs), min(p[0] for p in outer) - 0.001)
+            self.assertLessEqual(max(xs), max(p[0] for p in outer) + 0.001)
+            self.assertGreaterEqual(min(ys), min(p[1] for p in outer) - 0.001)
+            self.assertLessEqual(max(ys), max(p[1] for p in outer) + 0.001)
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -56,12 +56,26 @@ def _mask_rings(region) -> tuple[tuple[tuple[int, int], ...], ...]:
                 break
         if len(ring) >= 3: rings.append(tuple(ring))
     return tuple(rings)
+def _vector_json(region) -> dict[str, object]:
+    """W56: the true vector geometry of a region: the world ring, the holes, the area."""
+    ring = [list(p) for p in region.rings[0]] if region.rings else []
+    holes = [[list(p) for p in hole[0]] for hole in region.holes if hole]
+    area = 0.0
+    if len(ring) >= 3:
+        from shapely.geometry import Polygon
+        poly = Polygon([tuple(p) for p in ring])
+        for hole in holes:
+            if len(hole) >= 3:
+                poly = poly.difference(Polygon([tuple(p) for p in hole]))
+        area = abs(poly.area)
+    return {"ring": ring, "holes": holes, "area": round(area, 3)}
 def _region_json(regions) -> list[dict[str, object]]:
     return [{"id":r.rid,"color":"#%02x%02x%02x"%r.rgb,"type":r.mode,
              "angle":math.degrees(r.stitch_angle),"bbox":list(r.bbox),"area":r.area,
              "enabled":not r.is_background,"is_background":r.is_background,
              "shape_id":r.shape_id,"thumbnail":[[list(p) for p in ring]
-             for ring in (r.outline or _mask_rings(r))]} for r in regions]
+             for ring in (r.outline or _mask_rings(r))],
+             "vector":_vector_json(r)} for r in regions]
 def _entry_exit_plan(plan, payload):
     """Move each selected region's first and last stitches to serialized handles."""
     settings=payload.get("regions",{}); stitches=list(plan.stitches)

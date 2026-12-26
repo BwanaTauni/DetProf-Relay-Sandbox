@@ -172,6 +172,20 @@ def export_dst(plan: StitchPlan, path: str | Path, mm_per_px: float = 0.145,
             "width_mm": tech["width_mm"], "height_mm": tech["height_mm"],
             "thread_m": tech["thread_m"], "minutes_at_850_spm": tech["minutes_at_850_spm"],
             "tech_summary": tech}
+def reference_dst_stitches(path: str | Path) -> list[tuple[int, int, str]]:
+    """W57: the records of a DST file read by pyembroidery, an independent reader.
+
+    Each item is (x, y, kind) in 0.1 mm with the usual orientation (Y up); the
+    kind is 'stitch', 'jump', 'trim', 'color' or 'end'. The helper is a check
+    aid: it raises ImportError when the optional package is not installed."""
+    import pyembroidery
+    kinds = {0: "stitch", pyembroidery.JUMP: "jump", pyembroidery.TRIM: "trim",
+             pyembroidery.COLOR_CHANGE: "color", pyembroidery.END: "end"}
+    with open(path, "rb") as stream:
+        pattern = pyembroidery.read_dst(stream)
+    return [(s[0], s[1], kinds.get(s[2], "stitch")) for s in pattern.stitches]
+
+
 def inspect_dst(path: str | Path, include_records: bool = False) -> dict[str, object]:
     blob = Path(path).read_bytes()
     if len(blob) < _HEADER_SIZE + 3:
