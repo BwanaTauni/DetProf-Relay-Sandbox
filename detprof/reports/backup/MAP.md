@@ -1,4 +1,4 @@
-# MAP v3 | project=DetProf-stand | entry=- | loc=34/80
+# MAP v3 | project=DetProf-stand | entry=- | loc=51/80
 # legend: U=node E=edge A=asset (W48b: requirements.txt = A requirements) | col2: *=под пломбой -=живой | col5: -> = без договорных стыков (техзона) | bud:- = бюджета нет
 U config detprof/config.py - 107 -> raid:off bud:- entry:no nb:seals,cli
 U relay detprof/relay.py - 185 -> raid:off bud:- entry:no nb:config,seals
@@ -24,25 +24,28 @@ U gate_util detprof/gate_util.py - 153 -> raid:off bud:- entry:no nb:config,prob
 U emb_svg_io src/embroidery/svg_io.py - 432 -> raid:off bud:- entry:no nb:emb_regions,emb_planner,emb_shader,emb_cli,emb_svg_colors
 U emb_svg_colors src/embroidery/svg_colors.py - 151 -> raid:off bud:- entry:no nb:emb_svg_io
 U emb_png_io src/embroidery/png_io.py - 179 -> raid:off bud:- entry:no nb:emb_renderer,emb_planner
-U emb_regions src/embroidery/regions.py - 449 -> raid:off bud:- entry:no nb:emb_svg_io,emb_satin,emb_tatami,emb_motifs,emb_planner
-U emb_satin src/embroidery/satin.py - 236 -> raid:off bud:- entry:no nb:emb_regions,emb_tatami,emb_motifs,emb_planner,emb_renderer,emb_dst_io
-U emb_tatami src/embroidery/tatami.py - 179 -> raid:off bud:- entry:no nb:emb_regions,emb_satin,emb_motifs,emb_planner
-U emb_motifs src/embroidery/motifs.py - 225 -> raid:off bud:- entry:no nb:emb_regions,emb_satin,emb_tatami,emb_planner,web_api
-U emb_planner src/embroidery/planner.py - 257 -> raid:off bud:- entry:no nb:emb_svg_io,emb_png_io,emb_regions,emb_satin,emb_tatami,emb_motifs,emb_renderer,emb_cli,emb_dst_io,emb_tracer,emb_plan_helpers
-U emb_plan_helpers src/embroidery/plan_helpers.py - 116 -> raid:off bud:- entry:no nb:emb_regions,emb_satin,emb_tatami,emb_motifs
+U emb_regions src/embroidery/regions.py - 433 -> raid:off bud:- entry:no nb:emb_svg_io,emb_satin,emb_tatami,emb_motifs,emb_planner,emb_regions_geometry
+U emb_satin src/embroidery/satin.py - 247 -> raid:off bud:- entry:no nb:emb_regions,emb_tatami,emb_motifs,emb_planner,emb_renderer
+U emb_tatami src/embroidery/tatami.py - 200 -> raid:off bud:- entry:no nb:emb_regions,emb_satin,emb_motifs,emb_planner
+U emb_motifs src/embroidery/motifs.py - 226 -> raid:off bud:- entry:no nb:emb_regions,emb_satin,emb_tatami,emb_planner,web_api
+U emb_planner src/embroidery/planner.py - 310 -> raid:off bud:- entry:no nb:emb_svg_io,emb_png_io,emb_regions,emb_satin,emb_tatami,emb_motifs,emb_renderer,emb_cli,emb_dst_io,emb_tracer,emb_plan_helpers,emb_satin_safety
+U emb_plan_helpers src/embroidery/plan_helpers.py - 171 -> raid:off bud:- entry:no nb:emb_regions,emb_satin,emb_tatami,emb_motifs
 U emb_tracer src/embroidery/tracer.py - 88 -> raid:off bud:- entry:no nb:emb_planner
-U emb_dst_io src/embroidery/dst_io.py - 250 -> raid:off bud:- entry:no nb:emb_planner,emb_satin,emb_cli,emb_dst_routes
+U emb_dst_io src/embroidery/dst_io.py - 220 -> raid:off bud:- entry:no nb:emb_planner,emb_cli,emb_machine_plan
 U emb_shader src/embroidery/shader.py - 197 -> raid:off bud:- entry:no nb:emb_svg_io,emb_renderer,emb_cli
 U emb_renderer src/embroidery/renderer.py - 318 -> raid:off bud:- entry:no nb:emb_planner,emb_png_io,emb_satin,emb_shader,emb_cli
-U emb_cli src/embroidery/cli.py - 189 -> raid:off bud:- entry:yes nb:emb_planner,emb_renderer,emb_shader,emb_svg_io,emb_dst_io
-U web_api src/web/api.py - 323 -> raid:off bud:- entry:no nb:emb_dst_io,emb_regions,emb_planner,emb_png_io,emb_renderer,emb_shader,emb_svg_io,emb_motifs,emb_satin,web_svg_replan
-U web_svg_replan src/web/svg_replan.py - 130 -> raid:off bud:- entry:no nb:web_api,web_vector_plan,emb_planner,emb_regions
-U web_vector_plan src/web/vector_plan.py - 82 -> raid:off bud:- entry:no nb:emb_planner,web_svg_replan
+U emb_cli src/embroidery/cli.py - 194 -> raid:off bud:- entry:yes nb:emb_planner,emb_renderer,emb_shader,emb_svg_io,emb_dst_io,emb_regions
+U web_api src/web/api.py - 330 -> raid:off bud:- entry:no nb:emb_dst_io,emb_regions,emb_planner,emb_png_io,emb_renderer,emb_shader,emb_svg_io,emb_motifs,emb_satin,web_svg_replan
+U web_svg_replan src/web/svg_replan.py - 327 -> raid:off bud:- entry:no nb:web_api,web_vector_plan,emb_planner,emb_regions
+U web_vector_plan src/web/vector_plan.py - 183 -> raid:off bud:- entry:no nb:emb_planner,web_svg_replan,emb_regions
 U web_server src/web/server.py - 208 -> raid:off bud:- entry:yes nb:web_api,emb_planner
-U web_app docs/app.js - 361 -> raid:off bud:- entry:yes nb:-
+U web_app docs/app.js - 376 -> raid:off bud:- entry:yes nb:-
 U web_editor docs/editor.js - 181 -> raid:off bud:- entry:no nb:-
 U web_canvas_render docs/canvas_render.js - 278 -> raid:off bud:- entry:no nb:-
-U emb_dst_routes src/embroidery/dst_routes.py - 203 -> raid:off bud:- entry:no nb:emb_satin,emb_planner
+U emb_dst_routes src/embroidery/dst_routes.py - 213 -> raid:off bud:- entry:no nb:emb_satin,emb_planner,emb_regions
 U nodes_site_check src/nodes/site_check.py - 193 -> raid:off bud:- entry:no nb:site_rules
 U site_rules src/site_rules.py - 173 -> raid:off bud:- entry:no nb:-
+U emb_regions_geometry src/embroidery/regions_geometry.py - 345 -> raid:off bud:- entry:no nb:emb_plan_helpers,emb_svg_io
+U emb_satin_safety src/embroidery/satin_safety.py - 62 -> raid:off bud:- entry:no nb:emb_satin
+U emb_machine_plan src/embroidery/machine_plan.py - 305 -> raid:off bud:- entry:no nb:emb_dst_routes,emb_planner,emb_regions,emb_satin
 A requirements requirements.txt - 3 -> bud:- pin:numpy,shapely,pyembroidery

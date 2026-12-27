@@ -1,0 +1,154 @@
+[
+  {
+    "case": "rects_ws1",
+    "A_sha256": "bff6009639697de1c8f337c255ca1b1166855c9d8e668dd2ba816fff6b60e70f",
+    "dst_sha256": "f733661995c62f4efc36cebe5a789a79e22c5e132e4a3d406cf22135212470d9",
+    "A_stitches": 161
+  },
+  {
+    "case": "rects_ws2",
+    "A_sha256": "4eb4f3a0c285b37b9bb48910b33977304131bbb5629b5abf31327b531996d945",
+    "dst_sha256": "12e3e3b431aa5f4432997f848f590bd340a7329fd357f7d1a48ec0e21ea38e4c",
+    "A_stitches": 98
+  },
+  {
+    "case": "rects_ws4",
+    "A_sha256": "7b3917c03e9e316fd1a361d5ac2598332e3ae477da7c48d905b3b065ef68dd55",
+    "dst_sha256": "99937996579c418a52489f22c9eb8b43b97081221c21f70652fb97066bb773c8",
+    "A_stitches": 157
+  },
+  {
+    "case": "bar_ws1",
+    "A_sha256": "6f92a339d23deb28b195e4be1a8d519a2274dabab0f97db6bad04b7cb086399c",
+    "dst_sha256": "c0248eb5be35f254b315ae71ed75938a9a5aec23ebd68ef48f9ad9c682858b04",
+    "A_stitches": 89
+  },
+  {
+    "case": "bar_ws2",
+    "A_sha256": "9b6b7ef88f9ea6bf65b815c516f7497d1d6ab07cbda4c0b0830e628869496be1",
+    "dst_sha256": "3f6f12d90c4a90dd6c130311d7e30b288ed1cc6d900b9271d5db7db7801b5c89",
+    "A_stitches": 89
+  },
+  {
+    "case": "bar_ws4",
+    "A_sha256": "8f4d603458b0a8aa675b39cb84fcb00fccb8704e5bbc4fc0fd65c04b83546d51",
+    "dst_sha256": "59852779bf1de0739711854f0fb94c679c1707512c5ef232aee92ac856e31794",
+    "A_stitches": 89
+  },
+  {
+    "case": "hairline_ws1",
+    "A_sha256": "4d42676f238b9fd1ecbab542f345ba735097212d9c3633e9b8362bbfbcb5260d",
+    "dst_sha256": "207645bbb0286a281c9c024e6336e660a29ae0a50c74a84735d2885a9efec5a7",
+    "A_stitches": 25
+  },
+  {
+    "case": "hairline_ws2",
+    "A_sha256": "d056f1e427c7da30c55d32c75ec828592cc777d7d3be5b65cb2576138ef5bc6d",
+    "dst_sha256": "c06c68e664d77f1f2d487363d734d3379f2f0c861623b1583533ad70835c9dc5",
+    "A_stitches": 25
+  },
+  {
+    "case": "hairline_ws4",
+    "A_sha256": "220297300d7d749f50d4552d0b8304bf50d242de41ca6051a478749d59b1ada2",
+    "dst_sha256": "b5682a214cb20c07e697ff6114a7474673448f1aa00403907f5e0dd2b9818c0d",
+    "A_stitches": 25
+  },
+  {
+    "case": "arc_ws1",
+    "A_sha256": "c0c6fff05cf3f59189a2817419ba7f465161e7fc719c71b24e0c2e74e61f35e0",
+    "dst_sha256": "4be2ad3d70f6c21ddfb2ca8ba6f0897eb8ff5de65649b0ddf32e7d1416d836e8",
+    "A_stitches": 143
+  },
+  {
+    "case": "arc_ws2",
+    "A_sha256": "6f0b3b176cef0bd020bbb0b61c3fcc2a41c7c08583efd2b151ebbd39204c907e",
+    "dst_sha256": "f87186c6fd6d636c96beb24f617dafc806860b819461ee50f0cd8e0a7e8e3215",
+    "A_stitches": 142
+  },
+  {
+    "case": "arc_ws4",
+    "A_sha256": "450f56afa8f9c3b0a75823c4dae7ec445ce0f1259650ef018c701415e4729943",
+    "dst_sha256": "be95619fead9b66cfa84537ea1f2a935d7ba7229351365a81242e62bd45a34a6",
+    "A_stitches": 141
+  },
+  {
+    "case": "artificial-intelligence-eye-svgrepo-com",
+    "A_sha256": "91e881a7409cef6b159128e87a4a21c19afbfbdde5167edab8f01ee74d173e4a",
+    "dst_sha256": "7d2d96d30388fcfb237d9a23748c8ffeb26de8eae47159d18b26c605d572b469",
+    "A_stitches": 23943
+  },
+  {
+    "case": "baby-pumpkin-svgrepo-com",
+    "A_sha256": "182005c90f883d6c14e8612827ee373c8da1797879be1374a511e8d5ebea4f66",
+    "dst_sha256": "fdb209007408f914bac387d0a949ff837e9f482fc427d1fed46fed4663bc7517",
+    "A_stitches": 40884
+  },
+  {
+    "case": "beer-mug-svgrepo-com",
+    "A_sha256": "0fc55f746913a81f86726e81c7f8d2825d283ff7fb077850f698a4aa0b34489a",
+    "dst_sha256": "221583c6ee87ec58ea075685a86a9a2f1654e16fb1ebfedd00559231a7bd9c2a",
+    "A_stitches": 36923
+  },
+  {
+    "case": "coffee-drink-svgrepo-com",
+    "A_sha256": "05f06e2b0cf24945f8e0511bd1812dcbe36b1f78adb9452a2f8b298e8dafeabb",
+    "dst_sha256": "b19266e7ae5486e745616e87905c5cd2e1ab9bb5710d714801697addbeadb9f3",
+    "A_stitches": 27845
+  },
+  {
+    "case": "cyborg-robot-with-eye-svgrepo-com",
+    "A_sha256": "8acdd62d6a6d27904ec80ac2a20861b712722333524fda64fb1f226b147d475d",
+    "dst_sha256": "38636dab5199ff6fdc0770845b7f4f6f93ccecb0e47e94c78ba480b181bda7b9",
+    "A_stitches": 40063
+  },
+  {
+    "case": "dragon-svgrepo-com",
+    "A_sha256": "b9c5fbb8a457ddb3e5cc1a66735f0372b6bca37c5a0625c8c06dd604bddea34f",
+    "dst_sha256": "0645aaf004482683edb4214fd57f0b4eef31ac0f20c7bc39751bf1a676ca1027",
+    "A_stitches": 9213
+  },
+  {
+    "case": "lucene.net",
+    "A_sha256": "9da2c6dec2c6d0e84db5d3ac57a91fd0ffb1ba0f798890990a8b797ff43d7e79",
+    "dst_sha256": "dd771a0d3109b175702e359a7558439f5ca90ca499bceabc05810ef13290a3a5",
+    "A_stitches": 1243
+  },
+  {
+    "case": "peas-in-pod-svgrepo-com",
+    "A_sha256": "b10cdf4e833cc484a814bf5c6b1ceda9f25e1c7e894db74aa69f202fbfc2d6c3",
+    "dst_sha256": "9b08242b7619ba2641cfa94b0c92629bc4d1593dc320657e30838f42f2d0a37a",
+    "A_stitches": 29088
+  },
+  {
+    "case": "phoenix",
+    "A_sha256": "40df0cd8e5a53827e453eecdc2824d84244861e27b44ae07c5e0be4b85f4dc00",
+    "dst_sha256": "37e48ff90fe27a94016bf050096492d5a65f33f7e0748ee4f72313dcd47e7ecd",
+    "A_stitches": 1135
+  },
+  {
+    "case": "silk-svgrepo-com",
+    "A_sha256": "63f007656c06f84c819ba67989b6591248a627db26af6f4b6a90d50baa335c9d",
+    "dst_sha256": "7bc9ce15e8b98e053dfcab6f7280cbc87fda8aeb2b3a514cfd3042913828a726",
+    "A_stitches": 13216
+  },
+  {
+    "case": "tastejs",
+    "A_sha256": "2c065920ca088fa4263af31e828912e42e0f4a3b6852a39f22c206176635004a",
+    "dst_sha256": "d207215de25b04db19b47ca9a8517a375fe578c7e4fcdb98da4f1a1e7c6f7a82",
+    "A_stitches": 8186
+  },
+  {
+    "case": "vim",
+    "A_sha256": "ee49bfc13b4705080787e9cc9f02af149bd943456ee247e6bd84666fe467ba30",
+    "dst_sha256": "92867c4b8eefc403791935fe75571cf828ac23c5bd36b38a9613659a64f6dd17",
+    "A_stitches": 4576,
+    "render_sha256": "a410163a44b66e4307aae9315f0f4eb9944a49fcce5a061b4a0b1692ec5bc661"
+  },
+  {
+    "case": "IlluminatiPNG",
+    "A_sha256": "5210493649dcbec1bdd7e111a26a276250cd736670c1e3c4bc4dd24e18f1493e",
+    "dst_sha256": "ec7186b3a3863ddcd96d1701b1db009e42961d320acd7a93da20e0895db1e29a",
+    "A_stitches": 31518,
+    "render_sha256": "4ec97015182e43be3f605dea0d37092200e736d01b7be67c273469beabbce832"
+  }
+]

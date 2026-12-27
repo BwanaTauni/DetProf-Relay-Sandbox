@@ -108,7 +108,8 @@ def classify_auto_region(region: Region, scale: PhysicalScale | None = None) -> 
     if white_seam: return "disabled"
     if region.max_dist<=scale.cells(2.5*L) and region.area>scale.area_cells(30*L*L): return "bean_outline"
     if short<=scale.cells(12*L) or (short<=scale.cells(24*L) and long>=short*4): return "satin_straight"
-    return "tatami" if region.area>=scale.area_cells(4200*L*L) or fill>=.76 or region.max_dist>=scale.cells(9*L) else "satin_curved"
+    return ("tatami" if (region.area>=scale.area_cells(4200*L*L) or fill>=.76
+                         or region.max_dist>=scale.cells(9*L)) else "satin_curved")
 
 def digitize_region(reg: Region, cfg: Any) -> list[Stitch]:
     """Generate compensated stitches with a centerline fallback.
