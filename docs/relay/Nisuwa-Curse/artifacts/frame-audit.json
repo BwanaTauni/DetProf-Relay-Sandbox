@@ -1,0 +1,32 @@
+[
+  {
+    "width_mm": 20,
+    "B_events": 837,
+    "export_matches_displayed_machine": true,
+    "actual_end": [
+      75,
+      28,
+      4
+    ],
+    "expected_end": [
+      75,
+      28,
+      4
+    ]
+  },
+  {
+    "width_mm": 35,
+    "B_events": 2032,
+    "export_matches_displayed_machine": true,
+    "actual_end": [
+      132,
+      49,
+      4
+    ],
+    "expected_end": [
+      132,
+      49,
+      4
+    ]
+  }
+]

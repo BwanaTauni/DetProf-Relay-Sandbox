@@ -11,6 +11,7 @@
   const BACKDROP = '#d9d4c7';
   const JUMP_COLOR = '#d9342b';
   const TRIM_COLOR = '#1e6fd9';
+  const CHANGE_COLOR = '#0b8d77';
   const TRIM_ARM = 1.6;   // полудлина крестика обрезки, мировые px
   const NEEDLE = 0.35;    // полуразмер точки иглы, мировые px
   const MIN_ZOOM = 0.5;   // относительно вписанного вида
@@ -65,6 +66,40 @@
     return cache;
   }
 
+  function buildMachineCache(data, art) {
+    const scale = 10 * Number(data.machine_mm_per_px);
+    if (!Array.isArray(data.machine_events) || !Number.isFinite(scale) || scale <= 0) return null;
+    const ox = data.width / 2, oy = data.height / 2;
+    const cache = {source: art.source, colorOf: art.colorOf, runs: [], jumps: new Path2D(),
+                   trims: new Path2D(), changes: new Path2D(), needles: new Path2D()};
+    for (const [kind, mx0, my0, mx1, my1, cid] of data.machine_events) {
+      const x0 = ox + mx0 / scale, y0 = oy - my0 / scale;
+      const x1 = ox + mx1 / scale, y1 = oy - my1 / scale;
+      if (kind === 'jump') { cache.jumps.moveTo(x0, y0); cache.jumps.lineTo(x1, y1); continue; }
+      if (kind === 'trim') { addTrim(cache.trims, x1, y1); continue; }
+      if (kind === 'color') {
+        const p = cache.changes, a = TRIM_ARM * 1.4;
+        p.moveTo(x1, y1-a); p.lineTo(x1+a, y1); p.lineTo(x1, y1+a); p.lineTo(x1-a, y1); p.closePath();
+        continue;
+      }
+      if (kind !== 'stitch' && kind !== 'underlay') continue;
+      // Contiguous runs, not a map by color: keep the actual needle order and overpainting.
+      let run = cache.runs[cache.runs.length - 1];
+      if (!run || run.cid !== cid || run.kind !== kind) {
+        run = {cid, kind, path: new Path2D()}; cache.runs.push(run);
+      }
+      run.path.moveTo(x0, y0); run.path.lineTo(x1, y1);
+      cache.needles.rect(x1 - NEEDLE, y1 - NEEDLE, 2 * NEEDLE, 2 * NEEDLE);
+    }
+    return cache;
+  }
+
+  function selectCache(R) {
+    if (R.mode !== 'dst') { R.cache = R.artCache; return; }
+    if (!R.machineCache && R.data && R.artCache) R.machineCache = buildMachineCache(R.data, R.artCache);
+    R.cache = R.machineCache; // Never represent A as actual machine output.
+  }
+
   function setWorld(R) {
     R.ctx.setTransform(R.dpr * R.s, 0, 0, R.dpr * R.s, R.dpr * R.tx, R.dpr * R.ty);
   }
@@ -115,6 +150,18 @@
   }
 
   function paintStitches(R) {
+    if (R.cache.runs) {
+      const ctx = R.ctx;
+      ctx.save(); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+      for (const run of R.cache.runs) {
+        const under = run.kind === 'underlay';
+        if (!(under ? R.layers.underlay : R.layers.stitches)) continue;
+        ctx.globalAlpha = under ? 0.45 : 1;
+        ctx.strokeStyle = R.cache.colorOf(run.cid);
+        ctx.lineWidth = R.threadWidth * (under ? 0.8 : 1); ctx.stroke(run.path);
+      }
+      ctx.restore(); return;
+    }
     const volumetric = R.mode === 'photo';
     if (R.layers.underlay) paintGroups(R, R.cache.underlay, 0.45, R.threadWidth * 0.8, false);
     if (R.layers.stitches) paintGroups(R, R.cache.stitch, 1, R.threadWidth, volumetric);
@@ -128,7 +175,10 @@
       ctx.stroke(cache.jumps);
       ctx.setLineDash([]);
     }
-    if (layers.trims) { ctx.strokeStyle = TRIM_COLOR; ctx.lineWidth = 1 / s; ctx.stroke(cache.trims); }
+    if (layers.trims) {
+      if (cache.changes) { ctx.strokeStyle = CHANGE_COLOR; ctx.lineWidth = 1 / s; ctx.stroke(cache.changes); }
+      ctx.strokeStyle = TRIM_COLOR; ctx.lineWidth = 1 / s; ctx.stroke(cache.trims);
+    }
     if (layers.needles) { ctx.fillStyle = '#111111'; ctx.fill(cache.needles); }
     ctx.restore();
   }
@@ -236,20 +286,30 @@
   function createRenderer(canvas, options) {
     const opts = Object.assign({ mode: 'photo', threadWidth: 2.2, split: null }, options || {});
     const R = {
-      canvas, ctx: canvas.getContext('2d'), cache: null, w: 1, h: 1,
+      canvas, ctx: canvas.getContext('2d'), cache: null, artCache: null, machineCache: null, data: null, w: 1, h: 1,
       layers: Object.assign({}, DEFAULT_LAYERS), mode: opts.mode, threadWidth: opts.threadWidth,
       split: null, weave: null, raf: 0, dead: false, drag: null, touched: false,
       s: 1, tx: 0, ty: 0, fit: 1, dpr: 1, cssW: 0, cssH: 0, ro: null,
     };
     attachInput(R);
     const api = {
-      setData(data) {
+      setData(data, preserveView = false) {
         const d = data || {};
-        R.cache = buildCache(d); R.w = d.width || 1; R.h = d.height || 1;
-        R.weave = null; measure(R); fitView(R); paintFrame(R);
+        const previous = preserveView && R.cache && R.cssW && R.fit ? {
+          x: (R.cssW/2-R.tx)/(R.s*R.w), y: (R.cssH/2-R.ty)/(R.s*R.h),
+          zoom: R.s/R.fit, touched: R.touched} : null;
+        R.data = d; R.artCache = buildCache(d); R.machineCache = null;
+        R.w = d.width || 1; R.h = d.height || 1; selectCache(R);
+        R.weave = null; measure(R); fitView(R);
+        if (previous && R.cache) {
+          R.s = R.fit * previous.zoom;
+          R.tx = R.cssW/2 - previous.x*R.w*R.s; R.ty = R.cssH/2 - previous.y*R.h*R.s;
+          R.touched = previous.touched;
+        }
+        paintFrame(R);
       },
       setLayers(patch) { Object.assign(R.layers, patch || {}); paintFrame(R); },
-      setMode(mode) { R.mode = mode === 'dst' ? 'dst' : 'photo'; paintFrame(R); },
+      setMode(mode) { R.mode = mode === 'dst' ? 'dst' : 'photo'; selectCache(R); paintFrame(R); },
       setSplit(frac) {
         R.split = frac === null || frac === undefined ? null : Math.min(1, Math.max(0, frac));
         paintFrame(R);

@@ -1,9 +1,9 @@
 {
- "wave": "CODE:src/embroidery/cli.py,src/web/api.py,MAP.md",
- "opened": "2026-12-27T10:28:33+00:00",
+ "wave": "CODE:docs/app.js,docs/canvas_render.js,MAP.md",
+ "opened": "2026-12-27T10:44:44+00:00",
  "allow": [
-  "src/embroidery/cli.py",
-  "src/web/api.py",
+  "docs/app.js",
+  "docs/canvas_render.js",
   "MAP.md"
  ],
  "snapshot": {
@@ -14,7 +14,7 @@
   "AGENT.md": "2c9f021dfc59ac68190073fab62aeecd911b6b04d535b5b13c5bbc7786e1a70a",
   "AGENTS.md": "7215c4343af127b10a974e391ae335ac341007a31fee4635eacc7bedeb14b6f8",
   "CONSTITUTION.md": "cbadfe6762a4ce853093226a6d5c9821bdf8804a328a45966bdd67823d612b23",
-  "MAP.md": "02e60341816a1302f8a4c6dcab48bd4af06caaf4682aed547d632f1345c91ec4",
+  "MAP.md": "9e7274eb45563e219dd3ced9b727f05a7674f7a846afb367702e0352c049d6cc",
   "README.md": "5c52594ffcc8a8bc3228205ba2e5159fec856ab9cfddf7d7b75ff1e0c8c96f1f",
   "contracts/REGISTRY.json": "b3db3e60a72e3f5c6bbf5f7f7b3d5ff2a88f7753842a4bb37353046a5cf483c0",
   "demo/MAP.md": "fe291c088be149774ba9a98a2b976ba60de97011ef02628da143989bf8a9ee8b",
@@ -133,7 +133,7 @@
   "research/competitors/embrizo/threads-1.png": "a16d243532f1a9e92e833e442a7f06e74232517b440cf109ad0080633151df0e",
   "research/competitors/embrizo/threads-2.png": "2c41c9a5578c79bcbeeafb37bcd0b84671159676ba466a019e2e65f1a09d98ea",
   "src/.gitkeep": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-  "src/embroidery/cli.py": "8f7d51d64267e4885ea9e085cf952bd39e7024f09fdf49ca8c797a6c3006ba4d",
+  "src/embroidery/cli.py": "92f1ff2ef181d9495f307c70d28a33c07fa47119e9fa9a26af3c8009275d5454",
   "src/embroidery/dst_io.py": "585d44575c1f558ccc020c756143a0b6563804a6a9f7b1160fac997ec10d4661",
   "src/embroidery/dst_routes.py": "e12658416bcf1544d5829c76df4fabf4b47b2afaf440b28ad2d729c0f458db0d",
   "src/embroidery/machine_plan.py": "eddacb2203acb77203d3a43b6b772032de2e5b600a2de0f719c69782e3707575",
@@ -156,7 +156,7 @@
   "src/web/admin.js": "b4a7dbb57847b3904c911b4e664ffe1feee9e8d103097374a109b4c9e25fa0e1",
   "src/web/admin_content.js": "e5f8b6ca55d0c4468f129ff41ca4a0982303cab0cd2b85d282a6c8d251c40bcf",
   "src/web/admin_data.js": "a0c9204717e424b3eaaf5361043bf2ae2ee178f282b6dfd0d5559a910b48efcb",
-  "src/web/api.py": "dc9ec0cf010c6f4106cd4b52943ecc7cb861d65f610e980271c4d3cd4403ba48",
+  "src/web/api.py": "c28215120c90e988cc4449240e4a1227967c68e14e0b79e64730f39474389b45",
   "src/web/app.js": "2777c937ceef5bf45a18284d246ed9b8ddda99bd4046fa509989e8e2aab33dc0",
   "src/web/blocks.js": "37bf69384923d6a52899d8cb5e1df31b1f978a03d6889d38b4392f748b9a9077",
   "src/web/config.js": "130e03887f86cb916662fc9672e73a8bba4b4b4e1d1585ee455a1d4dea13a9f6",
@@ -200,7 +200,7 @@
  },
  "backed": [
   "MAP.md",
-  "src/embroidery/cli.py",
-  "src/web/api.py"
+  "docs/app.js",
+  "docs/canvas_render.js"
  ]
 }

@@ -1,0 +1,22 @@
+const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
+const elements=new Map();const make=()=>({value:'',checked:true,style:{},textContent:'',hidden:false,replaceChildren(){},classList:{add(){},remove(){},toggle(){}},addEventListener(){}});
+const document={getElementById(id){if(!elements.has(id))elements.set(id,make());return elements.get(id);},body:{classList:{add(){},remove(){},toggle(){}}}};
+const context=vm.createContext({document,window:{addEventListener(){},devicePixelRatio:1},AbortController,DOMException,console,URL,Blob,btoa,atob,fetch:async()=>({ok:true,json:async()=>context.nextPlan}),nextPlan:null,requests:[],rendered:[],hold:null});
+for(const [id,value] of Object.entries({widthMm:20,heightMm:12,material:'rayon',texture:'silky',density:1.2,pullComp:.45,threadWidth:.3,qualityMode:'fast',curtain:50}))document.getElementById(id).value=value;
+const source=fs.readFileSync('docs/app.js','utf8');vm.runInContext(source.slice(0,source.indexOf("renderer = DetProfCanvas.createRenderer")),context);
+vm.runInContext(`renderer={setData(p,preserve){rendered.push({p,preserve});},setMode(m){this.mode=m;},setSplit(){},setLayers(){}};
+  drawAreas=()=>{};drawDial=()=>{};drawOverlay=()=>{};renderDiagnostics=()=>{};
+  runJob=async(op,payload,signal)=>{requests.push(payload);if(globalThis.hold)await globalThis.hold;return {tech:{width_mm:payload.width_mm,height_mm:payload.height_mm,stitches:2,thread_m:.1},stats:{}};};
+  S.server=true; S.regions=[{id:1,bbox:[10,10,20,20],area:100,thumbnail:[[[10,10],[20,10],[20,20],[10,20]]],entry:[10,10],exit:[20,20]}];
+  S.plan={width:100,height:60,palette:[],machine_events:[]};S.width=100;S.height=60;S.thumbFrame={width:100,height:60};S.spools=[0];`,context);
+const exec=s=>vm.runInContext(s,context);const equal=(obj,want)=>assert.deepEqual(JSON.parse(JSON.stringify(obj)),want);
+(async()=>{
+ context.nextPlan={width:200,height:120,palette:[],machine_events:[['stitch',0,0,1,1]],machine_mm_per_px:.1};
+ await exec('renderNow(false)');assert.equal(context.requests[0].quality,'fast');assert.equal(context.requests[0].final_quality,false);assert.equal(context.rendered.length,1);assert.equal(context.rendered[0].preserve,true);equal(exec('S.regions[0].bbox'),[20,20,40,40]);equal(exec('S.regions[0].entry'),[20,20]);equal(exec('S.thumbFrame'),{width:200,height:120});assert.equal(exec('S.machineKey'),null);
+ await exec("setViewMode('dst')");assert.equal(context.requests[1].quality,'high');assert.equal(context.requests[1].final_quality,true);assert.equal(exec('S.machineKey===machineDataKey()'),true);assert.equal(exec('renderer.mode'),'dst');assert.equal(document.getElementById('overlay').style.visibility,'hidden');
+ await exec("setViewMode('realism')");await exec("setViewMode('dst')");assert.equal(context.requests.length,2,'unchanged final machine plan must not rerender');
+ document.getElementById('widthMm').value=25;context.nextPlan={width:250,height:150,palette:[],machine_events:[['stitch',0,0,2,2]],machine_mm_per_px:.1};await exec('renderNow(false)');assert.equal(context.requests[2].quality,'high');assert.equal(context.requests[2].width_mm,25);assert.equal(exec('S.machineKey===machineDataKey()'),true);equal(exec('S.regions[0].bbox'),[25,25,50,50]);
+ let resolve;context.hold=new Promise(r=>resolve=r);const old=exec('S.plan');const pending=exec('renderNow(false)');document.getElementById('widthMm').value=26;resolve();await pending;context.hold=null;assert.equal(exec('S.plan'),old);assert.equal(exec('S.machineKey'),null);assert.notEqual(document.getElementById('statusText').textContent,'DST · точный машинный план');
+ exec('resetCanvas()');assert.equal(exec('renderer.mode'),'photo');assert.equal(exec('S.viewMode'),'realism');assert.equal(exec('S.machineKey'),null);assert.equal(document.getElementById('overlay').style.visibility,'visible');
+ console.log('PASS fast refresh, high DST, matching cached plan, resize/handles, stale-job guard, reset');
+})().catch(err=>{console.error(err);process.exitCode=1;});

@@ -3,7 +3,7 @@ const S = {regions: [], spools: [], width: 640, height: 420, thumbFrame: null, s
   vertex: null, editContour: false, server: false, box: null, dragging: false,
   rotating: false, panning: false, zoom: 1, panX: 0, panY: 0, panStart: null,
   viewMode: 'realism', dstPaths: [], dstEvents: [], palette: [], dpr: 1,
-  plan: null, overlayKey: '', renderAbort: null};
+  plan: null, machineKey: null, overlayKey: '', renderAbort: null};
 // W32: HUD-бейдж — файл, задача, viewBox→мм, слои, последняя ошибка (клик — развернуть)
 const HUD = {file: '—', job: '—', jobStatus: '—', err: '', compact: true};
 const JOB_POLL_MS = 150;
@@ -77,17 +77,18 @@ function demoPlan() {
     regions: demoRegions.map(r => ({...r})), stitches: demoStitches()};
 }
 // W38: один вызов подаёт план в Canvas; слои и Before/After настраиваются локально
-function setPlan(plan) {
+function setPlan(plan, preserveView = false) {
   S.plan = plan; S.palette = plan.palette || []; S.width = plan.width; S.height = plan.height;
-  renderer.setData(plan); $('emptyState').style.display = 'none';
+  renderer.setData(plan, preserveView); $('emptyState').style.display = 'none';
   $('dimensionText').textContent = `${plan.width} × ${plan.height} px`;
   setCurtain(Number($('curtain').value)); syncLayers(); }
 // W41: новый план из последнего расчёта (стежки и контуры с правками) — без сброса S.regions
-async function refreshPlan() {
-  const res = await fetch('/api/plan_data'); const plan = await res.json();
+async function refreshPlan(signal, pendingKey) {
+  const res = await fetch('/api/plan_data', {signal}); const plan = await res.json();
   if (!res.ok) throw Error(plan.error || `HTTP ${res.status}`);
+  if (signal?.aborted || (pendingKey && machineDataKey() !== pendingKey))
+    throw new DOMException('cancelled', 'AbortError');
   const heldFrame = S.thumbFrame;
-  setPlan(plan);
   // W2D.3: held thumbnails keep the frame they were received in; rescale them
   // exactly once into the new plan frame so S.width and the submitted
   // thumbnail frame never diverge (no double scaling on the next request).
@@ -95,10 +96,13 @@ async function refreshPlan() {
     const fx = plan.width/heldFrame.width, fy = plan.height/heldFrame.height;
     for (const r of S.regions) {
       if (r.thumbnail) r.thumbnail = r.thumbnail.map(ring => ring.map(p => [p[0]*fx, p[1]*fy]));
+      if (r.bbox) r.bbox = r.bbox.map((v, i) => v * (i % 2 ? fy : fx));
+      if (Number.isFinite(r.area)) r.area *= fx * fy;
       for (const k of ['entry', 'exit']) if (Array.isArray(r[k])) r[k] = [r[k][0]*fx, r[k][1]*fy];
     }
   }
-  S.thumbFrame = {width: plan.width, height: plan.height}; }
+  S.thumbFrame = {width: plan.width, height: plan.height};
+  setPlan(plan, true); drawAreas(); }
 async function loadDemo() {
   S.regions = demoRegions.map(r => ({...r})); S.spools = [0, 1, 2];
   setPlan(demoPlan()); S.thumbFrame = {width: S.width, height: S.height};
@@ -111,12 +115,12 @@ async function detectServer() {
   if (!S.server) await loadDemo(); }
 function resetCanvas() {
   Object.assign(S, {regions: [], spools: [], selected: null, box: null, hovered: null, plan: null,
-    thumbFrame: null, viewMode: 'realism', editContour: false, vertex: null});
+    thumbFrame: null, machineKey: null, viewMode: 'realism', editContour: false, vertex: null});
   $('realismMode')?.classList.add('active'); $('dstMode')?.classList.remove('active');
-  document.body.classList.remove('dst-view');
+  document.body.classList.remove('dst-view'); $('overlay').style.visibility = 'visible';
   $('areaList').replaceChildren(); $('spoolOrder').replaceChildren();
   $('emptyState').style.display = 'flex'; $('techSummary').textContent = 'Загрузите макет';
-  renderer.setData({width: 1, height: 1, palette: [], source: [], stitches: []});
+  renderer.setMode('photo'); renderer.setData({width: 1, height: 1, palette: [], source: [], stitches: []});
   setCurtain(50); drawOverlay(); drawDial(); }
 function showProgress(title, step) {
   $('progressTitle').textContent = title; $('progressStep').textContent = step;
@@ -164,7 +168,8 @@ function moveSpool(step) {
   const i = Number(row.dataset.index), at = S.spools.indexOf(i);
   const to = Math.max(0, Math.min(S.spools.length-1, at+step));
   [S.spools[at], S.spools[to]] = [S.spools[to], S.spools[at]]; drawSpools();
-  document.querySelector(`.spool-row[data-index="${i}"]`)?.classList.add('selected'); }
+  document.querySelector(`.spool-row[data-index="${i}"]`)?.classList.add('selected');
+  if (S.viewMode === 'dst') renderNow(true).catch(e => status(e.message)); }
 function requestData() {
   return {regions:Object.fromEntries(S.regions.map(r=>[String(r.id),r])),
     thumbnail_frame:S.thumbFrame||undefined,
@@ -173,6 +178,10 @@ function requestData() {
     density:Number($('density').value),pull_comp:Number($('pullComp').value),
     thread_width_mm:Number($('threadWidth').value),spool_order:S.spools,
     quality:$('qualityMode')?.value||'fast',layer:currentLayer()}; }
+// Only geometry and machine parameters matter for preview freshness, not visual layers.
+function machineDataKey(payload = requestData()) {
+  const {quality, layer, final_quality, ...machine} = payload;
+  return JSON.stringify(machine); }
 // W30: переключатели слоёв → слой серверного рендера (статистика и экспорт)
 function currentLayer() {
   const on = id => !!$(id)?.checked;
@@ -191,30 +200,41 @@ function syncLayers() {
     underlay: on('layerEmbroidery'), stitches: on('layerEmbroidery') && on('layerStitch'),
     jumps: dst || on('layerTech'), trims: dst || on('layerTech'), needles: on('layerTech')});
   $('curtainLine').hidden = true; }
-// W38: Фотореализм / DST View — переключение режима Canvas без сетевого запроса
+// Real machine view uses the last matching high-quality B, not the artistic plan A.
 async function setViewMode(mode) {
-  cancelRender(); S.viewMode = mode;
+  if (mode === 'dst' && (!S.server || !S.plan)) { status('DST · сначала загрузите макет на сервер'); return; }
+  S.viewMode = mode;
   $('realismMode').classList.toggle('active', mode === 'realism');
   $('dstMode').classList.toggle('active', mode === 'dst');
   document.body.classList.toggle('dst-view', mode === 'dst');
+  $('overlay').style.visibility = mode === 'dst' ? 'hidden' : 'visible';
   renderer.setMode(mode === 'dst' ? 'dst' : 'photo');
   setCurtain(Number($('curtain').value)); syncLayers(); drawOverlay();
-  status(mode === 'dst' ? 'DST · плоский вид с переходами' : 'Фотореализм'); }
+  if (mode === 'dst' && S.machineKey !== machineDataKey()) { await renderNow(true); return; }
+  status(mode === 'dst' ? 'DST · точный машинный план' : 'Фотореализм'); }
 async function renderNow(finalQuality = false) {
   if (!S.regions.length) return; cancelRender(); const ctrl = new AbortController(); S.renderAbort = ctrl;
-  status('Идёт расчёт стежков...');
+  const payload = requestData(), pendingKey = machineDataKey(payload);
+  const high = finalQuality || S.viewMode === 'dst' || payload.quality === 'high';
+  S.machineKey = null;
+  status(S.viewMode === 'dst' ? 'Идёт расчёт машинного плана…' : 'Идёт расчёт стежков...');
   if (S.server) {
-    let result;
-    try { result = await runJob('render', {...requestData(), final_quality: finalQuality}, ctrl.signal); }
-    catch (e) { if (e.name === 'AbortError') return; throw e; }
-    finally { if (S.renderAbort === ctrl) S.renderAbort = null; }
-    renderDiagnostics(result.stats && result.stats.skipped); // W23
-    if (finalQuality) await refreshPlan(); // W41: «Пересчитать» — холст показывает план с правками
-    $('techSummary').textContent = `${result.tech.width_mm} × ${result.tech.height_mm} мм · ` +
-      `${result.tech.stitches} стежков · ${result.tech.thread_m} м`;
+    try {
+      const result = await runJob('render', {...payload, quality: high ? 'high' : 'fast', final_quality: high}, ctrl.signal);
+      await refreshPlan(ctrl.signal, pendingKey);
+      if (high && Array.isArray(S.plan?.machine_events)) S.machineKey = machineDataKey();
+      renderDiagnostics(result.stats && result.stats.skipped);
+      $('techSummary').textContent = `${result.tech.width_mm} × ${result.tech.height_mm} мм · ` +
+        `${result.tech.stitches} стежков · ${result.tech.thread_m} м`;
+    } catch (e) {
+      if (e.name !== 'AbortError') throw e;
+      if (!ctrl.signal.aborted && S.renderAbort === ctrl) status('Параметры изменились · нужен пересчёт');
+      return;
+    } finally { if (S.renderAbort === ctrl) S.renderAbort = null; }
   } else {
     $('techSummary').textContent = `${S.regions.filter(r => r.enabled).length} области · демо`; }
-  status(finalQuality ? 'Финал готов' : 'Превью готов'); }
+  status(S.viewMode === 'dst' ? (S.machineKey ? 'DST · точный машинный план' : 'DST · машинный план недоступен')
+    : high ? 'Финал готов' : 'Превью готов'); }
 function worldPoint(e) {
   if (!renderer) return null;
   const r = $('previewCanvas').getBoundingClientRect(), v = renderer.getView();
@@ -279,6 +299,10 @@ async function exportFile(format) {
   if (!S.server && !['PNG','TXT'].includes(format)) {
     alert('Нужен сервер для экспорта.'); return; }
   if (S.server) {
+    if (S.viewMode === 'dst' && ['DST','EXP','PES'].includes(format) && S.machineKey !== machineDataKey()) {
+      await renderNow(true);
+      if (S.machineKey !== machineDataKey()) throw Error('Машинный план устарел · повторите пересчёт');
+    }
     const data = await post('/api/export', {...requestData(), format});
     const bytes = Uint8Array.from(atob(data.data), c => c.charCodeAt(0));
     downloadBlob(new Blob([bytes]), data.filename); return; }

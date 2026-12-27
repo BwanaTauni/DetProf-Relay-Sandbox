@@ -1,0 +1,6 @@
+const fs=require('node:fs');const path=require('node:path');const {createCanvas,Path2D}=require('@napi-rs/canvas');global.Path2D=Path2D;global.devicePixelRatio=1;global.requestAnimationFrame=()=>1;global.cancelAnimationFrame=()=>{};global.document={createElement:()=>createCanvas(1,1)};
+function makeCanvas(w,h){let c=createCanvas(w,h);c.style={};c.getBoundingClientRect=()=>({width:w,height:h,left:0,top:0});c.addEventListener=()=>{};c.setPointerCapture=()=>{};return c;}
+require(path.resolve('docs/canvas_render.js'));
+const data=JSON.parse(fs.readFileSync(process.argv[2]));const folder=process.argv[3];
+const c=makeCanvas(850,700),r=global.DetProfCanvas.createRenderer(c,{mode:'photo',threadWidth:1.6});r.setData(data);r.setLayers({fabric:true,source:false,stitches:true,underlay:true,jumps:false,trims:false,needles:false});r.setSplit(null);r.redraw();const photo=c.toBuffer('image/png');fs.writeFileSync(folder+'/vim-art-canvas.png',photo);
+r.setMode('dst');r.setLayers({fabric:true,source:false,stitches:true,underlay:true,jumps:true,trims:true,needles:false});r.redraw();const machine=c.toBuffer('image/png');fs.writeFileSync(folder+'/vim-machine-canvas.png',machine);if(photo.equals(machine))throw Error('machine image identical to art image unexpectedly');console.log('rendered with actual Canvas module',fs.statSync(folder+'/vim-machine-canvas.png').size);
