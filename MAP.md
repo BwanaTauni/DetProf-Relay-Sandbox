@@ -42,7 +42,7 @@ U web_server src/web/server.py - 208 -> raid:off bud:- entry:yes nb:web_api,emb_
 U web_app docs/app.js - 376 -> raid:off bud:- entry:yes nb:-
 U web_editor docs/editor.js - 181 -> raid:off bud:- entry:no nb:-
 U web_canvas_render docs/canvas_render.js - 278 -> raid:off bud:- entry:no nb:-
-U emb_dst_routes src/embroidery/dst_routes.py - 235 -> raid:off bud:- entry:no nb:emb_satin,emb_planner,emb_regions
+U emb_dst_routes src/embroidery/dst_routes.py - 290 -> raid:off bud:- entry:no nb:emb_satin,emb_planner,emb_regions
 U nodes_site_check src/nodes/site_check.py - 193 -> raid:off bud:- entry:no nb:site_rules
 U site_rules src/site_rules.py - 173 -> raid:off bud:- entry:no nb:-
 U emb_regions_geometry src/embroidery/regions_geometry.py - 345 -> raid:off bud:- entry:no nb:emb_plan_helpers,emb_svg_io

@@ -1,0 +1,1102 @@
+[
+  {
+    "case": "rects_ws1",
+    "A_sha256": "bff6009639697de1c8f337c255ca1b1166855c9d8e668dd2ba816fff6b60e70f",
+    "A_stitches": 161,
+    "routed": 161,
+    "trace_alignment": true,
+    "represented_sources": 161,
+    "body_missing": 0,
+    "body_end_wrong": 0,
+    "quantized_zero": 0,
+    "old_counts": [
+      314,
+      9,
+      1,
+      2
+    ],
+    "new_counts": [
+      314,
+      9,
+      1,
+      2
+    ],
+    "old_end": [
+      8,
+      -28
+    ],
+    "new_end": [
+      8,
+      -28
+    ],
+    "geometry_exact": true,
+    "oriented_changed": 0,
+    "old_thread_mm": 303.98723092503724,
+    "new_thread_mm": 303.98723092503724,
+    "events_exact": true,
+    "old_body_count": 161,
+    "new_body_count": 161,
+    "header_motion_exact": true,
+    "needle_bounds_exact": true,
+    "dst_independent_exact": true,
+    "pyembroidery_trim_count": 2,
+    "old_s": 0.018409340000289376,
+    "new_s": 0.005575401000896818
+  },
+  {
+    "case": "rects_ws2",
+    "A_sha256": "4eb4f3a0c285b37b9bb48910b33977304131bbb5629b5abf31327b531996d945",
+    "A_stitches": 98,
+    "routed": 99,
+    "trace_alignment": true,
+    "represented_sources": 99,
+    "body_missing": 0,
+    "body_end_wrong": 0,
+    "quantized_zero": 0,
+    "old_counts": [
+      474,
+      181,
+      1,
+      45
+    ],
+    "new_counts": [
+      219,
+      5,
+      1,
+      1
+    ],
+    "old_end": [
+      7,
+      -27
+    ],
+    "new_end": [
+      7,
+      -27
+    ],
+    "geometry_exact": true,
+    "oriented_changed": 22,
+    "old_thread_mm": 462.31582764173356,
+    "new_thread_mm": 332.1585042226024,
+    "events_exact": false,
+    "old_body_count": 145,
+    "new_body_count": 145,
+    "header_motion_exact": true,
+    "needle_bounds_exact": true,
+    "dst_independent_exact": true,
+    "pyembroidery_trim_count": 1,
+    "old_s": 0.0046516919992427574,
+    "new_s": 0.0031419490005646367
+  },
+  {
+    "case": "rects_ws4",
+    "A_sha256": "7b3917c03e9e316fd1a361d5ac2598332e3ae477da7c48d905b3b065ef68dd55",
+    "A_stitches": 157,
+    "routed": 157,
+    "trace_alignment": true,
+    "represented_sources": 157,
+    "body_missing": 0,
+    "body_end_wrong": 0,
+    "quantized_zero": 0,
+    "old_counts": [
+      308,
+      9,
+      1,
+      2
+    ],
+    "new_counts": [
+      308,
+      9,
+      1,
+      2
+    ],
+    "old_end": [
+      7,
+      -28
+    ],
+    "new_end": [
+      7,
+      -28
+    ],
+    "geometry_exact": true,
+    "oriented_changed": 0,
+    "old_thread_mm": 284.90860554532253,
+    "new_thread_mm": 284.90860554532253,
+    "events_exact": true,
+    "old_body_count": 157,
+    "new_body_count": 157,
+    "header_motion_exact": true,
+    "needle_bounds_exact": true,
+    "dst_independent_exact": true,
+    "pyembroidery_trim_count": 2,
+    "old_s": 0.004845237001063651,
+    "new_s": 0.005268679999062442
+  },
+  {
+    "case": "bar_ws1",
+    "A_sha256": "6f92a339d23deb28b195e4be1a8d519a2274dabab0f97db6bad04b7cb086399c",
+    "A_stitches": 89,
+    "routed": 89,
+    "trace_alignment": true,
+    "represented_sources": 89,
+    "body_missing": 0,
+    "body_end_wrong": 0,
+    "quantized_zero": 0,
+    "old_counts": [
+      183,
+      1,
+      0,
+      0
+    ],
+    "new_counts": [
+      183,
+      1,
+      0,
+      0
+    ],
+    "old_end": [
+      -54,
+      -1
+    ],
+    "new_end": [
+      -54,
+      -1
+    ],
+    "geometry_exact": true,
+    "oriented_changed": 0,
+    "old_thread_mm": 58.370263278543426,
+    "new_thread_mm": 58.370263278543426,
+    "events_exact": true,
+    "old_body_count": 89,
+    "new_body_count": 89,
+    "header_motion_exact": true,
+    "needle_bounds_exact": true,
+    "dst_independent_exact": true,
+    "pyembroidery_trim_count": 0,
+    "old_s": 0.005229389998930856,
+    "new_s": 0.005002389001674601
+  },
+  {
+    "case": "bar_ws2",
+    "A_sha256": "9b6b7ef88f9ea6bf65b815c516f7497d1d6ab07cbda4c0b0830e628869496be1",
+    "A_stitches": 89,
+    "routed": 89,
+    "trace_alignment": true,
+    "represented_sources": 89,
+    "body_missing": 0,
+    "body_end_wrong": 0,
+    "quantized_zero": 0,
+    "old_counts": [
+      183,
+      1,
+      0,
+      0
+    ],
+    "new_counts": [
+      183,
+      1,
+      0,
+      0
+    ],
+    "old_end": [
+      -53,
+      -1
+    ],
+    "new_end": [
+      -53,
+      -1
+    ],
+    "geometry_exact": true,
+    "oriented_changed": 0,
+    "old_thread_mm": 58.37026327854344,
+    "new_thread_mm": 58.37026327854344,
+    "events_exact": true,
+    "old_body_count": 89,
+    "new_body_count": 89,
+    "header_motion_exact": true,
+    "needle_bounds_exact": true,
+    "dst_independent_exact": true,
+    "pyembroidery_trim_count": 0,
+    "old_s": 0.009280075999413384,
+    "new_s": 0.0018172960008087102
+  },
+  {
+    "case": "bar_ws4",
+    "A_sha256": "8f4d603458b0a8aa675b39cb84fcb00fccb8704e5bbc4fc0fd65c04b83546d51",
+    "A_stitches": 89,
+    "routed": 89,
+    "trace_alignment": true,
+    "represented_sources": 89,
+    "body_missing": 0,
+    "body_end_wrong": 0,
+    "quantized_zero": 0,
+    "old_counts": [
+      183,
+      1,
+      0,
+      0
+    ],
+    "new_counts": [
+      183,
+      1,
+      0,
+      0
+    ],
+    "old_end": [
+      -53,
+      -1
+    ],
+    "new_end": [
+      -53,
+      -1
+    ],
+    "geometry_exact": true,
+    "oriented_changed": 0,
+    "old_thread_mm": 41.60288058176629,
+    "new_thread_mm": 41.60288058176629,
+    "events_exact": true,
+    "old_body_count": 89,
+    "new_body_count": 89,
+    "header_motion_exact": true,
+    "needle_bounds_exact": true,
+    "dst_independent_exact": true,
+    "pyembroidery_trim_count": 0,
+    "old_s": 0.0030736759999854257,
+    "new_s": 0.0045447700013028225
+  },
+  {
+    "case": "hairline_ws1",
+    "A_sha256": "4d42676f238b9fd1ecbab542f345ba735097212d9c3633e9b8362bbfbcb5260d",
+    "A_stitches": 25,
+    "routed": 25,
+    "trace_alignment": true,
+    "represented_sources": 25,
+    "body_missing": 0,
+    "body_end_wrong": 0,
+    "quantized_zero": 0,
+    "old_counts": [
+      49,
+      1,
+      0,
+      0
+    ],
+    "new_counts": [
+      49,
+      1,
+      0,
+      0
+    ],
+    "old_end": [
+      54,
+      1
+    ],
+    "new_end": [
+      54,
+      1
+    ],
+    "geometry_exact": true,
+    "oriented_changed": 0,
+    "old_thread_mm": 13.8,
+    "new_thread_mm": 13.8,
+    "events_exact": true,
+    "old_body_count": 25,
+    "new_body_count": 25,
+    "header_motion_exact": true,
+    "needle_bounds_exact": true,
+    "dst_independent_exact": true,
+    "pyembroidery_trim_count": 0,
+    "old_s": 0.0014356709998537553,
+    "new_s": 0.0006865030009066686
+  },
+  {
+    "case": "hairline_ws2",
+    "A_sha256": "d056f1e427c7da30c55d32c75ec828592cc777d7d3be5b65cb2576138ef5bc6d",
+    "A_stitches": 25,
+    "routed": 25,
+    "trace_alignment": true,
+    "represented_sources": 25,
+    "body_missing": 0,
+    "body_end_wrong": 0,
+    "quantized_zero": 0,
+    "old_counts": [
+      49,
+      1,
+      0,
+      0
+    ],
+    "new_counts": [
+      49,
+      1,
+      0,
+      0
+    ],
+    "old_end": [
+      53,
+      0
+    ],
+    "new_end": [
+      53,
+      0
+    ],
+    "geometry_exact": true,
+    "oriented_changed": 0,
+    "old_thread_mm": 13.6,
+    "new_thread_mm": 13.6,
+    "events_exact": true,
+    "old_body_count": 25,
+    "new_body_count": 25,
+    "header_motion_exact": true,
+    "needle_bounds_exact": true,
+    "dst_independent_exact": true,
+    "pyembroidery_trim_count": 0,
+    "old_s": 0.0006559270004800055,
+    "new_s": 0.0004890860000159591
+  },
+  {
+    "case": "hairline_ws4",
+    "A_sha256": "220297300d7d749f50d4552d0b8304bf50d242de41ca6051a478749d59b1ada2",
+    "A_stitches": 25,
+    "routed": 25,
+    "trace_alignment": true,
+    "represented_sources": 25,
+    "body_missing": 0,
+    "body_end_wrong": 0,
+    "quantized_zero": 0,
+    "old_counts": [
+      49,
+      1,
+      0,
+      0
+    ],
+    "new_counts": [
+      49,
+      1,
+      0,
+      0
+    ],
+    "old_end": [
+      53,
+      0
+    ],
+    "new_end": [
+      53,
+      0
+    ],
+    "geometry_exact": true,
+    "oriented_changed": 0,
+    "old_thread_mm": 13.6,
+    "new_thread_mm": 13.6,
+    "events_exact": true,
+    "old_body_count": 25,
+    "new_body_count": 25,
+    "header_motion_exact": true,
+    "needle_bounds_exact": true,
+    "dst_independent_exact": true,
+    "pyembroidery_trim_count": 0,
+    "old_s": 0.0005787610007246258,
+    "new_s": 0.00047503499990853015
+  },
+  {
+    "case": "arc_ws1",
+    "A_sha256": "c0c6fff05cf3f59189a2817419ba7f465161e7fc719c71b24e0c2e74e61f35e0",
+    "A_stitches": 143,
+    "routed": 153,
+    "trace_alignment": true,
+    "represented_sources": 153,
+    "body_missing": 0,
+    "body_end_wrong": 0,
+    "quantized_zero": 0,
+    "old_counts": [
+      298,
+      1,
+      0,
+      0
+    ],
+    "new_counts": [
+      298,
+      1,
+      0,
+      0
+    ],
+    "old_end": [
+      53,
+      -29
+    ],
+    "new_end": [
+      53,
+      -29
+    ],
+    "geometry_exact": true,
+    "oriented_changed": 0,
+    "old_thread_mm": 99.0475549764636,
+    "new_thread_mm": 99.0475549764636,
+    "events_exact": true,
+    "old_body_count": 153,
+    "new_body_count": 153,
+    "header_motion_exact": true,
+    "needle_bounds_exact": true,
+    "dst_independent_exact": true,
+    "pyembroidery_trim_count": 0,
+    "old_s": 0.003691294999953243,
+    "new_s": 0.0027503689998411573
+  },
+  {
+    "case": "arc_ws2",
+    "A_sha256": "6f0b3b176cef0bd020bbb0b61c3fcc2a41c7c08583efd2b151ebbd39204c907e",
+    "A_stitches": 142,
+    "routed": 142,
+    "trace_alignment": true,
+    "represented_sources": 142,
+    "body_missing": 0,
+    "body_end_wrong": 0,
+    "quantized_zero": 0,
+    "old_counts": [
+      289,
+      1,
+      0,
+      0
+    ],
+    "new_counts": [
+      289,
+      1,
+      0,
+      0
+    ],
+    "old_end": [
+      -55,
+      -28
+    ],
+    "new_end": [
+      -55,
+      -28
+    ],
+    "geometry_exact": true,
+    "oriented_changed": 0,
+    "old_thread_mm": 86.49489173267565,
+    "new_thread_mm": 86.49489173267565,
+    "events_exact": true,
+    "old_body_count": 142,
+    "new_body_count": 142,
+    "header_motion_exact": true,
+    "needle_bounds_exact": true,
+    "dst_independent_exact": true,
+    "pyembroidery_trim_count": 0,
+    "old_s": 0.004091898001206573,
+    "new_s": 0.003241878999688197
+  },
+  {
+    "case": "arc_ws4",
+    "A_sha256": "450f56afa8f9c3b0a75823c4dae7ec445ce0f1259650ef018c701415e4729943",
+    "A_stitches": 141,
+    "routed": 141,
+    "trace_alignment": true,
+    "represented_sources": 141,
+    "body_missing": 0,
+    "body_end_wrong": 0,
+    "quantized_zero": 0,
+    "old_counts": [
+      284,
+      1,
+      0,
+      0
+    ],
+    "new_counts": [
+      284,
+      1,
+      0,
+      0
+    ],
+    "old_end": [
+      53,
+      -27
+    ],
+    "new_end": [
+      53,
+      -27
+    ],
+    "geometry_exact": true,
+    "oriented_changed": 0,
+    "old_thread_mm": 82.53931877710673,
+    "new_thread_mm": 82.53931877710673,
+    "events_exact": true,
+    "old_body_count": 141,
+    "new_body_count": 141,
+    "header_motion_exact": true,
+    "needle_bounds_exact": true,
+    "dst_independent_exact": true,
+    "pyembroidery_trim_count": 0,
+    "old_s": 0.0046007240016479045,
+    "new_s": 0.0035136579990648897
+  },
+  {
+    "case": "artificial-intelligence-eye-svgrepo-com",
+    "A_sha256": "91e881a7409cef6b159128e87a4a21c19afbfbdde5167edab8f01ee74d173e4a",
+    "A_stitches": 23943,
+    "routed": 24345,
+    "trace_alignment": true,
+    "represented_sources": 24345,
+    "body_missing": 0,
+    "body_end_wrong": 0,
+    "quantized_zero": 0,
+    "old_counts": [
+      50540,
+      8428,
+      5,
+      1741
+    ],
+    "new_counts": [
+      50540,
+      8428,
+      5,
+      1741
+    ],
+    "old_end": [
+      238,
+      146
+    ],
+    "new_end": [
+      238,
+      146
+    ],
+    "geometry_exact": true,
+    "oriented_changed": 0,
+    "old_thread_mm": 45148.013485224496,
+    "new_thread_mm": 45148.013485224496,
+    "events_exact": true,
+    "old_body_count": 24470,
+    "new_body_count": 24470,
+    "header_motion_exact": true,
+    "needle_bounds_exact": true,
+    "dst_independent_exact": true,
+    "pyembroidery_trim_count": 1741,
+    "old_s": 0.8981547399998817,
+    "new_s": 0.7037794210009451
+  },
+  {
+    "case": "baby-pumpkin-svgrepo-com",
+    "A_sha256": "182005c90f883d6c14e8612827ee373c8da1797879be1374a511e8d5ebea4f66",
+    "A_stitches": 40884,
+    "routed": 40885,
+    "trace_alignment": true,
+    "represented_sources": 40885,
+    "body_missing": 0,
+    "body_end_wrong": 0,
+    "quantized_zero": 0,
+    "old_counts": [
+      73636,
+      4608,
+      11,
+      899
+    ],
+    "new_counts": [
+      73636,
+      4608,
+      11,
+      899
+    ],
+    "old_end": [
+      -21,
+      295
+    ],
+    "new_end": [
+      -21,
+      295
+    ],
+    "geometry_exact": true,
+    "oriented_changed": 0,
+    "old_thread_mm": 59653.48252495155,
+    "new_thread_mm": 59653.48252495155,
+    "events_exact": true,
+    "old_body_count": 40885,
+    "new_body_count": 40885,
+    "header_motion_exact": true,
+    "needle_bounds_exact": true,
+    "dst_independent_exact": true,
+    "pyembroidery_trim_count": 899,
+    "old_s": 1.5280196410003555,
+    "new_s": 0.8794898460000695
+  },
+  {
+    "case": "beer-mug-svgrepo-com",
+    "A_sha256": "0fc55f746913a81f86726e81c7f8d2825d283ff7fb077850f698a4aa0b34489a",
+    "A_stitches": 36923,
+    "routed": 37126,
+    "trace_alignment": true,
+    "represented_sources": 37126,
+    "body_missing": 0,
+    "body_end_wrong": 0,
+    "quantized_zero": 0,
+    "old_counts": [
+      69891,
+      6561,
+      7,
+      1370
+    ],
+    "new_counts": [
+      69891,
+      6561,
+      7,
+      1370
+    ],
+    "old_end": [
+      235,
+      -4
+    ],
+    "new_end": [
+      235,
+      -4
+    ],
+    "geometry_exact": true,
+    "oriented_changed": 0,
+    "old_thread_mm": 56647.35664361378,
+    "new_thread_mm": 56647.35664361378,
+    "events_exact": true,
+    "old_body_count": 37146,
+    "new_body_count": 37146,
+    "header_motion_exact": true,
+    "needle_bounds_exact": true,
+    "dst_independent_exact": true,
+    "pyembroidery_trim_count": 1370,
+    "old_s": 1.0841440809999767,
+    "new_s": 0.9724761509987729
+  },
+  {
+    "case": "coffee-drink-svgrepo-com",
+    "A_sha256": "05f06e2b0cf24945f8e0511bd1812dcbe36b1f78adb9452a2f8b298e8dafeabb",
+    "A_stitches": 27845,
+    "routed": 28318,
+    "trace_alignment": true,
+    "represented_sources": 28318,
+    "body_missing": 0,
+    "body_end_wrong": 0,
+    "quantized_zero": 0,
+    "old_counts": [
+      56836,
+      8276,
+      14,
+      1647
+    ],
+    "new_counts": [
+      56836,
+      8276,
+      14,
+      1647
+    ],
+    "old_end": [
+      -3,
+      -206
+    ],
+    "new_end": [
+      -3,
+      -206
+    ],
+    "geometry_exact": true,
+    "oriented_changed": 0,
+    "old_thread_mm": 46256.24111200921,
+    "new_thread_mm": 46256.24111200921,
+    "events_exact": true,
+    "old_body_count": 28369,
+    "new_body_count": 28369,
+    "header_motion_exact": true,
+    "needle_bounds_exact": true,
+    "dst_independent_exact": true,
+    "pyembroidery_trim_count": 1647,
+    "old_s": 1.1261419239999668,
+    "new_s": 0.9913441530006821
+  },
+  {
+    "case": "cyborg-robot-with-eye-svgrepo-com",
+    "A_sha256": "8acdd62d6a6d27904ec80ac2a20861b712722333524fda64fb1f226b147d475d",
+    "A_stitches": 40063,
+    "routed": 40088,
+    "trace_alignment": true,
+    "represented_sources": 40088,
+    "body_missing": 0,
+    "body_end_wrong": 0,
+    "quantized_zero": 0,
+    "old_counts": [
+      71733,
+      4364,
+      5,
+      752
+    ],
+    "new_counts": [
+      71831,
+      3906,
+      5,
+      752
+    ],
+    "old_end": [
+      -226,
+      172
+    ],
+    "new_end": [
+      -226,
+      172
+    ],
+    "geometry_exact": true,
+    "oriented_changed": 230,
+    "old_thread_mm": 59871.69046308209,
+    "new_thread_mm": 59891.870103900976,
+    "events_exact": false,
+    "old_body_count": 40106,
+    "new_body_count": 40106,
+    "header_motion_exact": true,
+    "needle_bounds_exact": true,
+    "dst_independent_exact": true,
+    "pyembroidery_trim_count": 752,
+    "old_s": 1.5506293709986494,
+    "new_s": 1.3084256460006145
+  },
+  {
+    "case": "dragon-svgrepo-com",
+    "A_sha256": "b9c5fbb8a457ddb3e5cc1a66735f0372b6bca37c5a0625c8c06dd604bddea34f",
+    "A_stitches": 9213,
+    "routed": 9250,
+    "trace_alignment": true,
+    "represented_sources": 9250,
+    "body_missing": 0,
+    "body_end_wrong": 0,
+    "quantized_zero": 0,
+    "old_counts": [
+      18117,
+      1973,
+      7,
+      435
+    ],
+    "new_counts": [
+      18117,
+      1973,
+      7,
+      435
+    ],
+    "old_end": [
+      95,
+      -241
+    ],
+    "new_end": [
+      95,
+      -241
+    ],
+    "geometry_exact": true,
+    "oriented_changed": 0,
+    "old_thread_mm": 14940.668023768074,
+    "new_thread_mm": 14940.668023768074,
+    "events_exact": true,
+    "old_body_count": 9257,
+    "new_body_count": 9257,
+    "header_motion_exact": true,
+    "needle_bounds_exact": true,
+    "dst_independent_exact": true,
+    "pyembroidery_trim_count": 435,
+    "old_s": 0.5030111189989839,
+    "new_s": 0.22687624500031234
+  },
+  {
+    "case": "lucene.net",
+    "A_sha256": "9da2c6dec2c6d0e84db5d3ac57a91fd0ffb1ba0f798890990a8b797ff43d7e79",
+    "A_stitches": 1243,
+    "routed": 1379,
+    "trace_alignment": true,
+    "represented_sources": 1379,
+    "body_missing": 0,
+    "body_end_wrong": 0,
+    "quantized_zero": 0,
+    "old_counts": [
+      3668,
+      933,
+      1,
+      227
+    ],
+    "new_counts": [
+      3668,
+      933,
+      1,
+      227
+    ],
+    "old_end": [
+      136,
+      -7
+    ],
+    "new_end": [
+      136,
+      -7
+    ],
+    "geometry_exact": true,
+    "oriented_changed": 0,
+    "old_thread_mm": 3167.953419828042,
+    "new_thread_mm": 3167.953419828042,
+    "events_exact": true,
+    "old_body_count": 1381,
+    "new_body_count": 1381,
+    "header_motion_exact": true,
+    "needle_bounds_exact": true,
+    "dst_independent_exact": true,
+    "pyembroidery_trim_count": 227,
+    "old_s": 0.03596885399929306,
+    "new_s": 0.02602613700037182
+  },
+  {
+    "case": "peas-in-pod-svgrepo-com",
+    "A_sha256": "b10cdf4e833cc484a814bf5c6b1ceda9f25e1c7e894db74aa69f202fbfc2d6c3",
+    "A_stitches": 29088,
+    "routed": 29751,
+    "trace_alignment": true,
+    "represented_sources": 29751,
+    "body_missing": 0,
+    "body_end_wrong": 0,
+    "quantized_zero": 0,
+    "old_counts": [
+      57879,
+      6270,
+      51,
+      1247
+    ],
+    "new_counts": [
+      57879,
+      6270,
+      51,
+      1247
+    ],
+    "old_end": [
+      -196,
+      -295
+    ],
+    "new_end": [
+      -196,
+      -295
+    ],
+    "geometry_exact": true,
+    "oriented_changed": 0,
+    "old_thread_mm": 49829.6932246865,
+    "new_thread_mm": 49829.6932246865,
+    "events_exact": true,
+    "old_body_count": 29800,
+    "new_body_count": 29800,
+    "header_motion_exact": true,
+    "needle_bounds_exact": true,
+    "dst_independent_exact": true,
+    "pyembroidery_trim_count": 1247,
+    "old_s": 1.0073644450003485,
+    "new_s": 0.846512566000456
+  },
+  {
+    "case": "phoenix",
+    "A_sha256": "40df0cd8e5a53827e453eecdc2824d84244861e27b44ae07c5e0be4b85f4dc00",
+    "A_stitches": 1135,
+    "routed": 1223,
+    "trace_alignment": true,
+    "represented_sources": 1223,
+    "body_missing": 0,
+    "body_end_wrong": 0,
+    "quantized_zero": 0,
+    "old_counts": [
+      2952,
+      540,
+      0,
+      131
+    ],
+    "new_counts": [
+      2952,
+      540,
+      0,
+      131
+    ],
+    "old_end": [
+      98,
+      27
+    ],
+    "new_end": [
+      98,
+      27
+    ],
+    "geometry_exact": true,
+    "oriented_changed": 0,
+    "old_thread_mm": 2644.5665187764143,
+    "new_thread_mm": 2644.5665187764143,
+    "events_exact": true,
+    "old_body_count": 1235,
+    "new_body_count": 1235,
+    "header_motion_exact": true,
+    "needle_bounds_exact": true,
+    "dst_independent_exact": true,
+    "pyembroidery_trim_count": 131,
+    "old_s": 0.03978604900112259,
+    "new_s": 0.058435831999304355
+  },
+  {
+    "case": "silk-svgrepo-com",
+    "A_sha256": "63f007656c06f84c819ba67989b6591248a627db26af6f4b6a90d50baa335c9d",
+    "A_stitches": 13216,
+    "routed": 13221,
+    "trace_alignment": true,
+    "represented_sources": 13221,
+    "body_missing": 0,
+    "body_end_wrong": 0,
+    "quantized_zero": 0,
+    "old_counts": [
+      22616,
+      176,
+      4,
+      12
+    ],
+    "new_counts": [
+      22616,
+      176,
+      4,
+      12
+    ],
+    "old_end": [
+      -210,
+      200
+    ],
+    "new_end": [
+      -210,
+      200
+    ],
+    "geometry_exact": true,
+    "oriented_changed": 0,
+    "old_thread_mm": 18771.98720099554,
+    "new_thread_mm": 18771.98720099554,
+    "events_exact": true,
+    "old_body_count": 13223,
+    "new_body_count": 13223,
+    "header_motion_exact": true,
+    "needle_bounds_exact": true,
+    "dst_independent_exact": true,
+    "pyembroidery_trim_count": 12,
+    "old_s": 0.3255649570000969,
+    "new_s": 0.2673609719986416
+  },
+  {
+    "case": "tastejs",
+    "A_sha256": "2c065920ca088fa4263af31e828912e42e0f4a3b6852a39f22c206176635004a",
+    "A_stitches": 8186,
+    "routed": 9260,
+    "trace_alignment": true,
+    "represented_sources": 9257,
+    "body_missing": 0,
+    "body_end_wrong": 0,
+    "quantized_zero": 3,
+    "old_counts": [
+      18949,
+      2266,
+      52,
+      429
+    ],
+    "new_counts": [
+      18949,
+      2266,
+      52,
+      429
+    ],
+    "old_end": [
+      1,
+      -29
+    ],
+    "new_end": [
+      1,
+      -29
+    ],
+    "geometry_exact": true,
+    "oriented_changed": 0,
+    "old_thread_mm": 15406.064169255415,
+    "new_thread_mm": 15406.064169255415,
+    "events_exact": true,
+    "old_body_count": 9309,
+    "new_body_count": 9309,
+    "header_motion_exact": true,
+    "needle_bounds_exact": true,
+    "dst_independent_exact": true,
+    "pyembroidery_trim_count": 429,
+    "old_s": 0.39309806199889863,
+    "new_s": 0.2935276009993686
+  },
+  {
+    "case": "vim",
+    "A_sha256": "ee49bfc13b4705080787e9cc9f02af149bd943456ee247e6bd84666fe467ba30",
+    "A_stitches": 4576,
+    "routed": 4942,
+    "trace_alignment": true,
+    "represented_sources": 4942,
+    "body_missing": 0,
+    "body_end_wrong": 0,
+    "quantized_zero": 0,
+    "old_counts": [
+      9547,
+      460,
+      10,
+      76
+    ],
+    "new_counts": [
+      9547,
+      460,
+      10,
+      76
+    ],
+    "old_end": [
+      111,
+      -78
+    ],
+    "new_end": [
+      111,
+      -78
+    ],
+    "geometry_exact": true,
+    "oriented_changed": 0,
+    "old_thread_mm": 7173.8236337882,
+    "new_thread_mm": 7173.8236337882,
+    "events_exact": true,
+    "old_body_count": 4977,
+    "new_body_count": 4977,
+    "header_motion_exact": true,
+    "needle_bounds_exact": true,
+    "dst_independent_exact": true,
+    "pyembroidery_trim_count": 76,
+    "old_s": 0.2100114160002704,
+    "new_s": 0.11431637299938302
+  },
+  {
+    "case": "IlluminatiPNG",
+    "A_sha256": "5210493649dcbec1bdd7e111a26a276250cd736670c1e3c4bc4dd24e18f1493e",
+    "A_stitches": 31518,
+    "routed": 31832,
+    "trace_alignment": true,
+    "represented_sources": 31832,
+    "body_missing": 0,
+    "body_end_wrong": 0,
+    "quantized_zero": 0,
+    "old_counts": [
+      64750,
+      9164,
+      3,
+      1458
+    ],
+    "new_counts": [
+      64750,
+      9164,
+      3,
+      1458
+    ],
+    "old_end": [
+      119,
+      215
+    ],
+    "new_end": [
+      119,
+      215
+    ],
+    "geometry_exact": true,
+    "oriented_changed": 0,
+    "old_thread_mm": 52406.42852710373,
+    "new_thread_mm": 52406.42852710373,
+    "events_exact": true,
+    "old_body_count": 31859,
+    "new_body_count": 31859,
+    "header_motion_exact": true,
+    "needle_bounds_exact": true,
+    "dst_independent_exact": true,
+    "pyembroidery_trim_count": 1458,
+    "old_s": 1.3798419229988212,
+    "new_s": 0.8811987980006961
+  }
+]

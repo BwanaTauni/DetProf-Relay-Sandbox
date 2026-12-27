@@ -1,6 +1,7 @@
 """Deterministic nearest-endpoint routing and safe concealed travel checks."""
 from __future__ import annotations
 import math
+from itertools import groupby
 import numpy as np
 from src.embroidery.planner import StitchPlan
 from src.embroidery.regions import LEGACY_MM_PER_PX, PhysicalScale
@@ -213,6 +214,60 @@ def split_background_jumps(plan: StitchPlan, items: list[Stitch],
     return out
 
 
+def _is_solid_rectangle(region) -> bool:
+    """Rectangular occupied mask, allowing empty padding but not holes."""
+    if region.mode != "satin_straight" or region.is_background or not region.bw or not region.bh:
+        return False
+    grid = np.frombuffer(bytes(region.mask), dtype=np.uint8).reshape(region.bh, region.bw)
+    rows = np.flatnonzero(grid.any(axis=1))
+    cols = np.flatnonzero(grid.any(axis=0))
+    return bool(len(rows) and len(cols) and np.count_nonzero(grid) ==
+                (rows[-1] - rows[0] + 1) * (cols[-1] - cols[0] + 1))
+
+
+def _bar_axis(stitch: Stitch) -> int | None:
+    """Return transverse coordinate axis for an ordinary axis-aligned satin bar."""
+    if stitch.kind != KIND_SATIN:
+        return None
+    dx, dy = stitch.x1 - stitch.x0, stitch.y1 - stitch.y0
+    if abs(dx) < 1e-6 and abs(dy) > 1e-6:
+        return 0
+    if abs(dy) < 1e-6 and abs(dx) > 1e-6:
+        return 1
+    return None
+
+
+def _alternate_bars(bars: list[Stitch], scale: PhysicalScale, axis: int) -> list[Stitch]:
+    """Orient consecutive whole rectangular bars; never break split bars or fans."""
+    positions = [(s.x0 + s.x1) / 2 if axis == 0 else (s.y0 + s.y1) / 2 for s in bars]
+    steps = [b - a for a, b in zip(positions, positions[1:])]
+    if not (all(d > 1e-6 for d in steps) or all(d < -1e-6 for d in steps)):
+        return bars  # repeated scan line (machine splitting) or unordered detail
+    out = list(bars)
+    for i in range(1, len(bars)):
+        a, b = out[i - 1], out[i]
+        far = math.hypot(a.x1 - b.x0, a.y1 - b.y0)
+        near = math.hypot(a.x1 - b.x1, a.y1 - b.y1)
+        if far > scale.cells(BG_JUMP_MM) and near <= scale.cells(1.5):
+            out[i] = b._replace(x0=b.x1, y0=b.y1, x1=b.x0, y1=b.y0)
+    return out
+
+
+def _route_rectangular_satin(plan: StitchPlan, items: list[Stitch],
+                             scale: PhysicalScale) -> list[Stitch]:
+    """Shorten wrong-side jumps in simple columns without changing A or block order."""
+    rects = {r.rid for r in plan.regions if _is_solid_rectangle(r)}
+    out: list[Stitch] = []
+    for (rid, _), group in groupby(items, key=lambda s: (s.region_id, s.color_id)):
+        if rid not in rects:
+            out.extend(group)
+            continue
+        for axis, run in groupby(group, key=_bar_axis):
+            bars = list(run)
+            out.extend(bars if axis is None else _alternate_bars(bars, scale, axis))
+    return out
+
+
 def order_for_dst(plan: StitchPlan, minimize_stops: bool,
                   stitches: tuple[Stitch, ...],
                   scale: PhysicalScale | None = None) -> list[Stitch]:
@@ -232,4 +287,4 @@ def order_for_dst(plan: StitchPlan, minimize_stops: bool,
         groups.setdefault(key, {}).setdefault(stitch.region_id, []).append(stitch)
     ordered = [stitch for key in sorted(groups)
                for stitch in _closest_blocks(groups[key])]
-    return split_background_jumps(plan, ordered, scale)
+    return split_background_jumps(plan, _route_rectangular_satin(plan, ordered, scale), scale)
