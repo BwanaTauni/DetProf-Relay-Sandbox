@@ -47,5 +47,5 @@ U nodes_site_check src/nodes/site_check.py - 193 -> raid:off bud:- entry:no nb:s
 U site_rules src/site_rules.py - 173 -> raid:off bud:- entry:no nb:-
 U emb_regions_geometry src/embroidery/regions_geometry.py - 345 -> raid:off bud:- entry:no nb:emb_plan_helpers,emb_svg_io
 U emb_satin_safety src/embroidery/satin_safety.py - 62 -> raid:off bud:- entry:no nb:emb_satin
-U emb_machine_plan src/embroidery/machine_plan.py - 305 -> raid:off bud:- entry:no nb:emb_dst_routes,emb_planner,emb_regions,emb_satin
+U emb_machine_plan src/embroidery/machine_plan.py - 306 -> raid:off bud:- entry:no nb:emb_dst_routes,emb_planner,emb_regions,emb_satin
 A requirements requirements.txt - 3 -> bud:- pin:numpy,shapely,pyembroidery

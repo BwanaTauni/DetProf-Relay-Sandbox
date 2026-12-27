@@ -189,10 +189,12 @@ def crosses_background(regions, start: tuple[float, float], end: tuple[float, fl
 
 
 def split_background_jumps(plan: StitchPlan, items: list[Stitch],
-                           scale: PhysicalScale) -> list[Stitch]:
+                           scale: PhysicalScale, *,
+                           region_origins: dict[int, int] | None = None) -> list[Stitch]:
     """W39: после перехода над фоном следующий блок получает отдельный id, и энкодер ставит TRIM.
 
-    The 2.2 mm threshold converts through the plan ``scale`` (W2B)."""
+    The 2.2 mm threshold converts through the plan ``scale`` (W2B).
+    Optional region_origins records virtual block IDs for mask lookup only."""
     regions = plan.regions
     cover = Coverage(regions, plan.width, plan.height)
     out: list[Stitch] = []
@@ -208,6 +210,8 @@ def split_background_jumps(plan: StitchPlan, items: list[Stitch],
               and crosses_background(regions, (previous.x1, previous.y1), (stitch.x0, stitch.y0),
                                     cover)):
             emitted = virtual
+            if region_origins is not None:
+                region_origins[virtual] = stitch.region_id
             virtual -= 1
         out.append(stitch._replace(region_id=emitted))
         previous = stitch
@@ -270,10 +274,12 @@ def _route_rectangular_satin(plan: StitchPlan, items: list[Stitch],
 
 def order_for_dst(plan: StitchPlan, minimize_stops: bool,
                   stitches: tuple[Stitch, ...],
-                  scale: PhysicalScale | None = None) -> list[Stitch]:
+                  scale: PhysicalScale | None = None, *,
+                  region_origins: dict[int, int] | None = None) -> list[Stitch]:
     """Keep tatami before satin and route each color group by nearest endpoint.
 
-    ``scale`` defaults to the plan's own scale (legacy assumed for scale-less plans)."""
+    ``scale`` defaults to the plan's own scale (legacy assumed for scale-less plans).
+    The optional map preserves source-mask identity without changing routed block IDs."""
     if scale is None:
         scale = (plan.scale if isinstance(getattr(plan, "scale", None), PhysicalScale)
                  else PhysicalScale(LEGACY_MM_PER_PX))
@@ -287,4 +293,5 @@ def order_for_dst(plan: StitchPlan, minimize_stops: bool,
         groups.setdefault(key, {}).setdefault(stitch.region_id, []).append(stitch)
     ordered = [stitch for key in sorted(groups)
                for stitch in _closest_blocks(groups[key])]
-    return split_background_jumps(plan, _route_rectangular_satin(plan, ordered, scale), scale)
+    return split_background_jumps(plan, _route_rectangular_satin(plan, ordered, scale), scale,
+                                  region_origins=region_origins)

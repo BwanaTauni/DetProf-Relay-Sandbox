@@ -282,9 +282,10 @@ def build_machine_plan(plan: StitchPlan, mm_per_px: float | None = None,
         if (sx0, sy0) == (sx1, sy1):
             quantized_zero += 1
             continue
+        # Hidden travel describes the executed needle path, not unrounded A coordinates.
         hidden = can_hidden_travel(plan, previous.region_id if previous else None, st.region_id,
                                    (ox + cx / scale, oy - cy / scale),
-                                   (st.x0, st.y0), 6.5 / mm_per_px)
+                                   (ox + sx0 / scale, oy - sy0 / scale), 6.5 / mm_per_px)
         cx, cy, thread_units = _route_start(events, st, sx0, sy0, cx, cy,
                                             previous, thread_units, hidden)
         cx, cy, thread_units, snapped, rescued = _emit_stitch_body(

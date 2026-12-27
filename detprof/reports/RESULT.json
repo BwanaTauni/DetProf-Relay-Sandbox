@@ -1,11 +1,11 @@
 {
   "cmd": "relay",
-  "ts": "2026-12-27T10:01:14+00:00",
+  "ts": "2026-12-27T10:09:04+00:00",
   "seal_id": "3548EC7B - Ignoitton - Cenotaph",
   "gates": {},
   "color": "GREEN",
   "status": "OK",
   "next": "можно коммитить",
   "warnings": [],
-  "wall_ms": 13
+  "wall_ms": 25
 }

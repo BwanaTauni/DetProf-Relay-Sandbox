@@ -1,0 +1,1227 @@
+[
+  {
+    "case": "rects_ws1",
+    "virtual_blocks": 1,
+    "new_hidden_independent_invalid": 0,
+    "new_hidden_independently_checked": 73,
+    "removed_trims": 0,
+    "removed_trims_without_hidden": 0,
+    "A_sha256": "bff6009639697de1c8f337c255ca1b1166855c9d8e668dd2ba816fff6b60e70f",
+    "A_stitches": 161,
+    "routed": 161,
+    "trace_alignment": true,
+    "represented_sources": 161,
+    "body_missing": 0,
+    "body_end_wrong": 0,
+    "quantized_zero": 0,
+    "old_counts": [
+      314,
+      9,
+      1,
+      2
+    ],
+    "new_counts": [
+      314,
+      9,
+      1,
+      2
+    ],
+    "old_end": [
+      8,
+      -28
+    ],
+    "new_end": [
+      8,
+      -28
+    ],
+    "hidden_candidates_revoked": 0,
+    "hidden_candidates_gained": 73,
+    "old_hidden_labels": 12,
+    "new_hidden_labels": 62,
+    "events_exact": false,
+    "old_body_count": 161,
+    "new_body_count": 161,
+    "header_motion_exact": true,
+    "needle_bounds_exact": true,
+    "dst_independent_exact": true,
+    "pyembroidery_trim_count": 2,
+    "old_s": 0.0025130340000032447,
+    "new_s": 0.0028846929999417625
+  },
+  {
+    "case": "rects_ws2",
+    "virtual_blocks": 0,
+    "new_hidden_independent_invalid": 0,
+    "new_hidden_independently_checked": 0,
+    "removed_trims": 0,
+    "removed_trims_without_hidden": 0,
+    "A_sha256": "4eb4f3a0c285b37b9bb48910b33977304131bbb5629b5abf31327b531996d945",
+    "A_stitches": 98,
+    "routed": 99,
+    "trace_alignment": true,
+    "represented_sources": 99,
+    "body_missing": 0,
+    "body_end_wrong": 0,
+    "quantized_zero": 0,
+    "old_counts": [
+      219,
+      5,
+      1,
+      1
+    ],
+    "new_counts": [
+      219,
+      5,
+      1,
+      1
+    ],
+    "old_end": [
+      7,
+      -27
+    ],
+    "new_end": [
+      7,
+      -27
+    ],
+    "hidden_candidates_revoked": 0,
+    "hidden_candidates_gained": 0,
+    "old_hidden_labels": 52,
+    "new_hidden_labels": 52,
+    "events_exact": true,
+    "old_body_count": 145,
+    "new_body_count": 145,
+    "header_motion_exact": true,
+    "needle_bounds_exact": true,
+    "dst_independent_exact": true,
+    "pyembroidery_trim_count": 1,
+    "old_s": 0.0026383020012872294,
+    "new_s": 0.0025691379996715114
+  },
+  {
+    "case": "rects_ws4",
+    "virtual_blocks": 1,
+    "new_hidden_independent_invalid": 0,
+    "new_hidden_independently_checked": 70,
+    "removed_trims": 0,
+    "removed_trims_without_hidden": 0,
+    "A_sha256": "7b3917c03e9e316fd1a361d5ac2598332e3ae477da7c48d905b3b065ef68dd55",
+    "A_stitches": 157,
+    "routed": 157,
+    "trace_alignment": true,
+    "represented_sources": 157,
+    "body_missing": 0,
+    "body_end_wrong": 0,
+    "quantized_zero": 0,
+    "old_counts": [
+      308,
+      9,
+      1,
+      2
+    ],
+    "new_counts": [
+      308,
+      9,
+      1,
+      2
+    ],
+    "old_end": [
+      7,
+      -28
+    ],
+    "new_end": [
+      7,
+      -28
+    ],
+    "hidden_candidates_revoked": 0,
+    "hidden_candidates_gained": 70,
+    "old_hidden_labels": 48,
+    "new_hidden_labels": 99,
+    "events_exact": false,
+    "old_body_count": 157,
+    "new_body_count": 157,
+    "header_motion_exact": true,
+    "needle_bounds_exact": true,
+    "dst_independent_exact": true,
+    "pyembroidery_trim_count": 2,
+    "old_s": 0.0038811930007796036,
+    "new_s": 0.004672404000302777
+  },
+  {
+    "case": "bar_ws1",
+    "virtual_blocks": 0,
+    "new_hidden_independent_invalid": 0,
+    "new_hidden_independently_checked": 0,
+    "removed_trims": 0,
+    "removed_trims_without_hidden": 0,
+    "A_sha256": "6f92a339d23deb28b195e4be1a8d519a2274dabab0f97db6bad04b7cb086399c",
+    "A_stitches": 89,
+    "routed": 89,
+    "trace_alignment": true,
+    "represented_sources": 89,
+    "body_missing": 0,
+    "body_end_wrong": 0,
+    "quantized_zero": 0,
+    "old_counts": [
+      183,
+      1,
+      0,
+      0
+    ],
+    "new_counts": [
+      183,
+      1,
+      0,
+      0
+    ],
+    "old_end": [
+      -54,
+      -1
+    ],
+    "new_end": [
+      -54,
+      -1
+    ],
+    "hidden_candidates_revoked": 0,
+    "hidden_candidates_gained": 0,
+    "old_hidden_labels": 0,
+    "new_hidden_labels": 0,
+    "events_exact": true,
+    "old_body_count": 89,
+    "new_body_count": 89,
+    "header_motion_exact": true,
+    "needle_bounds_exact": true,
+    "dst_independent_exact": true,
+    "pyembroidery_trim_count": 0,
+    "old_s": 0.0016204989988182206,
+    "new_s": 0.001592357000845368
+  },
+  {
+    "case": "bar_ws2",
+    "virtual_blocks": 0,
+    "new_hidden_independent_invalid": 0,
+    "new_hidden_independently_checked": 0,
+    "removed_trims": 0,
+    "removed_trims_without_hidden": 0,
+    "A_sha256": "9b6b7ef88f9ea6bf65b815c516f7497d1d6ab07cbda4c0b0830e628869496be1",
+    "A_stitches": 89,
+    "routed": 89,
+    "trace_alignment": true,
+    "represented_sources": 89,
+    "body_missing": 0,
+    "body_end_wrong": 0,
+    "quantized_zero": 0,
+    "old_counts": [
+      183,
+      1,
+      0,
+      0
+    ],
+    "new_counts": [
+      183,
+      1,
+      0,
+      0
+    ],
+    "old_end": [
+      -53,
+      -1
+    ],
+    "new_end": [
+      -53,
+      -1
+    ],
+    "hidden_candidates_revoked": 0,
+    "hidden_candidates_gained": 0,
+    "old_hidden_labels": 0,
+    "new_hidden_labels": 0,
+    "events_exact": true,
+    "old_body_count": 89,
+    "new_body_count": 89,
+    "header_motion_exact": true,
+    "needle_bounds_exact": true,
+    "dst_independent_exact": true,
+    "pyembroidery_trim_count": 0,
+    "old_s": 0.0015665390001231572,
+    "new_s": 0.0015268980005203048
+  },
+  {
+    "case": "bar_ws4",
+    "virtual_blocks": 0,
+    "new_hidden_independent_invalid": 0,
+    "new_hidden_independently_checked": 0,
+    "removed_trims": 0,
+    "removed_trims_without_hidden": 0,
+    "A_sha256": "8f4d603458b0a8aa675b39cb84fcb00fccb8704e5bbc4fc0fd65c04b83546d51",
+    "A_stitches": 89,
+    "routed": 89,
+    "trace_alignment": true,
+    "represented_sources": 89,
+    "body_missing": 0,
+    "body_end_wrong": 0,
+    "quantized_zero": 0,
+    "old_counts": [
+      183,
+      1,
+      0,
+      0
+    ],
+    "new_counts": [
+      183,
+      1,
+      0,
+      0
+    ],
+    "old_end": [
+      -53,
+      -1
+    ],
+    "new_end": [
+      -53,
+      -1
+    ],
+    "hidden_candidates_revoked": 0,
+    "hidden_candidates_gained": 0,
+    "old_hidden_labels": 88,
+    "new_hidden_labels": 88,
+    "events_exact": true,
+    "old_body_count": 89,
+    "new_body_count": 89,
+    "header_motion_exact": true,
+    "needle_bounds_exact": true,
+    "dst_independent_exact": true,
+    "pyembroidery_trim_count": 0,
+    "old_s": 0.0023519209989899537,
+    "new_s": 0.0021832169986737426
+  },
+  {
+    "case": "hairline_ws1",
+    "virtual_blocks": 0,
+    "new_hidden_independent_invalid": 0,
+    "new_hidden_independently_checked": 0,
+    "removed_trims": 0,
+    "removed_trims_without_hidden": 0,
+    "A_sha256": "4d42676f238b9fd1ecbab542f345ba735097212d9c3633e9b8362bbfbcb5260d",
+    "A_stitches": 25,
+    "routed": 25,
+    "trace_alignment": true,
+    "represented_sources": 25,
+    "body_missing": 0,
+    "body_end_wrong": 0,
+    "quantized_zero": 0,
+    "old_counts": [
+      49,
+      1,
+      0,
+      0
+    ],
+    "new_counts": [
+      49,
+      1,
+      0,
+      0
+    ],
+    "old_end": [
+      54,
+      1
+    ],
+    "new_end": [
+      54,
+      1
+    ],
+    "hidden_candidates_revoked": 0,
+    "hidden_candidates_gained": 0,
+    "old_hidden_labels": 18,
+    "new_hidden_labels": 18,
+    "events_exact": true,
+    "old_body_count": 25,
+    "new_body_count": 25,
+    "header_motion_exact": true,
+    "needle_bounds_exact": true,
+    "dst_independent_exact": true,
+    "pyembroidery_trim_count": 0,
+    "old_s": 0.0006863630005682353,
+    "new_s": 0.0005346650013962062
+  },
+  {
+    "case": "hairline_ws2",
+    "virtual_blocks": 0,
+    "new_hidden_independent_invalid": 0,
+    "new_hidden_independently_checked": 0,
+    "removed_trims": 0,
+    "removed_trims_without_hidden": 0,
+    "A_sha256": "d056f1e427c7da30c55d32c75ec828592cc777d7d3be5b65cb2576138ef5bc6d",
+    "A_stitches": 25,
+    "routed": 25,
+    "trace_alignment": true,
+    "represented_sources": 25,
+    "body_missing": 0,
+    "body_end_wrong": 0,
+    "quantized_zero": 0,
+    "old_counts": [
+      49,
+      1,
+      0,
+      0
+    ],
+    "new_counts": [
+      49,
+      1,
+      0,
+      0
+    ],
+    "old_end": [
+      53,
+      0
+    ],
+    "new_end": [
+      53,
+      0
+    ],
+    "hidden_candidates_revoked": 0,
+    "hidden_candidates_gained": 0,
+    "old_hidden_labels": 0,
+    "new_hidden_labels": 0,
+    "events_exact": true,
+    "old_body_count": 25,
+    "new_body_count": 25,
+    "header_motion_exact": true,
+    "needle_bounds_exact": true,
+    "dst_independent_exact": true,
+    "pyembroidery_trim_count": 0,
+    "old_s": 0.0005059119994257344,
+    "new_s": 0.0004909689996566158
+  },
+  {
+    "case": "hairline_ws4",
+    "virtual_blocks": 0,
+    "new_hidden_independent_invalid": 0,
+    "new_hidden_independently_checked": 0,
+    "removed_trims": 0,
+    "removed_trims_without_hidden": 0,
+    "A_sha256": "220297300d7d749f50d4552d0b8304bf50d242de41ca6051a478749d59b1ada2",
+    "A_stitches": 25,
+    "routed": 25,
+    "trace_alignment": true,
+    "represented_sources": 25,
+    "body_missing": 0,
+    "body_end_wrong": 0,
+    "quantized_zero": 0,
+    "old_counts": [
+      49,
+      1,
+      0,
+      0
+    ],
+    "new_counts": [
+      49,
+      1,
+      0,
+      0
+    ],
+    "old_end": [
+      53,
+      0
+    ],
+    "new_end": [
+      53,
+      0
+    ],
+    "hidden_candidates_revoked": 0,
+    "hidden_candidates_gained": 0,
+    "old_hidden_labels": 0,
+    "new_hidden_labels": 0,
+    "events_exact": true,
+    "old_body_count": 25,
+    "new_body_count": 25,
+    "header_motion_exact": true,
+    "needle_bounds_exact": true,
+    "dst_independent_exact": true,
+    "pyembroidery_trim_count": 0,
+    "old_s": 0.0005083449996163836,
+    "new_s": 0.00045916199997009244
+  },
+  {
+    "case": "arc_ws1",
+    "virtual_blocks": 0,
+    "new_hidden_independent_invalid": 0,
+    "new_hidden_independently_checked": 0,
+    "removed_trims": 0,
+    "removed_trims_without_hidden": 0,
+    "A_sha256": "c0c6fff05cf3f59189a2817419ba7f465161e7fc719c71b24e0c2e74e61f35e0",
+    "A_stitches": 143,
+    "routed": 153,
+    "trace_alignment": true,
+    "represented_sources": 153,
+    "body_missing": 0,
+    "body_end_wrong": 0,
+    "quantized_zero": 0,
+    "old_counts": [
+      298,
+      1,
+      0,
+      0
+    ],
+    "new_counts": [
+      298,
+      1,
+      0,
+      0
+    ],
+    "old_end": [
+      53,
+      -29
+    ],
+    "new_end": [
+      53,
+      -29
+    ],
+    "hidden_candidates_revoked": 0,
+    "hidden_candidates_gained": 0,
+    "old_hidden_labels": 112,
+    "new_hidden_labels": 112,
+    "events_exact": true,
+    "old_body_count": 153,
+    "new_body_count": 153,
+    "header_motion_exact": true,
+    "needle_bounds_exact": true,
+    "dst_independent_exact": true,
+    "pyembroidery_trim_count": 0,
+    "old_s": 0.0030483799982903292,
+    "new_s": 0.002955099000246264
+  },
+  {
+    "case": "arc_ws2",
+    "virtual_blocks": 0,
+    "new_hidden_independent_invalid": 0,
+    "new_hidden_independently_checked": 0,
+    "removed_trims": 0,
+    "removed_trims_without_hidden": 0,
+    "A_sha256": "6f0b3b176cef0bd020bbb0b61c3fcc2a41c7c08583efd2b151ebbd39204c907e",
+    "A_stitches": 142,
+    "routed": 142,
+    "trace_alignment": true,
+    "represented_sources": 142,
+    "body_missing": 0,
+    "body_end_wrong": 0,
+    "quantized_zero": 0,
+    "old_counts": [
+      289,
+      1,
+      0,
+      0
+    ],
+    "new_counts": [
+      289,
+      1,
+      0,
+      0
+    ],
+    "old_end": [
+      -55,
+      -28
+    ],
+    "new_end": [
+      -55,
+      -28
+    ],
+    "hidden_candidates_revoked": 0,
+    "hidden_candidates_gained": 0,
+    "old_hidden_labels": 138,
+    "new_hidden_labels": 138,
+    "events_exact": true,
+    "old_body_count": 142,
+    "new_body_count": 142,
+    "header_motion_exact": true,
+    "needle_bounds_exact": true,
+    "dst_independent_exact": true,
+    "pyembroidery_trim_count": 0,
+    "old_s": 0.003124384000329883,
+    "new_s": 0.0035265599999547703
+  },
+  {
+    "case": "arc_ws4",
+    "virtual_blocks": 0,
+    "new_hidden_independent_invalid": 0,
+    "new_hidden_independently_checked": 0,
+    "removed_trims": 0,
+    "removed_trims_without_hidden": 0,
+    "A_sha256": "450f56afa8f9c3b0a75823c4dae7ec445ce0f1259650ef018c701415e4729943",
+    "A_stitches": 141,
+    "routed": 141,
+    "trace_alignment": true,
+    "represented_sources": 141,
+    "body_missing": 0,
+    "body_end_wrong": 0,
+    "quantized_zero": 0,
+    "old_counts": [
+      284,
+      1,
+      0,
+      0
+    ],
+    "new_counts": [
+      284,
+      1,
+      0,
+      0
+    ],
+    "old_end": [
+      53,
+      -27
+    ],
+    "new_end": [
+      53,
+      -27
+    ],
+    "hidden_candidates_revoked": 0,
+    "hidden_candidates_gained": 0,
+    "old_hidden_labels": 123,
+    "new_hidden_labels": 123,
+    "events_exact": true,
+    "old_body_count": 141,
+    "new_body_count": 141,
+    "header_motion_exact": true,
+    "needle_bounds_exact": true,
+    "dst_independent_exact": true,
+    "pyembroidery_trim_count": 0,
+    "old_s": 0.0035388979995332193,
+    "new_s": 0.003678258000945789
+  },
+  {
+    "case": "artificial-intelligence-eye-svgrepo-com",
+    "virtual_blocks": 1363,
+    "new_hidden_independent_invalid": 0,
+    "new_hidden_independently_checked": 8063,
+    "removed_trims": 0,
+    "removed_trims_without_hidden": 0,
+    "A_sha256": "91e881a7409cef6b159128e87a4a21c19afbfbdde5167edab8f01ee74d173e4a",
+    "A_stitches": 23943,
+    "routed": 24345,
+    "trace_alignment": true,
+    "represented_sources": 24345,
+    "body_missing": 0,
+    "body_end_wrong": 0,
+    "quantized_zero": 0,
+    "old_counts": [
+      50540,
+      8428,
+      5,
+      1741
+    ],
+    "new_counts": [
+      50547,
+      8421,
+      5,
+      1741
+    ],
+    "old_end": [
+      238,
+      146
+    ],
+    "new_end": [
+      238,
+      146
+    ],
+    "hidden_candidates_revoked": 0,
+    "hidden_candidates_gained": 8063,
+    "old_hidden_labels": 7028,
+    "new_hidden_labels": 12588,
+    "events_exact": false,
+    "old_body_count": 24470,
+    "new_body_count": 24470,
+    "header_motion_exact": true,
+    "needle_bounds_exact": true,
+    "dst_independent_exact": true,
+    "pyembroidery_trim_count": 1741,
+    "old_s": 0.622506412999428,
+    "new_s": 0.748184397998557
+  },
+  {
+    "case": "baby-pumpkin-svgrepo-com",
+    "virtual_blocks": 31,
+    "new_hidden_independent_invalid": 0,
+    "new_hidden_independently_checked": 15482,
+    "removed_trims": 0,
+    "removed_trims_without_hidden": 0,
+    "A_sha256": "182005c90f883d6c14e8612827ee373c8da1797879be1374a511e8d5ebea4f66",
+    "A_stitches": 40884,
+    "routed": 40885,
+    "trace_alignment": true,
+    "represented_sources": 40885,
+    "body_missing": 0,
+    "body_end_wrong": 0,
+    "quantized_zero": 0,
+    "old_counts": [
+      73634,
+      4610,
+      11,
+      899
+    ],
+    "new_counts": [
+      73637,
+      4607,
+      11,
+      899
+    ],
+    "old_end": [
+      -21,
+      295
+    ],
+    "new_end": [
+      -21,
+      295
+    ],
+    "hidden_candidates_revoked": 0,
+    "hidden_candidates_gained": 15482,
+    "old_hidden_labels": 14816,
+    "new_hidden_labels": 25361,
+    "events_exact": false,
+    "old_body_count": 40885,
+    "new_body_count": 40885,
+    "header_motion_exact": true,
+    "needle_bounds_exact": true,
+    "dst_independent_exact": true,
+    "pyembroidery_trim_count": 899,
+    "old_s": 1.0745586440007173,
+    "new_s": 1.4944336349999503
+  },
+  {
+    "case": "beer-mug-svgrepo-com",
+    "virtual_blocks": 158,
+    "new_hidden_independent_invalid": 0,
+    "new_hidden_independently_checked": 21954,
+    "removed_trims": 0,
+    "removed_trims_without_hidden": 0,
+    "A_sha256": "0fc55f746913a81f86726e81c7f8d2825d283ff7fb077850f698a4aa0b34489a",
+    "A_stitches": 36923,
+    "routed": 37126,
+    "trace_alignment": true,
+    "represented_sources": 37126,
+    "body_missing": 0,
+    "body_end_wrong": 0,
+    "quantized_zero": 0,
+    "old_counts": [
+      69890,
+      6562,
+      7,
+      1370
+    ],
+    "new_counts": [
+      69900,
+      6552,
+      7,
+      1370
+    ],
+    "old_end": [
+      235,
+      -4
+    ],
+    "new_end": [
+      235,
+      -4
+    ],
+    "hidden_candidates_revoked": 0,
+    "hidden_candidates_gained": 21954,
+    "old_hidden_labels": 6826,
+    "new_hidden_labels": 21727,
+    "events_exact": false,
+    "old_body_count": 37146,
+    "new_body_count": 37146,
+    "header_motion_exact": true,
+    "needle_bounds_exact": true,
+    "dst_independent_exact": true,
+    "pyembroidery_trim_count": 1370,
+    "old_s": 0.814722866000011,
+    "new_s": 0.9983096010000736
+  },
+  {
+    "case": "coffee-drink-svgrepo-com",
+    "virtual_blocks": 23,
+    "new_hidden_independent_invalid": 0,
+    "new_hidden_independently_checked": 5630,
+    "removed_trims": 0,
+    "removed_trims_without_hidden": 0,
+    "A_sha256": "05f06e2b0cf24945f8e0511bd1812dcbe36b1f78adb9452a2f8b298e8dafeabb",
+    "A_stitches": 27845,
+    "routed": 28318,
+    "trace_alignment": true,
+    "represented_sources": 28318,
+    "body_missing": 0,
+    "body_end_wrong": 0,
+    "quantized_zero": 0,
+    "old_counts": [
+      56838,
+      8274,
+      14,
+      1647
+    ],
+    "new_counts": [
+      56839,
+      8273,
+      14,
+      1647
+    ],
+    "old_end": [
+      -3,
+      -206
+    ],
+    "new_end": [
+      -3,
+      -206
+    ],
+    "hidden_candidates_revoked": 0,
+    "hidden_candidates_gained": 5630,
+    "old_hidden_labels": 11663,
+    "new_hidden_labels": 15504,
+    "events_exact": false,
+    "old_body_count": 28369,
+    "new_body_count": 28369,
+    "header_motion_exact": true,
+    "needle_bounds_exact": true,
+    "dst_independent_exact": true,
+    "pyembroidery_trim_count": 1647,
+    "old_s": 0.807078771000306,
+    "new_s": 0.7397141389992612
+  },
+  {
+    "case": "cyborg-robot-with-eye-svgrepo-com",
+    "virtual_blocks": 36,
+    "new_hidden_independent_invalid": 0,
+    "new_hidden_independently_checked": 2364,
+    "removed_trims": 0,
+    "removed_trims_without_hidden": 0,
+    "A_sha256": "8acdd62d6a6d27904ec80ac2a20861b712722333524fda64fb1f226b147d475d",
+    "A_stitches": 40063,
+    "routed": 40088,
+    "trace_alignment": true,
+    "represented_sources": 40088,
+    "body_missing": 0,
+    "body_end_wrong": 0,
+    "quantized_zero": 0,
+    "old_counts": [
+      71834,
+      3903,
+      5,
+      752
+    ],
+    "new_counts": [
+      71834,
+      3903,
+      5,
+      752
+    ],
+    "old_end": [
+      -226,
+      172
+    ],
+    "new_end": [
+      -226,
+      172
+    ],
+    "hidden_candidates_revoked": 0,
+    "hidden_candidates_gained": 2364,
+    "old_hidden_labels": 22015,
+    "new_hidden_labels": 23616,
+    "events_exact": false,
+    "old_body_count": 40106,
+    "new_body_count": 40106,
+    "header_motion_exact": true,
+    "needle_bounds_exact": true,
+    "dst_independent_exact": true,
+    "pyembroidery_trim_count": 752,
+    "old_s": 1.1869434910004202,
+    "new_s": 1.207000866999806
+  },
+  {
+    "case": "dragon-svgrepo-com",
+    "virtual_blocks": 167,
+    "new_hidden_independent_invalid": 0,
+    "new_hidden_independently_checked": 761,
+    "removed_trims": 0,
+    "removed_trims_without_hidden": 0,
+    "A_sha256": "b9c5fbb8a457ddb3e5cc1a66735f0372b6bca37c5a0625c8c06dd604bddea34f",
+    "A_stitches": 9213,
+    "routed": 9250,
+    "trace_alignment": true,
+    "represented_sources": 9250,
+    "body_missing": 0,
+    "body_end_wrong": 0,
+    "quantized_zero": 0,
+    "old_counts": [
+      18114,
+      1976,
+      7,
+      435
+    ],
+    "new_counts": [
+      18115,
+      1975,
+      7,
+      435
+    ],
+    "old_end": [
+      95,
+      -241
+    ],
+    "new_end": [
+      95,
+      -241
+    ],
+    "hidden_candidates_revoked": 0,
+    "hidden_candidates_gained": 761,
+    "old_hidden_labels": 4455,
+    "new_hidden_labels": 4967,
+    "events_exact": false,
+    "old_body_count": 9257,
+    "new_body_count": 9257,
+    "header_motion_exact": true,
+    "needle_bounds_exact": true,
+    "dst_independent_exact": true,
+    "pyembroidery_trim_count": 435,
+    "old_s": 0.42432431599991105,
+    "new_s": 0.25984770600007323
+  },
+  {
+    "case": "lucene.net",
+    "virtual_blocks": 224,
+    "new_hidden_independent_invalid": 0,
+    "new_hidden_independently_checked": 658,
+    "removed_trims": 0,
+    "removed_trims_without_hidden": 0,
+    "A_sha256": "9da2c6dec2c6d0e84db5d3ac57a91fd0ffb1ba0f798890990a8b797ff43d7e79",
+    "A_stitches": 1243,
+    "routed": 1379,
+    "trace_alignment": true,
+    "represented_sources": 1379,
+    "body_missing": 0,
+    "body_end_wrong": 0,
+    "quantized_zero": 0,
+    "old_counts": [
+      3668,
+      933,
+      1,
+      227
+    ],
+    "new_counts": [
+      3669,
+      932,
+      1,
+      227
+    ],
+    "old_end": [
+      136,
+      -7
+    ],
+    "new_end": [
+      136,
+      -7
+    ],
+    "hidden_candidates_revoked": 0,
+    "hidden_candidates_gained": 658,
+    "old_hidden_labels": 16,
+    "new_hidden_labels": 482,
+    "events_exact": false,
+    "old_body_count": 1381,
+    "new_body_count": 1381,
+    "header_motion_exact": true,
+    "needle_bounds_exact": true,
+    "dst_independent_exact": true,
+    "pyembroidery_trim_count": 227,
+    "old_s": 0.026815077999344794,
+    "new_s": 0.03785319499911566
+  },
+  {
+    "case": "peas-in-pod-svgrepo-com",
+    "virtual_blocks": 301,
+    "new_hidden_independent_invalid": 0,
+    "new_hidden_independently_checked": 7883,
+    "removed_trims": 0,
+    "removed_trims_without_hidden": 0,
+    "A_sha256": "b10cdf4e833cc484a814bf5c6b1ceda9f25e1c7e894db74aa69f202fbfc2d6c3",
+    "A_stitches": 29088,
+    "routed": 29751,
+    "trace_alignment": true,
+    "represented_sources": 29751,
+    "body_missing": 0,
+    "body_end_wrong": 0,
+    "quantized_zero": 0,
+    "old_counts": [
+      57877,
+      6272,
+      51,
+      1247
+    ],
+    "new_counts": [
+      57900,
+      6249,
+      51,
+      1247
+    ],
+    "old_end": [
+      -196,
+      -295
+    ],
+    "new_end": [
+      -196,
+      -295
+    ],
+    "hidden_candidates_revoked": 0,
+    "hidden_candidates_gained": 7883,
+    "old_hidden_labels": 10038,
+    "new_hidden_labels": 15414,
+    "events_exact": false,
+    "old_body_count": 29800,
+    "new_body_count": 29800,
+    "header_motion_exact": true,
+    "needle_bounds_exact": true,
+    "dst_independent_exact": true,
+    "pyembroidery_trim_count": 1247,
+    "old_s": 0.7828242220002721,
+    "new_s": 0.9612401999984286
+  },
+  {
+    "case": "phoenix",
+    "virtual_blocks": 125,
+    "new_hidden_independent_invalid": 0,
+    "new_hidden_independently_checked": 458,
+    "removed_trims": 0,
+    "removed_trims_without_hidden": 0,
+    "A_sha256": "40df0cd8e5a53827e453eecdc2824d84244861e27b44ae07c5e0be4b85f4dc00",
+    "A_stitches": 1135,
+    "routed": 1223,
+    "trace_alignment": true,
+    "represented_sources": 1223,
+    "body_missing": 0,
+    "body_end_wrong": 0,
+    "quantized_zero": 0,
+    "old_counts": [
+      2952,
+      540,
+      0,
+      131
+    ],
+    "new_counts": [
+      2962,
+      530,
+      0,
+      131
+    ],
+    "old_end": [
+      98,
+      27
+    ],
+    "new_end": [
+      98,
+      27
+    ],
+    "hidden_candidates_revoked": 0,
+    "hidden_candidates_gained": 458,
+    "old_hidden_labels": 221,
+    "new_hidden_labels": 559,
+    "events_exact": false,
+    "old_body_count": 1235,
+    "new_body_count": 1235,
+    "header_motion_exact": true,
+    "needle_bounds_exact": true,
+    "dst_independent_exact": true,
+    "pyembroidery_trim_count": 131,
+    "old_s": 0.039428488998964895,
+    "new_s": 0.039351723999061505
+  },
+  {
+    "case": "silk-svgrepo-com",
+    "virtual_blocks": 1,
+    "new_hidden_independent_invalid": 0,
+    "new_hidden_independently_checked": 4154,
+    "removed_trims": 0,
+    "removed_trims_without_hidden": 0,
+    "A_sha256": "63f007656c06f84c819ba67989b6591248a627db26af6f4b6a90d50baa335c9d",
+    "A_stitches": 13216,
+    "routed": 13221,
+    "trace_alignment": true,
+    "represented_sources": 13221,
+    "body_missing": 0,
+    "body_end_wrong": 0,
+    "quantized_zero": 0,
+    "old_counts": [
+      22616,
+      176,
+      4,
+      12
+    ],
+    "new_counts": [
+      22616,
+      176,
+      4,
+      12
+    ],
+    "old_end": [
+      -210,
+      200
+    ],
+    "new_end": [
+      -210,
+      200
+    ],
+    "hidden_candidates_revoked": 0,
+    "hidden_candidates_gained": 4154,
+    "old_hidden_labels": 5361,
+    "new_hidden_labels": 8180,
+    "events_exact": false,
+    "old_body_count": 13223,
+    "new_body_count": 13223,
+    "header_motion_exact": true,
+    "needle_bounds_exact": true,
+    "dst_independent_exact": true,
+    "pyembroidery_trim_count": 12,
+    "old_s": 0.2772589689993765,
+    "new_s": 0.36505498299993633
+  },
+  {
+    "case": "tastejs",
+    "virtual_blocks": 171,
+    "new_hidden_independent_invalid": 0,
+    "new_hidden_independently_checked": 2204,
+    "removed_trims": 0,
+    "removed_trims_without_hidden": 0,
+    "A_sha256": "2c065920ca088fa4263af31e828912e42e0f4a3b6852a39f22c206176635004a",
+    "A_stitches": 8186,
+    "routed": 9260,
+    "trace_alignment": true,
+    "represented_sources": 9257,
+    "body_missing": 0,
+    "body_end_wrong": 0,
+    "quantized_zero": 3,
+    "old_counts": [
+      18944,
+      2262,
+      52,
+      428
+    ],
+    "new_counts": [
+      18961,
+      2245,
+      52,
+      428
+    ],
+    "old_end": [
+      1,
+      -29
+    ],
+    "new_end": [
+      1,
+      -29
+    ],
+    "hidden_candidates_revoked": 0,
+    "hidden_candidates_gained": 2204,
+    "old_hidden_labels": 2309,
+    "new_hidden_labels": 3838,
+    "events_exact": false,
+    "old_body_count": 9309,
+    "new_body_count": 9309,
+    "header_motion_exact": true,
+    "needle_bounds_exact": true,
+    "dst_independent_exact": true,
+    "pyembroidery_trim_count": 428,
+    "old_s": 0.3302167659985571,
+    "new_s": 0.43449470500127063
+  },
+  {
+    "case": "vim",
+    "virtual_blocks": 6,
+    "new_hidden_independent_invalid": 0,
+    "new_hidden_independently_checked": 878,
+    "removed_trims": 0,
+    "removed_trims_without_hidden": 0,
+    "A_sha256": "ee49bfc13b4705080787e9cc9f02af149bd943456ee247e6bd84666fe467ba30",
+    "A_stitches": 4576,
+    "routed": 4942,
+    "trace_alignment": true,
+    "represented_sources": 4942,
+    "body_missing": 0,
+    "body_end_wrong": 0,
+    "quantized_zero": 0,
+    "old_counts": [
+      9548,
+      459,
+      10,
+      76
+    ],
+    "new_counts": [
+      9549,
+      458,
+      10,
+      76
+    ],
+    "old_end": [
+      111,
+      -78
+    ],
+    "new_end": [
+      111,
+      -78
+    ],
+    "hidden_candidates_revoked": 0,
+    "hidden_candidates_gained": 878,
+    "old_hidden_labels": 2249,
+    "new_hidden_labels": 2830,
+    "events_exact": false,
+    "old_body_count": 4977,
+    "new_body_count": 4977,
+    "header_motion_exact": true,
+    "needle_bounds_exact": true,
+    "dst_independent_exact": true,
+    "pyembroidery_trim_count": 76,
+    "old_s": 0.1202918969993334,
+    "new_s": 0.13803834300051676
+  },
+  {
+    "case": "IlluminatiPNG",
+    "virtual_blocks": 10,
+    "new_hidden_independent_invalid": 0,
+    "new_hidden_independently_checked": 9461,
+    "removed_trims": 0,
+    "removed_trims_without_hidden": 0,
+    "A_sha256": "5210493649dcbec1bdd7e111a26a276250cd736670c1e3c4bc4dd24e18f1493e",
+    "A_stitches": 31518,
+    "routed": 31832,
+    "trace_alignment": true,
+    "represented_sources": 31832,
+    "body_missing": 0,
+    "body_end_wrong": 0,
+    "quantized_zero": 0,
+    "old_counts": [
+      64747,
+      9167,
+      3,
+      1458
+    ],
+    "new_counts": [
+      64747,
+      9167,
+      3,
+      1458
+    ],
+    "old_end": [
+      119,
+      215
+    ],
+    "new_end": [
+      119,
+      215
+    ],
+    "hidden_candidates_revoked": 0,
+    "hidden_candidates_gained": 9461,
+    "old_hidden_labels": 11893,
+    "new_hidden_labels": 18274,
+    "events_exact": false,
+    "old_body_count": 31859,
+    "new_body_count": 31859,
+    "header_motion_exact": true,
+    "needle_bounds_exact": true,
+    "dst_independent_exact": true,
+    "pyembroidery_trim_count": 1458,
+    "old_s": 0.9313785720005399,
+    "new_s": 1.1853181289989152
+  }
+]

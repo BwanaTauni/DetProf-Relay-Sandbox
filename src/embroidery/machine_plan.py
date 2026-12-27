@@ -267,7 +267,8 @@ def build_machine_plan(plan: StitchPlan, mm_per_px: float | None = None,
     mm_per_px = phys.mm_per_px
     scale = mm_per_px * 10.0
     stitches = machine_stitches(plan, mm_per_px)
-    items = order_for_dst(plan, minimize_stops, stitches, phys)
+    region_origins: dict[int, int] = {}
+    items = order_for_dst(plan, minimize_stops, stitches, phys, region_origins=region_origins)
     ox, oy = plan.width * 0.5, plan.height * 0.5
     events: list[MachineEvent] = []
     cx = cy = 0
@@ -282,9 +283,10 @@ def build_machine_plan(plan: StitchPlan, mm_per_px: float | None = None,
         if (sx0, sy0) == (sx1, sy1):
             quantized_zero += 1
             continue
-        # Hidden travel describes the executed needle path, not unrounded A coordinates.
-        hidden = can_hidden_travel(plan, previous.region_id if previous else None, st.region_id,
-                                   (ox + cx / scale, oy - cy / scale),
+        # Hidden travel uses actual coordinates and source masks, not virtual block IDs.
+        prev_rid = region_origins.get(previous.region_id, previous.region_id) if previous else None
+        rid = region_origins.get(st.region_id, st.region_id)
+        hidden = can_hidden_travel(plan, prev_rid, rid, (ox + cx / scale, oy - cy / scale),
                                    (ox + sx0 / scale, oy - sy0 / scale), 6.5 / mm_per_px)
         cx, cy, thread_units = _route_start(events, st, sx0, sy0, cx, cy,
                                             previous, thread_units, hidden)
