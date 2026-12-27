@@ -10,9 +10,16 @@ def _mid(stitch: Stitch) -> tuple[float, float]:
 
 
 def _split(stitch: Stitch, scale: float) -> list[Stitch]:
-    """Split satin spans above 7.5 mm with a small physical overlap."""
+    """Split satin spans above 7.5 mm with a small physical overlap.
+
+    W2C.1: only degenerate stitches are dropped here. The span length of a
+    satin stitch is its crossbar width, so a blanket minimum (the former
+    0.4 mm drop) erased legitimately narrow columns that the generators
+    had already emitted under their physical minimum-segment floors
+    (Wave 2C). Short-but-nonzero stitches are valid machine penetrations;
+    a zero-length stitch (duplicate needle point) is not."""
     length = math.hypot(stitch.x1 - stitch.x0, stitch.y1 - stitch.y0) * scale
-    if length < 0.4:
+    if length <= 1e-6:
         return []
     if stitch.kind != KIND_SATIN or length <= 7.5:
         return [stitch]

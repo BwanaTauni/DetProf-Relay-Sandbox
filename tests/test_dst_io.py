@@ -2,36 +2,41 @@
 import tempfile
 import unittest
 from pathlib import Path
+from array import array
 from src.embroidery.dst_io import (
-    _FLAG_END, _FLAG_JUMP, _HEADER_SIZE, _route_start, decode_record,
+    _FLAG_END, _FLAG_JUMP, _HEADER_SIZE, decode_record,
     encode_record, inspect_dst,
 )
+from src.embroidery.machine_plan import Jump, Penetration, Trim, build_machine_plan
+from src.embroidery.planner import StitchPlan
+from src.embroidery.regions import Region
 from src.embroidery.satin import Stitch, KIND_TATAMI
 
 
 class DstIoRouteTests(unittest.TestCase):
     """Verify forbidden region connections are jumps and DST ends decode."""
     def test_cross_region_start_emits_trim_jump(self):
-        """W53: начало нового региона — закрепка, потом обрезка и переход прыжком.
+        """W53/Wave1: начало нового региона — закрепка, потом обрезка и переход прыжком.
 
         Порядок прежний (W16): три коротких стежка закрепки на старом месте,
-        три прыжка обрезки, затем переход к новому региону прыжками. Соединение
-        между регионами не должно быть строчкой — проверяем, что все стежки
-        короче 0.6 мм, а переход прыжок."""
-        stitch = Stitch(40, 0, 41, 0, 2, KIND_TATAMI, 1, 9)
-        body = bytearray()
-        result = _route_start(body, stitch, 40, 0, 0, 0, 2, 8, 0, 0, 0, 0, 0)
-        self.assertEqual(result[5], 1)
-        kinds = [decode_record(body[i:i + 3])[2]
-                 for i in range(0, len(body), 3)]
-        self.assertEqual(kinds[:3], ["stitch", "stitch", "stitch"])   # закрепка W16
-        self.assertEqual(kinds[3:6], ["jump", "jump", "jump"])       # обрезка
-        self.assertEqual(kinds[6], "jump")                          # переход прыжком
-        self.assertEqual(kinds[7:], ["stitch", "stitch", "stitch"])  # закрепка на новом месте
-        for i in range(0, len(body), 3):
-            dx, dy, kind = decode_record(body[i:i + 3])
-            if kind == "stitch":
-                self.assertLessEqual(max(abs(dx), abs(dy)), 5)
+        обрезка, затем переход к новому региону прыжком и закрепка на новом
+        месте. События теперь материализует MachineExecutionPlan (B)."""
+        def region(rid, x0):
+            return Region(rid, rid, 0, (0, 0, 0), (x0, 50, x0 + 20, 60), 200,
+                          bytearray(b"\x01" * 200), 1, 0, 0, "tatami", 0)
+        stitches = (Stitch(55, 55, 65, 55, 0, KIND_TATAMI, 1, 8),
+                    Stitch(105, 55, 115, 55, 0, KIND_TATAMI, 1, 9))
+        plan = StitchPlan(120, 100, ((255, 0, 0),), array("b", bytes(12000)),
+                          (region(8, 50), region(9, 100)), stitches, {})
+        plan_b = build_machine_plan(plan, 0.145, minimize_stops=False)
+        self.assertEqual(plan_b.counts()[3], 1)  # одна обрезка
+        trim_at = next(i for i, e in enumerate(plan_b.events) if isinstance(e, Trim))
+        before = [e for e in plan_b.events[trim_at - 3:trim_at]
+                  if isinstance(e, Penetration)]
+        self.assertTrue(all(e.via == "tie" and e.tie for e in before))  # закрепка W16
+        after = plan_b.events[trim_at + 1]
+        self.assertIsInstance(after, Jump)  # переход прыжком (Wave 1.2: не Penetration)
+        self.assertNotIsInstance(after, Penetration)
 
     def test_decoder_reports_endpoint_and_end_of_file(self):
         record = encode_record(7, -4)

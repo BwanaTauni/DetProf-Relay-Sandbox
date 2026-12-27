@@ -3,8 +3,8 @@ from __future__ import annotations
 import math
 from pathlib import Path
 from src.embroidery.planner import StitchPlan, machine_stitches, tech_summary
-from src.embroidery.satin import KIND_SATIN, Stitch
-from src.embroidery.dst_routes import order_for_dst, can_hidden_travel, split_dst_delta
+from src.embroidery.machine_plan import (ColorChange, Jump, MachineExecutionPlan,
+                                         Penetration, Trim, build_machine_plan)
 _HEADER_SIZE = 512; _MAX_STEP = 121
 _FLAG_STITCH = 0x03
 _FLAG_JUMP = 0x83
@@ -70,96 +70,52 @@ def _build_header(label: str, count: int, colors: int,
     if len(head) > _HEADER_SIZE:
         raise ValueError("DST header exceeds 512 bytes")
     return head + b" " * (_HEADER_SIZE - len(head))
-def _emit_move(body: bytearray, dx: int, dy: int, jump: bool) -> int:
-    span = max(abs(dx), abs(dy))
-    if span == 0:
-        return 0
-    steps = (span + _MAX_STEP - 1) // _MAX_STEP
-    flag = _FLAG_JUMP if (jump or steps > 1) else _FLAG_STITCH
-    rx = ry = 0
-    for i in range(1, steps + 1):
-        nx = round(dx * i / steps)
-        ny = round(dy * i / steps)
-        body.extend(encode_record(nx - rx, ny - ry, flag))
-        rx, ry = nx, ny
-    return steps
-def _order_for_dst(plan: StitchPlan, minimize_stops: bool,
-                   stitches: tuple[Stitch, ...]) -> list[Stitch]:
-    if not minimize_stops:
-        return list(stitches)
-    return order_for_dst(plan, minimize_stops, stitches)
-def _tie(body: bytearray) -> int:
-    for dx, dy in ((5, 0), (-3, 4), (-2, -4)):
-        body.extend(encode_record(dx, dy, _FLAG_STITCH))
-    return 3
-def _trim(body: bytearray) -> int:
-    body.extend(encode_record(0, 0, _FLAG_JUMP) * 3)
-    return 3
+def serialize_machine_plan(plan_b: MachineExecutionPlan) -> bytes:
+    """Serialize B events into a DST body (no 512-byte header, no EOF record).
+
+    The serializer only encodes the already-materialized events: penetrations
+    become single stitch records from the delta to the previous position,
+    Jump events become single jump-flag records (same delta encoding), a
+    Trim becomes the legacy three zero-length jump records and a
+    ColorChange the legacy color record. It performs no routing, tie, trim
+    or jump decisions of its own."""
+    body = bytearray()
+    x = y = 0
+    for event in plan_b.events:
+        if isinstance(event, Jump):
+            body.extend(encode_record(event.x - x, event.y - y, _FLAG_JUMP))
+            x, y = event.x, event.y
+        elif isinstance(event, Penetration):
+            body.extend(encode_record(event.x - x, event.y - y, _FLAG_STITCH))
+            x, y = event.x, event.y
+        elif isinstance(event, Trim):
+            body.extend(encode_record(0, 0, _FLAG_JUMP) * 3)
+        elif isinstance(event, ColorChange):
+            body.extend(encode_record(0, 0, _FLAG_COLOR))
+    return bytes(body)
+
+
 def _encode_body(plan: StitchPlan, mm_per_px: float, minimize_stops: bool
                  ) -> tuple[bytearray, tuple[int, int, int, int],
                             tuple[int, int, int, int], tuple[int, int], float]:
-    scale = mm_per_px * 10.0
-    stitches = machine_stitches(plan, mm_per_px)
-    items = _order_for_dst(plan, minimize_stops, stitches)
-    ox, oy, body = plan.width * 0.5, plan.height * 0.5, bytearray()
-    cx = cy = min_x = max_x = min_y = max_y = n_st = n_jp = n_co = trims = 0
-    cur_cid: int | None = None
-    cur_rid: int | None = None
-    thread_units = 0.0
-    for i, st in enumerate(items):
-        sx0, sy0 = round((st.x0 - ox) * scale), -round((st.y0 - oy) * scale)
-        sx1, sy1 = round((st.x1 - ox) * scale), -round((st.y1 - oy) * scale)
-        hidden = can_hidden_travel(plan, cur_rid, st.region_id,
-                                   (ox + cx / scale, oy - cy / scale),
-                                   (st.x0, st.y0), 6.5 / mm_per_px)
-        cx, cy, n_st, n_jp, n_co, trims, thread_units = _route_start(
-            body, st, sx0, sy0, cx, cy, cur_cid, cur_rid, n_st, n_jp, n_co,
-            trims, thread_units, hidden)
-        dx, dy = sx1 - cx, sy1 - cy
-        if dx or dy:
-            parts=split_dst_delta(dx,dy,40)
-            body.extend(b"".join(encode_record(ax,ay,_FLAG_STITCH) for ax,ay in parts))
-            n_st += len(parts); thread_units += math.hypot(dx, dy); cx, cy = sx1, sy1
-        last = i + 1 == len(items) or items[i + 1].region_id != st.region_id
-        if last:
-            n_st += _tie(body)
-            thread_units += 15.0
-            cx, cy = _tie_end(cx, cy)
-        cur_cid, cur_rid = st.color_id, st.region_id
-        min_x, max_x = min(min_x, cx), max(max_x, cx)
-        min_y, max_y = min(min_y, cy), max(max_y, cy)
-    counts = (n_st, n_jp, n_co, trims)
-    return body, counts, (min_x, max_x, min_y, max_y), (cx, cy), thread_units * 0.1
-def _tie_end(cx: int, cy: int) -> tuple[int, int]:
-    return cx, cy
-def _route_start(body: bytearray, st: Stitch, sx: int, sy: int, cx: int, cy: int,
-                 cid: int | None, rid: int | None, nst: int, njp: int, nco: int,
-                 trims: int, thread: float, hidden: bool = False
-                 ) -> tuple[int, int, int, int, int, int, float]:
-    dist = math.hypot(sx - cx, sy - cy)
-    boundary = rid is not None and rid != st.region_id; same_color = cid == st.color_id
-    needs_trim = same_color and dist > 60.0
-    if boundary and same_color and (hidden or dist <= 15.0):
-        body.extend(encode_record(sx - cx, sy - cy, _FLAG_STITCH))
-        nst += 1; thread += dist; cx, cy = sx, sy
-    elif cid is None or boundary or needs_trim or (dist > 22.0 and not hidden):
-        if boundary or needs_trim:
-            nst += _tie(body); thread += 15.0  # W16: tie-off перед трим-командой (и для границы)
-            body.extend(encode_record(0, 0, _FLAG_COLOR)) if cid != st.color_id else None
-            nco += int(cid != st.color_id)
-            njp += _trim(body); trims += 1
-        elif cid is not None and cid != st.color_id:
-            body.extend(encode_record(0, 0, _FLAG_COLOR)); nco += 1
-        njp += _emit_move(body, sx - cx, sy - cy, jump=True); cx, cy = sx, sy
-    elif dist > 1.5:
-        body.extend(encode_record(sx - cx, sy - cy, _FLAG_STITCH))
-        nst += 1; thread += dist; cx, cy = sx, sy
-    if boundary or needs_trim or rid is None: nst += _tie(body); thread += 15.0
-    return cx, cy, nst, njp, nco, trims, thread
-def export_dst(plan: StitchPlan, path: str | Path, mm_per_px: float = 0.145,
+    """Compatibility wrapper returning the legacy tuple derived from B."""
+    plan_b = build_machine_plan(plan, mm_per_px, minimize_stops)
+    return (serialize_machine_plan(plan_b), plan_b.counts(), plan_b.bounds,
+            plan_b.end_xy, plan_b.thread_units * 0.1)
+
+
+def export_dst(plan: StitchPlan, path: str | Path, mm_per_px: float | None = None,
                label: str = "EMBROIDERY", minimize_stops: bool = True) -> dict[str, object]:
-    body, counts, bounds, end_xy, thread_mm = _encode_body(plan, mm_per_px, minimize_stops)
-    n_st, n_jp, n_co, trims = counts; total = n_st + n_jp + n_co
+    """Export DST from the materialized plan B.
+
+    ``mm_per_px=None`` (omitted) consumes ``plan.scale`` — the plan's stored
+    scale is authoritative. An explicitly supplied value is a documented
+    export-time override. The resolved scale is recorded in B."""
+    plan_b = build_machine_plan(plan, mm_per_px, minimize_stops)
+    mm_per_px = plan_b.mm_per_px
+    body = bytearray(serialize_machine_plan(plan_b))
+    n_st, n_jp, n_co, trims = plan_b.counts(); total = n_st + n_jp + n_co
+    bounds, end_xy, thread_mm = plan_b.bounds, plan_b.end_xy, plan_b.thread_units * 0.1
     body.extend(encode_record(0, 0, _FLAG_END))
     header = _build_header(label, total, n_co, bounds, end_xy)
     out = Path(path)

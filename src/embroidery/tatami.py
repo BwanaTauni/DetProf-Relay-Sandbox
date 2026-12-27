@@ -2,7 +2,7 @@
 from __future__ import annotations
 import math
 import numpy as np
-from src.embroidery.regions import Region
+from src.embroidery.regions import LEGACY_MM_PER_PX, PhysicalScale, Region
 from src.embroidery.motifs import (generate_bean_outline as _bean,
                                    generate_motif_stitches, generate_satin_dot as _dot)
 from src.embroidery.satin import KIND_TATAMI, KIND_UNDERLAY, Stitch
@@ -100,10 +100,18 @@ def _row_jitter(row_idx: int, rid: int) -> float:
 
 def generate_tatami(reg: Region, row_pitch: float, stitch_len: float,
                     stagger: tuple[float, ...], pull_comp: float, width: float,
-                    angle: float | None = None, kind: int = KIND_TATAMI) -> list[Stitch]:
-    """Add a boundary running stitch, then fill with staggered tatami."""
-    edge = [Stitch(s.x0, s.y0, s.x1, s.y1, s.color_id, kind, 0.5, s.region_id)
-            for s in _bean(reg, pitch=3.0, width=0.5)[::3]] if kind == KIND_TATAMI else []
+                    angle: float | None = None, kind: int = KIND_TATAMI,
+                    scale: PhysicalScale | None = None) -> list[Stitch]:
+    """Add a boundary running stitch, then fill with staggered tatami.
+
+    Pitch/length/pull/width are in grid cells; physical floors convert through
+    ``scale`` (legacy compatibility default when omitted, W2B)."""
+    scale = scale or PhysicalScale(LEGACY_MM_PER_PX)
+    edge = [Stitch(s.x0, s.y0, s.x1, s.y1, s.color_id, kind,
+                   scale.cells(0.5 * LEGACY_MM_PER_PX), s.region_id)
+            for s in _bean(reg, pitch=scale.cells(3.0 * LEGACY_MM_PER_PX),
+                           width=scale.cells(0.5 * LEGACY_MM_PER_PX))[::3]] \
+        if kind == KIND_TATAMI else []
     ang = reg.stitch_angle if angle is None else angle
     vx, vy = math.cos(ang), math.sin(ang)
     ux, uy = -vy, vx
@@ -120,11 +128,11 @@ def generate_tatami(reg: Region, row_pitch: float, stitch_len: float,
         phase = (stagger[ridx % n_stag] + _row_jitter(ridx, reg.rid)) * stitch_len
         row_out: list[Stitch] = []
         for va, vb in spans:
-            if vb - va < 1.1:
+            if vb - va < scale.cells(1.1 * LEGACY_MM_PER_PX):
                 continue
             sa, sb = va - pull_comp, vb + pull_comp
             for a, b in _split_span(sa, sb, stitch_len, phase, min_seg):
-                sw = min(width, max(0.7, (b - a) * 0.78))
+                sw = min(width, max(scale.cells(0.7 * LEGACY_MM_PER_PX), (b - a) * 0.78))
                 row_out.append(Stitch(x0 + ox + a * vx, y0 + oy + a * vy,
                                       x0 + ox + b * vx, y0 + oy + b * vy,
                                       reg.color_id, kind, sw, reg.rid))
@@ -136,38 +144,51 @@ def generate_tatami(reg: Region, row_pitch: float, stitch_len: float,
         ridx += 1
     return edge + stitches
 
-def _underlay_angles(reg: Region, method: str) -> tuple[float, ...]:
-    """Resolve explicit or width-selected underlay paths."""
+def _underlay_angles(reg: Region, method: str,
+                     scale: PhysicalScale | None = None) -> tuple[float, ...]:
+    """Resolve explicit or width-selected underlay paths.
+
+    The auto thresholds are physical (legacy 5 / 18 cells) converted through
+    ``scale`` (W2C); without a scale the legacy cell values apply."""
+    scale = scale or PhysicalScale(LEGACY_MM_PER_PX)
     choices = {"center_run": (reg.stitch_angle,),
                "edge_run": (reg.stitch_angle + math.pi * .5,),
                "zig_zag": (reg.stitch_angle,),
                "tatami_lattice_90": (reg.stitch_angle,
                                      reg.stitch_angle + math.pi * .5)}
     if method == "auto":
-        method = "center_run" if reg.bw < 5 or reg.bh < 5 else (
-            "edge_run" if min(reg.bw, reg.bh) < 18 else "zig_zag")
+        method = ("center_run" if reg.bw < scale.cells(5.0 * LEGACY_MM_PER_PX)
+                  or reg.bh < scale.cells(5.0 * LEGACY_MM_PER_PX) else (
+            "edge_run" if min(reg.bw, reg.bh) < scale.cells(18.0 * LEGACY_MM_PER_PX)
+            else "zig_zag"))
     if method not in choices:
         raise ValueError(f"unknown underlay method: {method}")
     return choices[method]
 def generate_underlay(reg: Region, pitch: float, stitch_len: float,
-                      width: float, method: str = "auto") -> list[Stitch]:
+                      width: float, method: str = "auto",
+                      scale: PhysicalScale | None = None) -> list[Stitch]:
     """Generate a selected center, edge, zig-zag, or orthogonal lattice underlay."""
-    if reg.area < 450:
+    scale = scale or PhysicalScale(LEGACY_MM_PER_PX)
+    if reg.area < scale.area_cells(450 * LEGACY_MM_PER_PX ** 2):
         return []
-    angles = _underlay_angles(reg, method)
+    angles = _underlay_angles(reg, method, scale)
     passes = []
     for angle in angles:
         row_pitch = pitch * (1.5 if method == "center_run" else 1.0)
         passes.extend(generate_tatami(reg, row_pitch, stitch_len * 1.45,
-                                      (0.0, 0.5), pull_comp=-1.2,
+                                      (0.0, 0.5),
+                                      pull_comp=scale.cells(-1.2 * LEGACY_MM_PER_PX),
                                       width=width * 0.85, angle=angle,
-                                      kind=KIND_UNDERLAY))
+                                      kind=KIND_UNDERLAY, scale=scale))
     return passes
 def generate_motif_tatami(reg: Region, motif: str, pitch: float = 8.0,
-                          width: float = 1.0) -> list[Stitch]:
+                          width: float = 1.0, *,
+                          scale: PhysicalScale) -> list[Stitch]:
     """Layer a low perpendicular frame under a dense overlapping motif path."""
-    underlay = generate_underlay(reg, max(4.0, pitch * .65), 9.2, width * .8)
-    raised = generate_motif_stitches(reg, motif, pitch, width)
+    underlay = generate_underlay(
+        reg, max(scale.cells(4.0 * LEGACY_MM_PER_PX), pitch * .65),
+        scale.cells(9.2 * LEGACY_MM_PER_PX), width * .8, scale=scale)
+    raised = generate_motif_stitches(reg, motif, pitch, width, scale=scale)
     return underlay + raised
 def generate_bean_outline(reg: Region, pitch: float = 3.0,
                           width: float = 0.8) -> list[Stitch]:

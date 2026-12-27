@@ -12,9 +12,14 @@ from src.embroidery.png_io import resize_nn, write_png_rgba
 from src.embroidery.satin import KIND_UNDERLAY  # W35: тип стежка для JSON плана
 from src.embroidery.renderer import _LAYERS, render_plan; from src.embroidery.shader import RenderConfig
 from src.web.svg_replan import edited_region, render_vector_plan as _render_plan
-from src.embroidery.regions import fit_document  # W33
+from src.embroidery.regions import LEGACY_MM_PER_PX, PhysicalScale, fit_document  # W33
 from src.embroidery.svg_io import load_svg  # W33
 _edited_region = edited_region
+def _plan_mm_per_px(plan) -> float:
+    """W2B.1: a plan's stored scale is authoritative; legacy fallback only for
+    scale-less plan objects."""
+    scale = getattr(plan, "scale", None)
+    return scale.mm_per_px if isinstance(scale, PhysicalScale) else LEGACY_MM_PER_PX
 class ApiState:
     """State for one in-memory browser session."""
     def __init__(self):
@@ -184,8 +189,8 @@ def render(state: ApiState, payload: dict[str, object], cancel=None) -> dict[str
         raise ValueError("load a design first")
     if cancel is not None and cancel():
         raise RenderCancelled("render")
-    width_mm = float(payload.get("width_mm", state.plan.width*.145))
-    height_mm = float(payload.get("height_mm", state.plan.height*.145))
+    width_mm = float(payload.get("width_mm", state.plan.width*_plan_mm_per_px(state.plan)))
+    height_mm = float(payload.get("height_mm", state.plan.height*_plan_mm_per_px(state.plan)))
     quality = str(payload.get("quality", "high" if payload.get("final_quality") else "fast"))
     layer = str(payload.get("layer", "full"))  # W26: слой из переключателей UI
     if layer not in _LAYERS:
@@ -226,7 +231,7 @@ def dst_preview(state: ApiState, payload: dict[str, object]) -> dict[str, object
     if state.plan is None:
         raise ValueError("load a design first")
     plan = _render_plan(state.plan, payload, state.source_url)
-    mmpp = float(payload.get("width_mm", plan.width*.145))/plan.width
+    mmpp = float(payload.get("width_mm", plan.width*_plan_mm_per_px(plan)))/plan.width
     scale = mmpp * 10
     paths = []
     for stitch in plan.stitches:
@@ -256,13 +261,15 @@ def _source_polylines(text: str, kx: float = 1.0, ky: float = 1.0) -> list[dict[
              "polygons": [[[round(x * kx, 3), round(y * ky, 3)] for x, y in ring]
                           for ring in shape.polygons if len(ring) >= 3]}
             for shape in doc.shapes]
-_JUMP_PX = 2.2 / 0.145  # порог jump как у DST-энкодера: 22 единицы по 0.1 мм при 0.145 мм/px
 def _stitch_items(plan: StitchPlan) -> list[list[object]]:
-    """Стежки в порядке шитья; разрыв больше порога между концами соседних стежков — jump."""
+    """Стежки в порядке шитья; разрыв больше порога между концами соседних стежков — jump.
+
+    W2B.1: порог 2.2 мм в клетках через масштаб самого плана."""
+    jump_px = 2.2 / _plan_mm_per_px(plan)
     out: list[list[object]] = []
     end = None
     for s in plan.stitches:
-        if end is not None and math.hypot(s.x0 - end[0], s.y0 - end[1]) > _JUMP_PX:
+        if end is not None and math.hypot(s.x0 - end[0], s.y0 - end[1]) > jump_px:
             out.append(["jump", *_pt(*end), *_pt(s.x0, s.y0), s.color_id, s.region_id])
         kind = "underlay" if s.kind == KIND_UNDERLAY else "stitch"
         out.append([kind, *_pt(s.x0, s.y0), *_pt(s.x1, s.y1), s.color_id, s.region_id])
@@ -301,7 +308,7 @@ def export(state: ApiState, payload: dict[str, object], cancel=None) -> dict[str
         render(state, {**payload, "quality": "high", "final_quality": True}, cancel)
         state.export_cache = (ckey, state.plan, state.last_plan)
     plan, kind = state.last_plan, str(payload.get("format", "DST")).upper()
-    mmpp = float(payload.get("width_mm", plan.width*.145))/plan.width
+    mmpp = float(payload.get("width_mm", plan.width*_plan_mm_per_px(plan)))/plan.width
     with tempfile.TemporaryDirectory() as d:
         path = Path(d) / ("output." + kind.lower())
         if kind == "DST":

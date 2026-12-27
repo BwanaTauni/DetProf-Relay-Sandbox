@@ -3,7 +3,9 @@ from __future__ import annotations
 import math
 from array import array
 from typing import NamedTuple
-from src.embroidery.regions import Region, chamfer_dist
+from src.embroidery.regions import LEGACY_MM_PER_PX, PhysicalScale, Region, chamfer_dist
+_MIN_SEG_MM = 1.1 * LEGACY_MM_PER_PX      # W2B: minimum satin segment (legacy 1.1 cells)
+_MIN_WIDTH_MM = 0.65 * LEGACY_MM_PER_PX   # W2B: satin width floor (legacy 0.65 cells)
 KIND_TATAMI = 0
 KIND_SATIN = 1
 KIND_UNDERLAY = 2
@@ -23,15 +25,19 @@ def _refine_edge(mask: bytearray, bw: int, bh: int, ox: float, oy: float,
         lo, hi = (mid, hi) if _inside(mask, bw, bh, ox + mid * dx, oy + mid * dy) else (lo, mid)
     return lo
 def _flatten_small_satin(reg: Region, pull_comp: float,
-                         width: float) -> tuple[float, float]:
-    """Reduce loft on details smaller than twelve square millimeters."""
-    if reg.area * 0.145 ** 2 < 12.0:
-        return min(width, 0.85), min(pull_comp, 0.15)
+                         width: float, scale: PhysicalScale) -> tuple[float, float]:
+    """Reduce loft on details smaller than twelve square millimeters.
+
+    ``pull_comp``/``width`` are in grid cells; the caps are the legacy cell values
+    re-expressed in mm and converted through ``scale`` (W2B)."""
+    if reg.area * scale.mm_per_px ** 2 < 12.0:
+        return (min(width, scale.cells(0.85 * LEGACY_MM_PER_PX)),
+                min(pull_comp, scale.cells(0.15 * LEGACY_MM_PER_PX)))
     return width, pull_comp
 def generate_straight_satin(reg: Region, pitch: float, pull_comp: float,
-                            width: float) -> list[Stitch]:
+                            width: float, *, scale: PhysicalScale) -> list[Stitch]:
     """Generate parallel satin stitches across the short axis of a region."""
-    width, pull_comp = _flatten_small_satin(reg, pull_comp, width)
+    width, pull_comp = _flatten_small_satin(reg, pull_comp, width, scale)
     bw, bh, mask = reg.bw, reg.bh, reg.mask
     x0, y0 = float(reg.bbox[0]), float(reg.bbox[1])
     vx, vy = math.cos(reg.stitch_angle), math.sin(reg.stitch_angle)
@@ -49,9 +55,9 @@ def generate_straight_satin(reg: Region, pitch: float, pull_comp: float,
                 start_v, in_seg = _refine_edge(mask, bw, bh, ox, oy, vx, vy, v, v - 0.5), True
             elif not hit and in_seg:
                 end_v, in_seg = _refine_edge(mask, bw, bh, ox, oy, vx, vy, v - 0.5, v), False
-                if end_v - start_v >= 1.1:
+                if end_v - start_v >= scale.cells(_MIN_SEG_MM):
                     sa, sb = start_v - pull_comp, end_v + pull_comp
-                    sw = min(width, max(0.65, (sb - sa) * 0.72))
+                    sw = min(width, max(scale.cells(_MIN_WIDTH_MM), (sb - sa) * 0.72))
                     stitches.append(Stitch(x0 + ox + sa * vx, y0 + oy + sa * vy,
                                            x0 + ox + sb * vx, y0 + oy + sb * vy,
                                            reg.color_id, KIND_SATIN, sw, reg.rid))
@@ -103,7 +109,9 @@ def _skeletonize(mask: bytearray, bw: int, bh: int) -> set[tuple[int, int]]:
     pw, ph, grid = bw + 2, bh + 2, bytearray((bw + 2) * (bh + 2))
     for y in range(bh):
         grid[(y + 1) * pw + 1:(y + 1) * pw + 1 + bw] = mask[y * bw:(y + 1) * bw]
-    for _ in range(40):
+    # W2C: the iteration cap must cover the thickest band at this resolution
+    # (one layer per side per iteration); the loop still stops at convergence.
+    for _ in range(max(40, min(bw, bh) // 2 + 2)):
         if not (_thin_step(grid, pw, ph, 0) | _thin_step(grid, pw, ph, 1)):
             break
     return _prune_corners({(x - 1, y - 1) for y in range(1, ph - 1)
@@ -152,17 +160,18 @@ def _resample_smooth(chain: list[tuple[float, float]], pitch: float) -> list[tup
         d += pitch
     return out
 def _extend_tips(pts: list[tuple[float, float]], mask: bytearray, bw: int, bh: int,
-                 pitch: float) -> list[tuple[float, float]]:
+                 pitch: float, scale: PhysicalScale) -> list[tuple[float, float]]:
     if len(pts) < 2:
         return pts
     out = list(pts)
+    tip_reach = scale.cells(6.0 * LEGACY_MM_PER_PX)   # W2C: physical (legacy 6 cells)
     for ei, pi, pre in ((0, 1, True), (-1, -2, False)):
         dx, dy = out[ei][0] - out[pi][0], out[ei][1] - out[pi][1]
         ln = math.hypot(dx, dy)
         if ln < 1e-4:
             continue
         dx, dy, extra, s = dx / ln, dy / ln, [], pitch
-        while s <= 6.0 and _inside(mask, bw, bh, out[ei][0] + s * dx, out[ei][1] + s * dy):
+        while s <= tip_reach and _inside(mask, bw, bh, out[ei][0] + s * dx, out[ei][1] + s * dy):
             extra.append((out[ei][0] + s * dx, out[ei][1] + s * dy))
             s += pitch
         out = (list(reversed(extra)) + out if pre else out + extra) if extra else out
@@ -177,9 +186,9 @@ def _cast_ray(mask: bytearray, bw: int, bh: int, ox: float, oy: float,
     return limit
 def _shorten_inner(ax: float, ay: float, bx: float, by: float, span: float, pitch: float,
                    la: tuple[float, float] | None, lb: tuple[float, float] | None,
-                   prev: bool) -> tuple[float, float, float, float,
+                   prev: bool, scale: PhysicalScale) -> tuple[float, float, float, float,
                                         tuple[float, float], tuple[float, float], bool]:
-    if prev or span < 3.2 or la is None or lb is None:
+    if prev or span < scale.cells(3.2 * LEGACY_MM_PER_PX) or la is None or lb is None:
         return ax, ay, bx, by, (ax, ay), (bx, by), False
     ga, gb = math.hypot(ax - la[0], ay - la[1]), math.hypot(bx - lb[0], by - lb[1])
     lim = pitch * 0.62
@@ -191,9 +200,10 @@ def _shorten_inner(ax: float, ay: float, bx: float, by: float, span: float, pitc
         return ax, ay, ax + (bx - ax) * k, ay + (by - ay) * k, (ax, ay), lb, True
     return ax, ay, bx, by, (ax, ay), (bx, by), False
 def _emit_curved(chain: list[tuple[float, float]], reg: Region, dist: array,
-                 pitch: float, pull_comp: float, width: float) -> list[Stitch]:
+                 pitch: float, pull_comp: float, width: float,
+                 scale: PhysicalScale) -> list[Stitch]:
     bw, bh, mask, x0, y0 = reg.bw, reg.bh, reg.mask, float(reg.bbox[0]), float(reg.bbox[1])
-    pts = _extend_tips(_resample_smooth(chain, pitch), mask, bw, bh, pitch)
+    pts = _extend_tips(_resample_smooth(chain, pitch), mask, bw, bh, pitch, scale)
     n, out, prev_short = len(pts), [], False
     la: tuple[float, float] | None = None
     lb: tuple[float, float] | None = None
@@ -210,27 +220,28 @@ def _emit_curved(chain: list[tuple[float, float]], reg: Region, dist: array,
         if corner:  # W15: разрыв цепочки на углу, укорочение через угол не переносим
             la, lb, prev_short = None, None, False
         ix, iy = max(0, min(bw - 1, int(cx))), max(0, min(bh - 1, int(cy)))
-        lim = max(2.2, (dist[iy * bw + ix] / 3.0) * 1.7 + 2.0)
+        lim = max(scale.cells(2.2 * LEGACY_MM_PER_PX), (dist[iy * bw + ix] / 3.0) * 1.7 + 2.0)
         da = _cast_ray(mask, bw, bh, cx, cy, nx, ny, lim)
         db = _cast_ray(mask, bw, bh, cx, cy, -nx, -ny, lim)
-        if da + db >= 1.1:
+        if da + db >= scale.cells(_MIN_SEG_MM):
             sa, sb = da + pull_comp, db + pull_comp
             ax, ay, bx, by, la, lb, prev_short = _shorten_inner(
                 x0 + cx - sb * nx, y0 + cy - sb * ny, x0 + cx + sa * nx, y0 + cy + sa * ny,
-                sa + sb, pitch, la, lb, prev_short)
-            sw = min(width, max(0.65, math.hypot(bx - ax, by - ay) * 0.72))
+                sa + sb, pitch, la, lb, prev_short, scale)
+            sw = min(width, max(scale.cells(_MIN_WIDTH_MM), math.hypot(bx - ax, by - ay) * 0.72))
             if corner:
-                sw = min(sw, 0.65)  # W15: сужение на углу
+                sw = min(sw, scale.cells(_MIN_WIDTH_MM))  # W15: сужение на углу
             out.append(Stitch(ax, ay, bx, by, reg.color_id, KIND_SATIN, sw, reg.rid))
     return out
 def generate_curved_satin(reg: Region, pitch: float, pull_comp: float,
-                          width: float) -> list[Stitch]:
+                          width: float, *, scale: PhysicalScale) -> list[Stitch]:
     """Generate auto-turning satin stitches perpendicular to thinned medial axis."""
-    width, pull_comp = _flatten_small_satin(reg, pull_comp, width)
+    width, pull_comp = _flatten_small_satin(reg, pull_comp, width, scale)
     skel = _skeletonize(reg.mask, reg.bw, reg.bh)
     if len(skel) < 4:
-        return generate_straight_satin(reg, pitch, pull_comp, width)
+        return generate_straight_satin(reg, pitch, pull_comp, width, scale=scale)
     dist, _ = chamfer_dist(reg.mask, reg.bw, reg.bh)
     chains = _trace_branches(skel, max(3, int(reg.max_dist * 0.55)))
-    out = [s for ch in chains for s in _emit_curved(ch, reg, dist, pitch, pull_comp, width)]
-    return out if len(out) >= 3 else generate_straight_satin(reg, pitch, pull_comp, width)
+    out = [s for ch in chains
+           for s in _emit_curved(ch, reg, dist, pitch, pull_comp, width, scale)]
+    return out if len(out) >= 3 else generate_straight_satin(reg, pitch, pull_comp, width, scale=scale)
