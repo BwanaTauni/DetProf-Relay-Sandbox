@@ -1,0 +1,964 @@
+[
+  {
+    "case": "rects_ws1",
+    "A_sha256": "bff6009639697de1c8f337c255ca1b1166855c9d8e668dd2ba816fff6b60e70f",
+    "source_stitches": 161,
+    "B_events": 320,
+    "old_exp_exact": false,
+    "old_exp_end": [
+      -120,
+      24
+    ],
+    "new_exp_end": [
+      8,
+      28
+    ],
+    "new_exp_exact": true,
+    "own_exp_exact": true,
+    "motion_bounds_exact": true,
+    "needle_bounds_exact": true,
+    "old_counts": {
+      "0": 326,
+      "1": 2,
+      "5": 1,
+      "4": 1
+    },
+    "new_counts": {
+      "1": 3,
+      "0": 314,
+      "2": 2,
+      "5": 1,
+      "4": 1
+    },
+    "old_bytes": 660,
+    "new_bytes": 652,
+    "bytes_exact": true,
+    "records_exact": true,
+    "dst_exact": true,
+    "pes_exact": true,
+    "new_exp_sha256": "fc33c405a87e6b0245ab50932d2c8c55d75b1e10b592d64fd387e702c1a5ad62",
+    "export_s": 0.003664474999823142
+  },
+  {
+    "case": "rects_ws2",
+    "A_sha256": "4eb4f3a0c285b37b9bb48910b33977304131bbb5629b5abf31327b531996d945",
+    "source_stitches": 98,
+    "B_events": 223,
+    "old_exp_exact": false,
+    "old_exp_end": [
+      -121,
+      23
+    ],
+    "new_exp_end": [
+      7,
+      27
+    ],
+    "new_exp_exact": true,
+    "own_exp_exact": true,
+    "motion_bounds_exact": true,
+    "needle_bounds_exact": true,
+    "old_counts": {
+      "0": 204,
+      "1": 91,
+      "5": 1,
+      "4": 1
+    },
+    "new_counts": {
+      "1": 2,
+      "0": 219,
+      "2": 1,
+      "5": 1,
+      "4": 1
+    },
+    "old_bytes": 772,
+    "new_bytes": 454,
+    "bytes_exact": true,
+    "records_exact": true,
+    "dst_exact": true,
+    "pes_exact": true,
+    "new_exp_sha256": "a45a99897d827319aee9d8c32d1d0b877aba65ff1683a0a4c89eda61031b13ca",
+    "export_s": 0.0033735769993654685
+  },
+  {
+    "case": "rects_ws4",
+    "A_sha256": "7b3917c03e9e316fd1a361d5ac2598332e3ae477da7c48d905b3b065ef68dd55",
+    "source_stitches": 157,
+    "B_events": 314,
+    "old_exp_exact": false,
+    "old_exp_end": [
+      -121,
+      24
+    ],
+    "new_exp_end": [
+      7,
+      28
+    ],
+    "new_exp_exact": true,
+    "own_exp_exact": true,
+    "motion_bounds_exact": true,
+    "needle_bounds_exact": true,
+    "old_counts": {
+      "0": 318,
+      "1": 2,
+      "5": 1,
+      "4": 1
+    },
+    "new_counts": {
+      "1": 3,
+      "0": 308,
+      "2": 2,
+      "5": 1,
+      "4": 1
+    },
+    "old_bytes": 644,
+    "new_bytes": 640,
+    "bytes_exact": true,
+    "records_exact": true,
+    "dst_exact": true,
+    "pes_exact": true,
+    "new_exp_sha256": "55de7973427017c9d596f44403a5bec5677b6e489c10f63cd97361c00edfec1e",
+    "export_s": 0.004560803999993368
+  },
+  {
+    "case": "bar_ws1",
+    "A_sha256": "6f92a339d23deb28b195e4be1a8d519a2274dabab0f97db6bad04b7cb086399c",
+    "source_stitches": 89,
+    "B_events": 184,
+    "old_exp_exact": false,
+    "old_exp_end": [
+      -54,
+      1
+    ],
+    "new_exp_end": [
+      -54,
+      1
+    ],
+    "new_exp_exact": true,
+    "own_exp_exact": true,
+    "motion_bounds_exact": true,
+    "needle_bounds_exact": true,
+    "old_counts": {
+      "0": 180,
+      "4": 1
+    },
+    "new_counts": {
+      "1": 1,
+      "0": 183,
+      "4": 1
+    },
+    "old_bytes": 360,
+    "new_bytes": 370,
+    "bytes_exact": true,
+    "records_exact": true,
+    "dst_exact": true,
+    "pes_exact": true,
+    "new_exp_sha256": "41914b61b05929e9a0e190b7a1062d169ec02fdd7d4d9f4e34ef6760e803a764",
+    "export_s": 0.0016259669991995906
+  },
+  {
+    "case": "bar_ws2",
+    "A_sha256": "9b6b7ef88f9ea6bf65b815c516f7497d1d6ab07cbda4c0b0830e628869496be1",
+    "source_stitches": 89,
+    "B_events": 184,
+    "old_exp_exact": false,
+    "old_exp_end": [
+      -53,
+      1
+    ],
+    "new_exp_end": [
+      -53,
+      1
+    ],
+    "new_exp_exact": true,
+    "own_exp_exact": true,
+    "motion_bounds_exact": true,
+    "needle_bounds_exact": true,
+    "old_counts": {
+      "0": 180,
+      "4": 1
+    },
+    "new_counts": {
+      "1": 1,
+      "0": 183,
+      "4": 1
+    },
+    "old_bytes": 360,
+    "new_bytes": 370,
+    "bytes_exact": true,
+    "records_exact": true,
+    "dst_exact": true,
+    "pes_exact": true,
+    "new_exp_sha256": "3313914d8872239d6fe084f0b5d1b583995be20b49649bae0fddff519ef52d3a",
+    "export_s": 0.0018797189986798912
+  },
+  {
+    "case": "bar_ws4",
+    "A_sha256": "8f4d603458b0a8aa675b39cb84fcb00fccb8704e5bbc4fc0fd65c04b83546d51",
+    "source_stitches": 89,
+    "B_events": 184,
+    "old_exp_exact": false,
+    "old_exp_end": [
+      -53,
+      1
+    ],
+    "new_exp_end": [
+      -53,
+      1
+    ],
+    "new_exp_exact": true,
+    "own_exp_exact": true,
+    "motion_bounds_exact": true,
+    "needle_bounds_exact": true,
+    "old_counts": {
+      "0": 180,
+      "4": 1
+    },
+    "new_counts": {
+      "1": 1,
+      "0": 183,
+      "4": 1
+    },
+    "old_bytes": 360,
+    "new_bytes": 370,
+    "bytes_exact": true,
+    "records_exact": true,
+    "dst_exact": true,
+    "pes_exact": true,
+    "new_exp_sha256": "c145f9a1d2bdb81538172964eda1e0cee6ef19d8852761e62978b6f9aba39622",
+    "export_s": 0.0025451900000916794
+  },
+  {
+    "case": "hairline_ws1",
+    "A_sha256": "4d42676f238b9fd1ecbab542f345ba735097212d9c3633e9b8362bbfbcb5260d",
+    "source_stitches": 25,
+    "B_events": 50,
+    "old_exp_exact": false,
+    "old_exp_end": [
+      54,
+      -1
+    ],
+    "new_exp_end": [
+      54,
+      -1
+    ],
+    "new_exp_exact": true,
+    "own_exp_exact": true,
+    "motion_bounds_exact": true,
+    "needle_bounds_exact": true,
+    "old_counts": {
+      "0": 52,
+      "4": 1
+    },
+    "new_counts": {
+      "1": 1,
+      "0": 49,
+      "4": 1
+    },
+    "old_bytes": 104,
+    "new_bytes": 102,
+    "bytes_exact": true,
+    "records_exact": true,
+    "dst_exact": true,
+    "pes_exact": true,
+    "new_exp_sha256": "d34ae0b6d938b4e0b1cb491107d66d496ed786987b3e605de65019948025e87e",
+    "export_s": 0.000705001000824268
+  },
+  {
+    "case": "hairline_ws2",
+    "A_sha256": "d056f1e427c7da30c55d32c75ec828592cc777d7d3be5b65cb2576138ef5bc6d",
+    "source_stitches": 25,
+    "B_events": 50,
+    "old_exp_exact": false,
+    "old_exp_end": [
+      53,
+      0
+    ],
+    "new_exp_end": [
+      53,
+      0
+    ],
+    "new_exp_exact": true,
+    "own_exp_exact": true,
+    "motion_bounds_exact": true,
+    "needle_bounds_exact": true,
+    "old_counts": {
+      "0": 52,
+      "4": 1
+    },
+    "new_counts": {
+      "1": 1,
+      "0": 49,
+      "4": 1
+    },
+    "old_bytes": 104,
+    "new_bytes": 102,
+    "bytes_exact": true,
+    "records_exact": true,
+    "dst_exact": true,
+    "pes_exact": true,
+    "new_exp_sha256": "a98b1212db8f6425bc8c79aa734afada4b80b2d041a394c0d748c0b8d7cf5430",
+    "export_s": 0.0006878349995531607
+  },
+  {
+    "case": "hairline_ws4",
+    "A_sha256": "220297300d7d749f50d4552d0b8304bf50d242de41ca6051a478749d59b1ada2",
+    "source_stitches": 25,
+    "B_events": 50,
+    "old_exp_exact": false,
+    "old_exp_end": [
+      53,
+      0
+    ],
+    "new_exp_end": [
+      53,
+      0
+    ],
+    "new_exp_exact": true,
+    "own_exp_exact": true,
+    "motion_bounds_exact": true,
+    "needle_bounds_exact": true,
+    "old_counts": {
+      "0": 52,
+      "4": 1
+    },
+    "new_counts": {
+      "1": 1,
+      "0": 49,
+      "4": 1
+    },
+    "old_bytes": 104,
+    "new_bytes": 102,
+    "bytes_exact": true,
+    "records_exact": true,
+    "dst_exact": true,
+    "pes_exact": true,
+    "new_exp_sha256": "fb55159b6a01377e3dba2ec7ad3a57474398737bc6fed081aba9a4cbee35e866",
+    "export_s": 0.0005371280003600987
+  },
+  {
+    "case": "arc_ws1",
+    "A_sha256": "c0c6fff05cf3f59189a2817419ba7f465161e7fc719c71b24e0c2e74e61f35e0",
+    "source_stitches": 143,
+    "B_events": 299,
+    "old_exp_exact": false,
+    "old_exp_end": [
+      53,
+      29
+    ],
+    "new_exp_end": [
+      53,
+      29
+    ],
+    "new_exp_exact": true,
+    "own_exp_exact": true,
+    "motion_bounds_exact": true,
+    "needle_bounds_exact": true,
+    "old_counts": {
+      "0": 308,
+      "4": 1
+    },
+    "new_counts": {
+      "1": 1,
+      "0": 298,
+      "4": 1
+    },
+    "old_bytes": 616,
+    "new_bytes": 600,
+    "bytes_exact": true,
+    "records_exact": true,
+    "dst_exact": true,
+    "pes_exact": true,
+    "new_exp_sha256": "efab8e7409ad743720438d39eeb776e71c8b2e75f0a100f5eabd58ef2c71076e",
+    "export_s": 0.0034076690008078003
+  },
+  {
+    "case": "arc_ws2",
+    "A_sha256": "6f0b3b176cef0bd020bbb0b61c3fcc2a41c7c08583efd2b151ebbd39204c907e",
+    "source_stitches": 142,
+    "B_events": 290,
+    "old_exp_exact": false,
+    "old_exp_end": [
+      -55,
+      28
+    ],
+    "new_exp_end": [
+      -55,
+      28
+    ],
+    "new_exp_exact": true,
+    "own_exp_exact": true,
+    "motion_bounds_exact": true,
+    "needle_bounds_exact": true,
+    "old_counts": {
+      "0": 286,
+      "4": 1
+    },
+    "new_counts": {
+      "1": 1,
+      "0": 289,
+      "4": 1
+    },
+    "old_bytes": 572,
+    "new_bytes": 582,
+    "bytes_exact": true,
+    "records_exact": true,
+    "dst_exact": true,
+    "pes_exact": true,
+    "new_exp_sha256": "eabfae945938f3e0e7f7430c8ec901f6364d2bf4400f323ec977a82d5983d8ec",
+    "export_s": 0.003345745000842726
+  },
+  {
+    "case": "arc_ws4",
+    "A_sha256": "450f56afa8f9c3b0a75823c4dae7ec445ce0f1259650ef018c701415e4729943",
+    "source_stitches": 141,
+    "B_events": 285,
+    "old_exp_exact": false,
+    "old_exp_end": [
+      53,
+      27
+    ],
+    "new_exp_end": [
+      53,
+      27
+    ],
+    "new_exp_exact": true,
+    "own_exp_exact": true,
+    "motion_bounds_exact": true,
+    "needle_bounds_exact": true,
+    "old_counts": {
+      "0": 284,
+      "4": 1
+    },
+    "new_counts": {
+      "1": 1,
+      "0": 284,
+      "4": 1
+    },
+    "old_bytes": 568,
+    "new_bytes": 572,
+    "bytes_exact": true,
+    "records_exact": true,
+    "dst_exact": true,
+    "pes_exact": true,
+    "new_exp_sha256": "312ed469ee485c5a6a695aadec3e2e5d219e0a3d4dcdf8c5cd8949e6556b932e",
+    "export_s": 0.00396917400030361
+  },
+  {
+    "case": "artificial-intelligence-eye-svgrepo-com",
+    "A_sha256": "91e881a7409cef6b159128e87a4a21c19afbfbdde5167edab8f01ee74d173e4a",
+    "source_stitches": 23943,
+    "B_events": 55491,
+    "old_exp_exact": false,
+    "old_exp_end": [
+      -281,
+      83
+    ],
+    "new_exp_end": [
+      238,
+      -146
+    ],
+    "new_exp_exact": true,
+    "own_exp_exact": true,
+    "motion_bounds_exact": true,
+    "needle_bounds_exact": true,
+    "old_counts": {
+      "0": 51204,
+      "1": 4618,
+      "5": 5,
+      "4": 1
+    },
+    "new_counts": {
+      "1": 3198,
+      "0": 50547,
+      "2": 1741,
+      "5": 5,
+      "4": 1
+    },
+    "old_bytes": 120880,
+    "new_bytes": 120870,
+    "bytes_exact": true,
+    "records_exact": true,
+    "dst_exact": true,
+    "pes_exact": true,
+    "new_exp_sha256": "a38b7f5df12e8d691e4333e0059703641837b03bed5d56e0383ad53718265706",
+    "export_s": 0.7344785950008372
+  },
+  {
+    "case": "baby-pumpkin-svgrepo-com",
+    "A_sha256": "182005c90f883d6c14e8612827ee373c8da1797879be1374a511e8d5ebea4f66",
+    "source_stitches": 40884,
+    "B_events": 76457,
+    "old_exp_exact": false,
+    "old_exp_end": [
+      -1462,
+      -128
+    ],
+    "new_exp_end": [
+      -21,
+      -295
+    ],
+    "new_exp_exact": true,
+    "own_exp_exact": true,
+    "motion_bounds_exact": true,
+    "needle_bounds_exact": true,
+    "old_counts": {
+      "0": 86137,
+      "1": 1174,
+      "5": 11,
+      "4": 1
+    },
+    "new_counts": {
+      "1": 1910,
+      "0": 73637,
+      "2": 899,
+      "5": 11,
+      "4": 1
+    },
+    "old_bytes": 176970,
+    "new_bytes": 158554,
+    "bytes_exact": true,
+    "records_exact": true,
+    "dst_exact": true,
+    "pes_exact": true,
+    "new_exp_sha256": "cb102ff239df06cb0e146c0d9ac4a93bff08896007c300b52efc12f41edac2da",
+    "export_s": 1.0999638409994077
+  },
+  {
+    "case": "beer-mug-svgrepo-com",
+    "A_sha256": "0fc55f746913a81f86726e81c7f8d2825d283ff7fb077850f698a4aa0b34489a",
+    "source_stitches": 36923,
+    "B_events": 73719,
+    "old_exp_exact": false,
+    "old_exp_end": [
+      -550,
+      23
+    ],
+    "new_exp_end": [
+      235,
+      4
+    ],
+    "new_exp_exact": true,
+    "own_exp_exact": true,
+    "motion_bounds_exact": true,
+    "needle_bounds_exact": true,
+    "old_counts": {
+      "0": 76317,
+      "1": 2533,
+      "5": 6,
+      "4": 1
+    },
+    "new_counts": {
+      "1": 2442,
+      "0": 69900,
+      "2": 1370,
+      "5": 7,
+      "4": 1
+    },
+    "old_bytes": 162766,
+    "new_bytes": 155076,
+    "bytes_exact": true,
+    "records_exact": true,
+    "dst_exact": true,
+    "pes_exact": true,
+    "new_exp_sha256": "28b6b2ab1256aae4e221a26c040e495537736efb12b6dd0bd7234b5f53f8f5ae",
+    "export_s": 1.5009701409999252
+  },
+  {
+    "case": "coffee-drink-svgrepo-com",
+    "A_sha256": "05f06e2b0cf24945f8e0511bd1812dcbe36b1f78adb9452a2f8b298e8dafeabb",
+    "source_stitches": 27845,
+    "B_events": 61832,
+    "old_exp_exact": false,
+    "old_exp_end": [
+      -1887,
+      163
+    ],
+    "new_exp_end": [
+      -3,
+      206
+    ],
+    "new_exp_exact": true,
+    "own_exp_exact": true,
+    "motion_bounds_exact": true,
+    "needle_bounds_exact": true,
+    "old_counts": {
+      "0": 62736,
+      "1": 2900,
+      "5": 14,
+      "4": 1
+    },
+    "new_counts": {
+      "1": 3332,
+      "0": 56839,
+      "2": 1647,
+      "5": 14,
+      "4": 1
+    },
+    "old_bytes": 137072,
+    "new_bytes": 133650,
+    "bytes_exact": true,
+    "records_exact": true,
+    "dst_exact": true,
+    "pes_exact": true,
+    "new_exp_sha256": "47567f6b023677a296ee25945c1a12ec06c07caa3284dad6c40ad67716adc156",
+    "export_s": 0.8766755479991843
+  },
+  {
+    "case": "cyborg-robot-with-eye-svgrepo-com",
+    "A_sha256": "8acdd62d6a6d27904ec80ac2a20861b712722333524fda64fb1f226b147d475d",
+    "source_stitches": 40063,
+    "B_events": 74238,
+    "old_exp_exact": false,
+    "old_exp_end": [
+      -2228,
+      -490
+    ],
+    "new_exp_end": [
+      -226,
+      -172
+    ],
+    "new_exp_exact": true,
+    "own_exp_exact": true,
+    "motion_bounds_exact": true,
+    "needle_bounds_exact": true,
+    "old_counts": {
+      "0": 82723,
+      "1": 2420,
+      "5": 17,
+      "4": 1
+    },
+    "new_counts": {
+      "1": 1647,
+      "0": 71834,
+      "2": 752,
+      "5": 5,
+      "4": 1
+    },
+    "old_bytes": 175126,
+    "new_bytes": 153284,
+    "bytes_exact": true,
+    "records_exact": true,
+    "dst_exact": true,
+    "pes_exact": true,
+    "new_exp_sha256": "fb359451ca74cbd7f16a2c9a60d5d60b24defcbb29716b8eb477b81a2f774eea",
+    "export_s": 1.2615630999989662
+  },
+  {
+    "case": "dragon-svgrepo-com",
+    "A_sha256": "b9c5fbb8a457ddb3e5cc1a66735f0372b6bca37c5a0625c8c06dd604bddea34f",
+    "source_stitches": 9213,
+    "B_events": 19227,
+    "old_exp_exact": false,
+    "old_exp_end": [
+      -1651,
+      -69
+    ],
+    "new_exp_end": [
+      95,
+      241
+    ],
+    "new_exp_exact": true,
+    "own_exp_exact": true,
+    "motion_bounds_exact": true,
+    "needle_bounds_exact": true,
+    "old_counts": {
+      "0": 19249,
+      "1": 950,
+      "5": 14,
+      "4": 1
+    },
+    "new_counts": {
+      "1": 670,
+      "0": 18115,
+      "2": 435,
+      "5": 7,
+      "4": 1
+    },
+    "old_bytes": 42298,
+    "new_bytes": 40678,
+    "bytes_exact": true,
+    "records_exact": true,
+    "dst_exact": true,
+    "pes_exact": true,
+    "new_exp_sha256": "633de8c7df496e07c6ae0b8d1c9759f9dcd7fc70572d931c99ddaf2dea0401ba",
+    "export_s": 0.2886121719984658
+  },
+  {
+    "case": "lucene.net",
+    "A_sha256": "9da2c6dec2c6d0e84db5d3ac57a91fd0ffb1ba0f798890990a8b797ff43d7e79",
+    "source_stitches": 1243,
+    "B_events": 4148,
+    "old_exp_exact": false,
+    "old_exp_end": [
+      -46,
+      -63
+    ],
+    "new_exp_end": [
+      136,
+      7
+    ],
+    "new_exp_exact": true,
+    "own_exp_exact": true,
+    "motion_bounds_exact": true,
+    "needle_bounds_exact": true,
+    "old_counts": {
+      "0": 2868,
+      "1": 320,
+      "5": 1,
+      "4": 1
+    },
+    "new_counts": {
+      "1": 251,
+      "0": 3669,
+      "2": 227,
+      "5": 1,
+      "4": 1
+    },
+    "old_bytes": 7016,
+    "new_bytes": 9254,
+    "bytes_exact": true,
+    "records_exact": true,
+    "dst_exact": true,
+    "pes_exact": true,
+    "new_exp_sha256": "aad58e016c760cc502ad123e7488271a1f62a2bd973a0dbcb1e4731bb2c2281b",
+    "export_s": 0.03223225999863644
+  },
+  {
+    "case": "peas-in-pod-svgrepo-com",
+    "A_sha256": "b10cdf4e833cc484a814bf5c6b1ceda9f25e1c7e894db74aa69f202fbfc2d6c3",
+    "source_stitches": 29088,
+    "B_events": 61706,
+    "old_exp_exact": false,
+    "old_exp_end": [
+      -7620,
+      63
+    ],
+    "new_exp_end": [
+      -196,
+      295
+    ],
+    "new_exp_exact": true,
+    "own_exp_exact": true,
+    "motion_bounds_exact": true,
+    "needle_bounds_exact": true,
+    "old_counts": {
+      "0": 63968,
+      "1": 2113,
+      "5": 58,
+      "4": 1
+    },
+    "new_counts": {
+      "1": 2508,
+      "0": 57900,
+      "2": 1247,
+      "5": 51,
+      "4": 1
+    },
+    "old_bytes": 136388,
+    "new_bytes": 131024,
+    "bytes_exact": true,
+    "records_exact": true,
+    "dst_exact": true,
+    "pes_exact": true,
+    "new_exp_sha256": "5c733c75e3f0634be695eded6d3a55bc35761c25c3990e6aaaa6dc006d8ca207",
+    "export_s": 0.8707791839988204
+  },
+  {
+    "case": "phoenix",
+    "A_sha256": "40df0cd8e5a53827e453eecdc2824d84244861e27b44ae07c5e0be4b85f4dc00",
+    "source_stitches": 1135,
+    "B_events": 3230,
+    "old_exp_exact": false,
+    "old_exp_end": [
+      21,
+      79
+    ],
+    "new_exp_end": [
+      98,
+      -27
+    ],
+    "new_exp_exact": true,
+    "own_exp_exact": true,
+    "motion_bounds_exact": true,
+    "needle_bounds_exact": true,
+    "old_counts": {
+      "0": 2483,
+      "1": 164,
+      "4": 1
+    },
+    "new_counts": {
+      "1": 137,
+      "0": 2962,
+      "2": 131,
+      "4": 1
+    },
+    "old_bytes": 5622,
+    "new_bytes": 6996,
+    "bytes_exact": true,
+    "records_exact": true,
+    "dst_exact": true,
+    "pes_exact": true,
+    "new_exp_sha256": "75af4c3ccb02f89bfa6779f75b42ff9b67906e5fdeea6e31f05004afc08cae7b",
+    "export_s": 0.028260303999559255
+  },
+  {
+    "case": "silk-svgrepo-com",
+    "A_sha256": "63f007656c06f84c819ba67989b6591248a627db26af6f4b6a90d50baa335c9d",
+    "source_stitches": 13216,
+    "B_events": 22772,
+    "old_exp_exact": false,
+    "old_exp_end": [
+      -663,
+      136
+    ],
+    "new_exp_end": [
+      -210,
+      -200
+    ],
+    "new_exp_exact": true,
+    "own_exp_exact": true,
+    "motion_bounds_exact": true,
+    "needle_bounds_exact": true,
+    "old_counts": {
+      "0": 26625,
+      "1": 142,
+      "5": 5,
+      "4": 1
+    },
+    "new_counts": {
+      "1": 140,
+      "0": 22616,
+      "2": 12,
+      "5": 4,
+      "4": 1
+    },
+    "old_bytes": 53818,
+    "new_bytes": 45856,
+    "bytes_exact": true,
+    "records_exact": true,
+    "dst_exact": true,
+    "pes_exact": true,
+    "new_exp_sha256": "46c7b1999a3556bbe018423c1d89233b0a306e00b8cee0cd0a1f586a3287172f",
+    "export_s": 0.30588704599904304
+  },
+  {
+    "case": "tastejs",
+    "A_sha256": "2c065920ca088fa4263af31e828912e42e0f4a3b6852a39f22c206176635004a",
+    "source_stitches": 8186,
+    "B_events": 20402,
+    "old_exp_exact": false,
+    "old_exp_end": [
+      -6500,
+      -333
+    ],
+    "new_exp_end": [
+      1,
+      29
+    ],
+    "new_exp_exact": true,
+    "own_exp_exact": true,
+    "motion_bounds_exact": true,
+    "needle_bounds_exact": true,
+    "old_counts": {
+      "0": 19267,
+      "1": 1108,
+      "5": 81,
+      "4": 1
+    },
+    "new_counts": {
+      "1": 961,
+      "0": 18961,
+      "2": 428,
+      "5": 52,
+      "4": 1
+    },
+    "old_bytes": 42966,
+    "new_bytes": 43686,
+    "bytes_exact": true,
+    "records_exact": true,
+    "dst_exact": true,
+    "pes_exact": true,
+    "new_exp_sha256": "dd4fea2b51299166e52a7afdbe4fb488f6bc39aa61cf7b41fa9b6ba83efca2b8",
+    "export_s": 0.34238917799848423
+  },
+  {
+    "case": "vim",
+    "A_sha256": "ee49bfc13b4705080787e9cc9f02af149bd943456ee247e6bd84666fe467ba30",
+    "source_stitches": 4576,
+    "B_events": 9865,
+    "old_exp_exact": false,
+    "old_exp_end": [
+      -1681,
+      54
+    ],
+    "new_exp_end": [
+      111,
+      78
+    ],
+    "new_exp_exact": true,
+    "own_exp_exact": true,
+    "motion_bounds_exact": true,
+    "needle_bounds_exact": true,
+    "old_counts": {
+      "0": 10188,
+      "1": 262,
+      "5": 13,
+      "4": 1
+    },
+    "new_counts": {
+      "1": 230,
+      "0": 9549,
+      "2": 76,
+      "5": 10,
+      "4": 1
+    },
+    "old_bytes": 21424,
+    "new_bytes": 20362,
+    "bytes_exact": true,
+    "records_exact": true,
+    "dst_exact": true,
+    "pes_exact": true,
+    "new_exp_sha256": "17533af7cdbaf65d348b925a997d72864ca839b65b9f8b645bb9b530475ff103",
+    "export_s": 0.1769782560004387
+  },
+  {
+    "case": "IlluminatiPNG",
+    "A_sha256": "5210493649dcbec1bdd7e111a26a276250cd736670c1e3c4bc4dd24e18f1493e",
+    "source_stitches": 31518,
+    "B_events": 71001,
+    "old_exp_exact": false,
+    "old_exp_end": [
+      -176,
+      456
+    ],
+    "new_exp_end": [
+      119,
+      -215
+    ],
+    "new_exp_exact": true,
+    "own_exp_exact": true,
+    "motion_bounds_exact": true,
+    "needle_bounds_exact": true,
+    "old_counts": {
+      "0": 70412,
+      "1": 3197,
+      "5": 1,
+      "4": 1
+    },
+    "new_counts": {
+      "1": 4793,
+      "0": 64747,
+      "2": 1458,
+      "5": 3,
+      "4": 1
+    },
+    "old_bytes": 153612,
+    "new_bytes": 154510,
+    "bytes_exact": true,
+    "records_exact": true,
+    "dst_exact": true,
+    "pes_exact": true,
+    "new_exp_sha256": "8afaae05cf054b232e89d25892be122bd60d43e48d761e60e6e6023f66d63b72",
+    "export_s": 1.1554468750000524
+  }
+]
