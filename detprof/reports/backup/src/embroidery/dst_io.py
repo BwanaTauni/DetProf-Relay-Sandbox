@@ -176,31 +176,94 @@ def _format_points(plan: StitchPlan, mm_per_px: float) -> list[tuple[int, int, i
         x1=round((st.x1-plan.width/2)*mm_per_px*10);y1=round(-(st.y1-plan.height/2)*mm_per_px*10)
         pts.extend(((x0,y0,st.color_id),(x1,y1,st.color_id)))
     return pts
-def export_exp(plan: StitchPlan, path: str | Path, mm_per_px: float = 0.145) -> dict[str, object]:
-    data=bytearray();x=y=cid=None;records=0
-    for px,py,color in _format_points(plan,mm_per_px):
-        if cid is not None and color!=cid:data.extend((0x80,0x01));records+=1
-        dx,dy=px-(x or 0),py-(y or 0);jump=x is not None and max(abs(dx),abs(dy))>24
-        n=max(1,math.ceil(max(abs(dx),abs(dy))/24))
-        for i in range(1,n+1):
-            ax=round(dx*i/n)-round(dx*(i-1)/n);ay=round(dy*i/n)-round(dy*(i-1)/n)
-            if jump:data.extend((0x80,0x04))
-            data.extend((ax&255,ay&255));records+=1;jump=False
-        x,y,cid=px,py,color
-    out=Path(path);out.parent.mkdir(parents=True,exist_ok=True);out.write_bytes(data)
-    return {"bytes":len(data),"records":records}
-def inspect_exp(path: str | Path) -> dict[str, object]:
-    b=Path(path).read_bytes()
-    if len(b)%2:raise ValueError("EXP truncated coordinate pair")
-    x=y=i=stitches=jumps=colors=0
-    while i<len(b):
-        if b[i:i+2]==b"\x80\x01":colors+=1;i+=2;continue
-        jump=b[i:i+2]==b"\x80\x04"
-        if jump:i+=2
-        if i+1>=len(b):raise ValueError("EXP truncated jump")
-        dx,dy=(v-256 if v>127 else v for v in b[i:i+2]);x+=dx;y+=dy
-        jumps+=int(jump);stitches+=int(not jump);i+=2
-    return {"stitches":stitches,"jumps":jumps,"color_changes":colors,"end_xy":(x,y)}
+def serialize_exp_machine_plan(plan_b: MachineExecutionPlan) -> bytes:
+    """Encode Melco EXP movements from B, with EOF implicit at file end.
+
+    EXP has signed byte deltas in 0.1 mm, +Y up, and four-byte control
+    records. The reserved X byte 0x80 cannot be a movement. B already
+    splits movements to the stricter DST limits, so no rerouting is needed.
+    """
+    data = bytearray()
+    x = y = 0
+    for event in plan_b.events:
+        if isinstance(event, (Penetration, Jump)):
+            dx, dy = event.x - x, event.y - y
+            if not (-127 <= dx <= 127 and -127 <= dy <= 127):
+                raise ValueError(f"EXP delta out of range [-127, 127]: ({dx}, {dy})")
+            if isinstance(event, Jump):
+                data.extend(b"\x80\x04")
+            data.extend((dx & 255, dy & 255))
+            x, y = event.x, event.y
+        elif isinstance(event, Trim):
+            data.extend(b"\x80\x80\x07\x00")
+        elif isinstance(event, ColorChange):
+            data.extend(b"\x80\x01\x00\x00")
+    return bytes(data)
+
+
+def export_exp(plan: StitchPlan, path: str | Path, mm_per_px: float | None = None,
+               minimize_stops: bool = True) -> dict[str, object]:
+    """Write EXP from the same materialized machine plan as DST."""
+    plan_b = build_machine_plan(plan, mm_per_px, minimize_stops)
+    data = serialize_exp_machine_plan(plan_b)
+    out = Path(path)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_bytes(data)
+    return {"bytes": len(data), "records": len(plan_b.events),
+            "stitches": sum(isinstance(e, Penetration) for e in plan_b.events),
+            "jumps": sum(isinstance(e, Jump) for e in plan_b.events),
+            "trims": sum(isinstance(e, Trim) for e in plan_b.events),
+            "color_changes": sum(isinstance(e, ColorChange) for e in plan_b.events),
+            "end_xy": plan_b.end_xy}
+
+
+def inspect_exp(path: str | Path, include_records: bool = False) -> dict[str, object]:
+    """Read complete EXP records in machine coordinates (+Y up), reject truncation."""
+    blob = Path(path).read_bytes()
+    x = y = i = 0
+    counts = {"stitch": 0, "jump": 0, "trim": 0, "color": 0}
+    records: list[dict[str, int | str]] = []
+
+    def emit(kind: str, dx: int = 0, dy: int = 0) -> None:
+        nonlocal x, y
+        x, y = x + dx, y + dy
+        counts[kind] += 1
+        if include_records:
+            records.append({"x": x, "y": y, "kind": kind})
+
+    while i < len(blob):
+        if i + 2 > len(blob):
+            raise ValueError("EXP truncated coordinate pair")
+        a, b = blob[i:i + 2]
+        i += 2
+        kind = "stitch"
+        if a == 0x80:
+            if i + 2 > len(blob):
+                raise ValueError("EXP truncated control record")
+            control = b
+            a, b = blob[i:i + 2]
+            i += 2
+            if control == 0x80:
+                emit("trim")
+                continue
+            if control == 0x01:
+                emit("color")
+                if (a, b) == (0, 0):
+                    continue
+                kind = "jump"  # optional displacement after external color-change records
+            elif control == 0x04:
+                kind = "jump"
+            elif control != 0x02:
+                raise ValueError(f"Unknown EXP control: 0x{control:02x}")
+        dx, dy = (v - 256 if v > 127 else v for v in (a, b))
+        emit(kind, dx, dy)
+    result = {"stitches": counts["stitch"], "jumps": counts["jump"], "trims": counts["trim"],
+              "color_changes": counts["color"], "end_xy": (x, y)}
+    if include_records:
+        result["records"] = records
+    return result
+
+
 def export_pes(plan: StitchPlan, path: str | Path, mm_per_px: float = 0.145,
                label: str = "EMBROIDERY") -> dict[str, object]:
     pts=_format_points(plan,mm_per_px);stream=bytearray();x=y=0;cid=None

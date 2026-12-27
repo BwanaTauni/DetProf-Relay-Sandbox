@@ -5,8 +5,9 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from src.embroidery.dst_io import export_dst, inspect_dst, reference_dst_stitches
-from src.embroidery.planner import plan_embroidery
+from src.embroidery.dst_io import export_dst, export_exp, inspect_dst, inspect_exp, reference_dst_stitches
+from src.embroidery.planner import StitchConfig, plan_embroidery
+from src.embroidery.machine_plan import ColorChange, Jump, Penetration, Trim, build_machine_plan
 
 SVG = ('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 60">'
        '<rect x="10" y="10" width="40" height="25" fill="#c03"/>'
@@ -61,6 +62,67 @@ class DstExportAgainstReference(unittest.TestCase):
             export_dst(plan, first)
             export_dst(plan, second)
             self.assertEqual(first.read_bytes(), second.read_bytes())
+
+
+class ExpExportAgainstReference(unittest.TestCase):
+    """EXP must serialize B, including thread lifecycle, without extra points."""
+
+    def _expected(self, b):
+        from pyembroidery import STITCH, JUMP, TRIM, COLOR_CHANGE, END
+        expected = []
+        x = y = 0
+        for e in b.events:
+            if isinstance(e, (Penetration, Jump)):
+                x, y = e.x, -e.y
+                expected.append((x, y, STITCH if isinstance(e, Penetration) else JUMP))
+            elif isinstance(e, Trim):
+                expected.append((x, y, TRIM))
+            elif isinstance(e, ColorChange):
+                expected.append((x, y, COLOR_CHANGE))
+        expected.append((x, y, END))
+        return expected
+
+    def test_exp_matches_all_machine_events_and_uses_plan_scale(self):
+        from pyembroidery import read_exp, JUMP, TRIM, COLOR_CHANGE
+        plan = plan_embroidery(SVG, StitchConfig(work_scale=2, mm_per_px=.145 / 2))
+        b = build_machine_plan(plan)
+        expected = self._expected(b)
+        self.assertTrue(all(any(op == cmd for _, _, op in expected) for cmd in (JUMP, TRIM, COLOR_CHANGE)))
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "check.exp"
+            info = export_exp(plan, path)
+            reference = [tuple(s) for s in read_exp(str(path)).stitches]
+            self.assertEqual(reference, expected)
+            self.assertEqual(info["records"], len(b.events))
+            self.assertEqual(info["bytes"], path.stat().st_size)
+            own = inspect_exp(path, include_records=True)
+            self.assertEqual(own["end_xy"], b.end_xy)
+            self.assertEqual(own["trims"], sum(isinstance(e, Trim) for e in b.events))
+            self.assertEqual(own["jumps"], sum(isinstance(e, Jump) for e in b.events))
+            self.assertEqual(own["stitches"], sum(isinstance(e, Penetration) for e in b.events))
+            self.assertEqual(own["color_changes"], sum(isinstance(e, ColorChange) for e in b.events))
+            self.assertEqual(len(own["records"]), len(b.events))
+
+    def test_exp_explicit_scale_and_disabled_routing(self):
+        from pyembroidery import read_exp
+        plan = plan_embroidery(SVG)
+        b = build_machine_plan(plan, .3, minimize_stops=False)
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "override.exp"
+            export_exp(plan, path, .3, minimize_stops=False)
+            self.assertEqual([tuple(s) for s in read_exp(str(path)).stitches], self._expected(b))
+            first = path.read_bytes()
+            export_exp(plan, path, .3, minimize_stops=False)
+            self.assertEqual(path.read_bytes(), first)
+
+    def test_exp_rejects_truncated_or_unknown_control(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "bad.exp"
+            for blob in (b"\x80\x01", b"\x80\x04\x02", b"\x80\x99\x00\x00"):
+                path.write_bytes(blob)
+                with self.assertRaises(ValueError):
+                    inspect_exp(path)
+
 
 
 if __name__ == "__main__":

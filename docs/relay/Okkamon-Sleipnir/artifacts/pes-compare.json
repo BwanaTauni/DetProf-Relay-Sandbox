@@ -1,0 +1,1065 @@
+[
+  {
+    "case": "rects_ws1",
+    "A_sha256": "bff6009639697de1c8f337c255ca1b1166855c9d8e668dd2ba816fff6b60e70f",
+    "source_stitches": 161,
+    "B_events": 320,
+    "old_pes_status": "parsed",
+    "old_pes_exact": false,
+    "old_pes_end": [
+      13,
+      -30
+    ],
+    "new_pes_end": [
+      8,
+      28
+    ],
+    "new_pes_exact": true,
+    "raw_pec_exact": true,
+    "motion_bounds_exact": true,
+    "needle_bounds_exact": true,
+    "palette_exact": true,
+    "thread_runs": 2,
+    "old_counts": {
+      "0": 89,
+      "5": 1,
+      "4": 1
+    },
+    "new_counts": {
+      "1": 3,
+      "0": 314,
+      "2": 2,
+      "5": 1,
+      "4": 1
+    },
+    "synthetic_zero_moves": 1,
+    "raw_zero_trim_moves": 1,
+    "zero_move_exact": true,
+    "old_bytes": 723,
+    "new_bytes": 3877,
+    "bytes_exact": true,
+    "records_exact": true,
+    "dst_exact": true,
+    "exp_exact": true,
+    "new_pes_sha256": "124e2099272b6a2c66870757bd36867546055979305767378c75bbfb4dca25ba",
+    "export_s": 0.0063801340002100915
+  },
+  {
+    "case": "rects_ws2",
+    "A_sha256": "4eb4f3a0c285b37b9bb48910b33977304131bbb5629b5abf31327b531996d945",
+    "source_stitches": 98,
+    "B_events": 223,
+    "old_pes_status": "TypeError",
+    "old_pes_exact": false,
+    "old_pes_end": null,
+    "new_pes_end": [
+      7,
+      27
+    ],
+    "new_pes_exact": true,
+    "raw_pec_exact": true,
+    "motion_bounds_exact": true,
+    "needle_bounds_exact": true,
+    "palette_exact": true,
+    "thread_runs": 2,
+    "old_counts": {},
+    "new_counts": {
+      "1": 2,
+      "0": 219,
+      "2": 1,
+      "5": 1,
+      "4": 1
+    },
+    "synthetic_zero_moves": 1,
+    "raw_zero_trim_moves": 1,
+    "zero_move_exact": true,
+    "old_bytes": 477,
+    "new_bytes": 3279,
+    "bytes_exact": true,
+    "records_exact": true,
+    "dst_exact": true,
+    "exp_exact": true,
+    "new_pes_sha256": "9e18515a4bb1d4a2af451a706e084e3c87d67fc1cbca03c8795ac20c41902239",
+    "export_s": 0.006132161001005443
+  },
+  {
+    "case": "rects_ws4",
+    "A_sha256": "7b3917c03e9e316fd1a361d5ac2598332e3ae477da7c48d905b3b065ef68dd55",
+    "source_stitches": 157,
+    "B_events": 314,
+    "old_pes_status": "parsed",
+    "old_pes_exact": false,
+    "old_pes_end": [
+      13,
+      -20
+    ],
+    "new_pes_end": [
+      7,
+      28
+    ],
+    "new_pes_exact": true,
+    "raw_pec_exact": true,
+    "motion_bounds_exact": true,
+    "needle_bounds_exact": true,
+    "palette_exact": true,
+    "thread_runs": 2,
+    "old_counts": {
+      "0": 81,
+      "5": 1,
+      "4": 1
+    },
+    "new_counts": {
+      "1": 3,
+      "0": 308,
+      "2": 2,
+      "5": 1,
+      "4": 1
+    },
+    "synthetic_zero_moves": 1,
+    "raw_zero_trim_moves": 1,
+    "zero_move_exact": true,
+    "old_bytes": 707,
+    "new_bytes": 3841,
+    "bytes_exact": true,
+    "records_exact": true,
+    "dst_exact": true,
+    "exp_exact": true,
+    "new_pes_sha256": "7c2d444de34855e4d3499979f33cfa237173aa886f7f479855a9700cb8b7d9ab",
+    "export_s": 0.008189468000637135
+  },
+  {
+    "case": "bar_ws1",
+    "A_sha256": "6f92a339d23deb28b195e4be1a8d519a2274dabab0f97db6bad04b7cb086399c",
+    "source_stitches": 89,
+    "B_events": 184,
+    "old_pes_status": "TypeError",
+    "old_pes_exact": false,
+    "old_pes_end": null,
+    "new_pes_end": [
+      -54,
+      1
+    ],
+    "new_pes_exact": true,
+    "raw_pec_exact": true,
+    "motion_bounds_exact": true,
+    "needle_bounds_exact": true,
+    "palette_exact": true,
+    "thread_runs": 1,
+    "old_counts": {},
+    "new_counts": {
+      "1": 1,
+      "0": 183,
+      "4": 1
+    },
+    "synthetic_zero_moves": 0,
+    "raw_zero_trim_moves": 0,
+    "zero_move_exact": true,
+    "old_bytes": 432,
+    "new_bytes": 2621,
+    "bytes_exact": true,
+    "records_exact": true,
+    "dst_exact": true,
+    "exp_exact": true,
+    "new_pes_sha256": "2cfb746757a500cb55de7acba9e530a14e7dfc21607d78757aded84bb793718f",
+    "export_s": 0.0033656560008239467
+  },
+  {
+    "case": "bar_ws2",
+    "A_sha256": "9b6b7ef88f9ea6bf65b815c516f7497d1d6ab07cbda4c0b0830e628869496be1",
+    "source_stitches": 89,
+    "B_events": 184,
+    "old_pes_status": "TypeError",
+    "old_pes_exact": false,
+    "old_pes_end": null,
+    "new_pes_end": [
+      -53,
+      1
+    ],
+    "new_pes_exact": true,
+    "raw_pec_exact": true,
+    "motion_bounds_exact": true,
+    "needle_bounds_exact": true,
+    "palette_exact": true,
+    "thread_runs": 1,
+    "old_counts": {},
+    "new_counts": {
+      "1": 1,
+      "0": 183,
+      "4": 1
+    },
+    "synthetic_zero_moves": 0,
+    "raw_zero_trim_moves": 0,
+    "zero_move_exact": true,
+    "old_bytes": 432,
+    "new_bytes": 2621,
+    "bytes_exact": true,
+    "records_exact": true,
+    "dst_exact": true,
+    "exp_exact": true,
+    "new_pes_sha256": "a26860dff87bdca9104742026acfda7d72ad6294c11c0100c671d57423eaa44e",
+    "export_s": 0.0032835830006661126
+  },
+  {
+    "case": "bar_ws4",
+    "A_sha256": "8f4d603458b0a8aa675b39cb84fcb00fccb8704e5bbc4fc0fd65c04b83546d51",
+    "source_stitches": 89,
+    "B_events": 184,
+    "old_pes_status": "TypeError",
+    "old_pes_exact": false,
+    "old_pes_end": null,
+    "new_pes_end": [
+      -53,
+      1
+    ],
+    "new_pes_exact": true,
+    "raw_pec_exact": true,
+    "motion_bounds_exact": true,
+    "needle_bounds_exact": true,
+    "palette_exact": true,
+    "thread_runs": 1,
+    "old_counts": {},
+    "new_counts": {
+      "1": 1,
+      "0": 183,
+      "4": 1
+    },
+    "synthetic_zero_moves": 0,
+    "raw_zero_trim_moves": 0,
+    "zero_move_exact": true,
+    "old_bytes": 432,
+    "new_bytes": 2621,
+    "bytes_exact": true,
+    "records_exact": true,
+    "dst_exact": true,
+    "exp_exact": true,
+    "new_pes_sha256": "a7bb8d258c3602e7adec4bba60907e9c20ec230cde619d08138970d3ffa3e105",
+    "export_s": 0.004060843000843306
+  },
+  {
+    "case": "hairline_ws1",
+    "A_sha256": "4d42676f238b9fd1ecbab542f345ba735097212d9c3633e9b8362bbfbcb5260d",
+    "source_stitches": 25,
+    "B_events": 50,
+    "old_pes_status": "TypeError",
+    "old_pes_exact": false,
+    "old_pes_end": null,
+    "new_pes_end": [
+      54,
+      -1
+    ],
+    "new_pes_exact": true,
+    "raw_pec_exact": true,
+    "motion_bounds_exact": true,
+    "needle_bounds_exact": true,
+    "palette_exact": true,
+    "thread_runs": 1,
+    "old_counts": {},
+    "new_counts": {
+      "1": 1,
+      "0": 49,
+      "4": 1
+    },
+    "synthetic_zero_moves": 0,
+    "raw_zero_trim_moves": 0,
+    "zero_move_exact": true,
+    "old_bytes": 176,
+    "new_bytes": 1817,
+    "bytes_exact": true,
+    "records_exact": true,
+    "dst_exact": true,
+    "exp_exact": true,
+    "new_pes_sha256": "9c20d2d2807571ddc9a06ba189f44d1dfa6f655ff268a3dbbf84c0402f66ac87",
+    "export_s": 0.0014647250009147683
+  },
+  {
+    "case": "hairline_ws2",
+    "A_sha256": "d056f1e427c7da30c55d32c75ec828592cc777d7d3be5b65cb2576138ef5bc6d",
+    "source_stitches": 25,
+    "B_events": 50,
+    "old_pes_status": "TypeError",
+    "old_pes_exact": false,
+    "old_pes_end": null,
+    "new_pes_end": [
+      53,
+      0
+    ],
+    "new_pes_exact": true,
+    "raw_pec_exact": true,
+    "motion_bounds_exact": true,
+    "needle_bounds_exact": true,
+    "palette_exact": true,
+    "thread_runs": 1,
+    "old_counts": {},
+    "new_counts": {
+      "1": 1,
+      "0": 49,
+      "4": 1
+    },
+    "synthetic_zero_moves": 0,
+    "raw_zero_trim_moves": 0,
+    "zero_move_exact": true,
+    "old_bytes": 176,
+    "new_bytes": 1817,
+    "bytes_exact": true,
+    "records_exact": true,
+    "dst_exact": true,
+    "exp_exact": true,
+    "new_pes_sha256": "546ec73fbf56ebd2cd5256b650c05c4ee34fd530adc10335f91c473638f7f36f",
+    "export_s": 0.001308179000261589
+  },
+  {
+    "case": "hairline_ws4",
+    "A_sha256": "220297300d7d749f50d4552d0b8304bf50d242de41ca6051a478749d59b1ada2",
+    "source_stitches": 25,
+    "B_events": 50,
+    "old_pes_status": "TypeError",
+    "old_pes_exact": false,
+    "old_pes_end": null,
+    "new_pes_end": [
+      53,
+      0
+    ],
+    "new_pes_exact": true,
+    "raw_pec_exact": true,
+    "motion_bounds_exact": true,
+    "needle_bounds_exact": true,
+    "palette_exact": true,
+    "thread_runs": 1,
+    "old_counts": {},
+    "new_counts": {
+      "1": 1,
+      "0": 49,
+      "4": 1
+    },
+    "synthetic_zero_moves": 0,
+    "raw_zero_trim_moves": 0,
+    "zero_move_exact": true,
+    "old_bytes": 176,
+    "new_bytes": 1817,
+    "bytes_exact": true,
+    "records_exact": true,
+    "dst_exact": true,
+    "exp_exact": true,
+    "new_pes_sha256": "8885f1cb292d98333e8a72672834f35626ad8b0cba87082cf3b19cfcda8d3cd4",
+    "export_s": 0.0013420800005405908
+  },
+  {
+    "case": "arc_ws1",
+    "A_sha256": "c0c6fff05cf3f59189a2817419ba7f465161e7fc719c71b24e0c2e74e61f35e0",
+    "source_stitches": 143,
+    "B_events": 299,
+    "old_pes_status": "parsed",
+    "old_pes_exact": false,
+    "old_pes_end": [
+      11,
+      -39
+    ],
+    "new_pes_end": [
+      53,
+      29
+    ],
+    "new_pes_exact": true,
+    "raw_pec_exact": true,
+    "motion_bounds_exact": true,
+    "needle_bounds_exact": true,
+    "palette_exact": true,
+    "thread_runs": 1,
+    "old_counts": {
+      "0": 73,
+      "4": 1
+    },
+    "new_counts": {
+      "1": 1,
+      "0": 298,
+      "4": 1
+    },
+    "synthetic_zero_moves": 0,
+    "raw_zero_trim_moves": 0,
+    "zero_move_exact": true,
+    "old_bytes": 688,
+    "new_bytes": 3311,
+    "bytes_exact": true,
+    "records_exact": true,
+    "dst_exact": true,
+    "exp_exact": true,
+    "new_pes_sha256": "a8b2988d8c9fdf1fda9b4d09260115d658ab717a64f376d04b42388d260e8219",
+    "export_s": 0.005294791000778787
+  },
+  {
+    "case": "arc_ws2",
+    "A_sha256": "6f0b3b176cef0bd020bbb0b61c3fcc2a41c7c08583efd2b151ebbd39204c907e",
+    "source_stitches": 142,
+    "B_events": 290,
+    "old_pes_status": "parsed",
+    "old_pes_exact": false,
+    "old_pes_end": [
+      -10,
+      -28
+    ],
+    "new_pes_end": [
+      -55,
+      28
+    ],
+    "new_pes_exact": true,
+    "raw_pec_exact": true,
+    "motion_bounds_exact": true,
+    "needle_bounds_exact": true,
+    "palette_exact": true,
+    "thread_runs": 1,
+    "old_counts": {
+      "0": 51,
+      "4": 1
+    },
+    "new_counts": {
+      "1": 1,
+      "0": 289,
+      "4": 1
+    },
+    "synthetic_zero_moves": 0,
+    "raw_zero_trim_moves": 0,
+    "zero_move_exact": true,
+    "old_bytes": 644,
+    "new_bytes": 3257,
+    "bytes_exact": true,
+    "records_exact": true,
+    "dst_exact": true,
+    "exp_exact": true,
+    "new_pes_sha256": "2800b4333799ab48f63ceaba91bddbe78c587dd84fe7a6498647c20d4acf8ab8",
+    "export_s": 0.006384189999153023
+  },
+  {
+    "case": "arc_ws4",
+    "A_sha256": "450f56afa8f9c3b0a75823c4dae7ec445ce0f1259650ef018c701415e4729943",
+    "source_stitches": 141,
+    "B_events": 285,
+    "old_pes_status": "parsed",
+    "old_pes_exact": false,
+    "old_pes_end": [
+      5,
+      -29
+    ],
+    "new_pes_end": [
+      53,
+      27
+    ],
+    "new_pes_exact": true,
+    "raw_pec_exact": true,
+    "motion_bounds_exact": true,
+    "needle_bounds_exact": true,
+    "palette_exact": true,
+    "thread_runs": 1,
+    "old_counts": {
+      "0": 49,
+      "4": 1
+    },
+    "new_counts": {
+      "1": 1,
+      "0": 284,
+      "4": 1
+    },
+    "synthetic_zero_moves": 0,
+    "raw_zero_trim_moves": 0,
+    "zero_move_exact": true,
+    "old_bytes": 640,
+    "new_bytes": 3227,
+    "bytes_exact": true,
+    "records_exact": true,
+    "dst_exact": true,
+    "exp_exact": true,
+    "new_pes_sha256": "3ddaef7a0642ab84eec60c8c91dc8990c7a6b9ddeb8045af94a71a872c08cd8c",
+    "export_s": 0.006678984000245691
+  },
+  {
+    "case": "artificial-intelligence-eye-svgrepo-com",
+    "A_sha256": "91e881a7409cef6b159128e87a4a21c19afbfbdde5167edab8f01ee74d173e4a",
+    "source_stitches": 23943,
+    "B_events": 55491,
+    "old_pes_status": "parsed",
+    "old_pes_exact": false,
+    "old_pes_end": [
+      843,
+      -215
+    ],
+    "new_pes_end": [
+      238,
+      -146
+    ],
+    "new_pes_exact": true,
+    "raw_pec_exact": true,
+    "motion_bounds_exact": true,
+    "needle_bounds_exact": true,
+    "palette_exact": true,
+    "thread_runs": 6,
+    "old_counts": {
+      "0": 49466,
+      "5": 1,
+      "3": 4,
+      "4": 1
+    },
+    "new_counts": {
+      "1": 3198,
+      "0": 50547,
+      "2": 1741,
+      "5": 5,
+      "4": 1
+    },
+    "synthetic_zero_moves": 5,
+    "raw_zero_trim_moves": 5,
+    "zero_move_exact": true,
+    "old_bytes": 99489,
+    "new_bytes": 389959,
+    "bytes_exact": true,
+    "records_exact": true,
+    "dst_exact": true,
+    "exp_exact": true,
+    "new_pes_sha256": "b345f824dd18da787098d86a9e39389613d930a9270d7c95ff7d418d726094c0",
+    "export_s": 1.2311193470013677
+  },
+  {
+    "case": "baby-pumpkin-svgrepo-com",
+    "A_sha256": "182005c90f883d6c14e8612827ee373c8da1797879be1374a511e8d5ebea4f66",
+    "source_stitches": 40884,
+    "B_events": 76457,
+    "old_pes_status": "parsed",
+    "old_pes_exact": false,
+    "old_pes_end": [
+      458,
+      62
+    ],
+    "new_pes_end": [
+      -21,
+      -295
+    ],
+    "new_pes_exact": true,
+    "raw_pec_exact": true,
+    "motion_bounds_exact": true,
+    "needle_bounds_exact": true,
+    "palette_exact": true,
+    "thread_runs": 12,
+    "old_counts": {
+      "0": 83346,
+      "5": 4,
+      "3": 7,
+      "4": 1
+    },
+    "new_counts": {
+      "1": 1910,
+      "0": 73637,
+      "2": 899,
+      "5": 11,
+      "4": 1
+    },
+    "synthetic_zero_moves": 11,
+    "raw_zero_trim_moves": 11,
+    "zero_move_exact": true,
+    "old_bytes": 167267,
+    "new_bytes": 485559,
+    "bytes_exact": true,
+    "records_exact": true,
+    "dst_exact": true,
+    "exp_exact": true,
+    "new_pes_sha256": "8f2ea9bb62fcbee78a399ca9f034908a8006070dc2c41490f46688361a0f7612",
+    "export_s": 1.7270236750009644
+  },
+  {
+    "case": "beer-mug-svgrepo-com",
+    "A_sha256": "0fc55f746913a81f86726e81c7f8d2825d283ff7fb077850f698a4aa0b34489a",
+    "source_stitches": 36923,
+    "B_events": 73719,
+    "old_pes_status": "parsed",
+    "old_pes_exact": false,
+    "old_pes_end": [
+      -182,
+      89
+    ],
+    "new_pes_end": [
+      235,
+      4
+    ],
+    "new_pes_exact": true,
+    "raw_pec_exact": true,
+    "motion_bounds_exact": true,
+    "needle_bounds_exact": true,
+    "palette_exact": true,
+    "thread_runs": 8,
+    "old_counts": {
+      "0": 74576,
+      "5": 1,
+      "3": 5,
+      "4": 1
+    },
+    "new_counts": {
+      "1": 2442,
+      "0": 69900,
+      "2": 1370,
+      "5": 7,
+      "4": 1
+    },
+    "synthetic_zero_moves": 7,
+    "raw_zero_trim_moves": 7,
+    "zero_move_exact": true,
+    "old_bytes": 149712,
+    "new_bytes": 489337,
+    "bytes_exact": true,
+    "records_exact": true,
+    "dst_exact": true,
+    "exp_exact": true,
+    "new_pes_sha256": "ae12578f4fc9bf6062d9289d5a9fcf8b9e241d74e35eedb1f74c35d39d9b2df9",
+    "export_s": 1.976844811000774
+  },
+  {
+    "case": "coffee-drink-svgrepo-com",
+    "A_sha256": "05f06e2b0cf24945f8e0511bd1812dcbe36b1f78adb9452a2f8b298e8dafeabb",
+    "source_stitches": 27845,
+    "B_events": 61832,
+    "old_pes_status": "parsed",
+    "old_pes_exact": false,
+    "old_pes_end": [
+      171,
+      -278
+    ],
+    "new_pes_end": [
+      -3,
+      206
+    ],
+    "new_pes_exact": true,
+    "raw_pec_exact": true,
+    "motion_bounds_exact": true,
+    "needle_bounds_exact": true,
+    "palette_exact": true,
+    "thread_runs": 15,
+    "old_counts": {
+      "0": 59003,
+      "5": 7,
+      "3": 7,
+      "4": 1
+    },
+    "new_counts": {
+      "1": 3332,
+      "0": 56839,
+      "2": 1647,
+      "5": 14,
+      "4": 1
+    },
+    "synthetic_zero_moves": 14,
+    "raw_zero_trim_moves": 14,
+    "zero_move_exact": true,
+    "old_bytes": 118590,
+    "new_bytes": 423631,
+    "bytes_exact": true,
+    "records_exact": true,
+    "dst_exact": true,
+    "exp_exact": true,
+    "new_pes_sha256": "a944fb51fd880236f1b8fe0876cbfe2ca6da56e592b46d3f3b4ed7a043385477",
+    "export_s": 1.760063217001516
+  },
+  {
+    "case": "cyborg-robot-with-eye-svgrepo-com",
+    "A_sha256": "8acdd62d6a6d27904ec80ac2a20861b712722333524fda64fb1f226b147d475d",
+    "source_stitches": 40063,
+    "B_events": 74238,
+    "old_pes_status": "parsed",
+    "old_pes_exact": false,
+    "old_pes_end": [
+      229,
+      641
+    ],
+    "new_pes_end": [
+      -226,
+      -172
+    ],
+    "new_pes_exact": true,
+    "raw_pec_exact": true,
+    "motion_bounds_exact": true,
+    "needle_bounds_exact": true,
+    "palette_exact": true,
+    "thread_runs": 6,
+    "old_counts": {
+      "0": 81067,
+      "5": 10,
+      "3": 7,
+      "4": 1
+    },
+    "new_counts": {
+      "1": 1647,
+      "0": 71834,
+      "2": 752,
+      "5": 5,
+      "4": 1
+    },
+    "synthetic_zero_moves": 5,
+    "raw_zero_trim_moves": 5,
+    "zero_move_exact": true,
+    "old_bytes": 162727,
+    "new_bytes": 471973,
+    "bytes_exact": true,
+    "records_exact": true,
+    "dst_exact": true,
+    "exp_exact": true,
+    "new_pes_sha256": "2d42dc36936fd85f7819ba33081b06d7f462cf10d66307226f1cc1f1809fe9c6",
+    "export_s": 2.5413623910008027
+  },
+  {
+    "case": "dragon-svgrepo-com",
+    "A_sha256": "b9c5fbb8a457ddb3e5cc1a66735f0372b6bca37c5a0625c8c06dd604bddea34f",
+    "source_stitches": 9213,
+    "B_events": 19227,
+    "old_pes_status": "parsed",
+    "old_pes_exact": false,
+    "old_pes_end": [
+      228,
+      168
+    ],
+    "new_pes_end": [
+      95,
+      241
+    ],
+    "new_pes_exact": true,
+    "raw_pec_exact": true,
+    "motion_bounds_exact": true,
+    "needle_bounds_exact": true,
+    "palette_exact": true,
+    "thread_runs": 8,
+    "old_counts": {
+      "0": 18548,
+      "5": 7,
+      "3": 7,
+      "4": 1
+    },
+    "new_counts": {
+      "1": 670,
+      "0": 18115,
+      "2": 435,
+      "5": 7,
+      "4": 1
+    },
+    "synthetic_zero_moves": 7,
+    "raw_zero_trim_moves": 7,
+    "zero_move_exact": true,
+    "old_bytes": 37680,
+    "new_bytes": 131027,
+    "bytes_exact": true,
+    "records_exact": true,
+    "dst_exact": true,
+    "exp_exact": true,
+    "new_pes_sha256": "a0061b93501912c9ef4fce9ceb29f2c71e5c7fda4f75449f04ec0252a51b13ec",
+    "export_s": 0.4591564020010992
+  },
+  {
+    "case": "lucene.net",
+    "A_sha256": "9da2c6dec2c6d0e84db5d3ac57a91fd0ffb1ba0f798890990a8b797ff43d7e79",
+    "source_stitches": 1243,
+    "B_events": 4148,
+    "old_pes_status": "parsed",
+    "old_pes_exact": false,
+    "old_pes_end": [
+      219,
+      70
+    ],
+    "new_pes_end": [
+      136,
+      7
+    ],
+    "new_pes_exact": true,
+    "raw_pec_exact": true,
+    "motion_bounds_exact": true,
+    "needle_bounds_exact": true,
+    "palette_exact": true,
+    "thread_runs": 2,
+    "old_counts": {
+      "0": 2585,
+      "5": 1,
+      "4": 1
+    },
+    "new_counts": {
+      "1": 251,
+      "0": 3669,
+      "2": 227,
+      "5": 1,
+      "4": 1
+    },
+    "synthetic_zero_moves": 1,
+    "raw_zero_trim_moves": 1,
+    "zero_move_exact": true,
+    "old_bytes": 5715,
+    "new_bytes": 30879,
+    "bytes_exact": true,
+    "records_exact": true,
+    "dst_exact": true,
+    "exp_exact": true,
+    "new_pes_sha256": "a8f508e6826686a624190c706e864aa2236e0e286abe2afb0734aa5b03c47041",
+    "export_s": 0.05971430300087377
+  },
+  {
+    "case": "peas-in-pod-svgrepo-com",
+    "A_sha256": "b10cdf4e833cc484a814bf5c6b1ceda9f25e1c7e894db74aa69f202fbfc2d6c3",
+    "source_stitches": 29088,
+    "B_events": 61706,
+    "old_pes_status": "parsed",
+    "old_pes_exact": false,
+    "old_pes_end": [
+      -328,
+      43
+    ],
+    "new_pes_end": [
+      -196,
+      295
+    ],
+    "new_pes_exact": true,
+    "raw_pec_exact": true,
+    "motion_bounds_exact": true,
+    "needle_bounds_exact": true,
+    "palette_exact": true,
+    "thread_runs": 52,
+    "old_counts": {
+      "0": 61148,
+      "5": 51,
+      "3": 7,
+      "4": 1
+    },
+    "new_counts": {
+      "1": 2508,
+      "0": 57900,
+      "2": 1247,
+      "5": 51,
+      "4": 1
+    },
+    "synthetic_zero_moves": 51,
+    "raw_zero_trim_moves": 51,
+    "zero_move_exact": true,
+    "old_bytes": 123012,
+    "new_bytes": 424879,
+    "bytes_exact": true,
+    "records_exact": true,
+    "dst_exact": true,
+    "exp_exact": true,
+    "new_pes_sha256": "928bf1e8dfe329f298c34d714bab3a4727240e6163abff8df609150224529424",
+    "export_s": 1.3495936119998078
+  },
+  {
+    "case": "phoenix",
+    "A_sha256": "40df0cd8e5a53827e453eecdc2824d84244861e27b44ae07c5e0be4b85f4dc00",
+    "source_stitches": 1135,
+    "B_events": 3230,
+    "old_pes_status": "parsed",
+    "old_pes_exact": false,
+    "old_pes_end": [
+      106,
+      -177
+    ],
+    "new_pes_end": [
+      98,
+      -27
+    ],
+    "new_pes_exact": true,
+    "raw_pec_exact": true,
+    "motion_bounds_exact": true,
+    "needle_bounds_exact": true,
+    "palette_exact": true,
+    "thread_runs": 1,
+    "old_counts": {
+      "0": 2226,
+      "4": 1
+    },
+    "new_counts": {
+      "1": 137,
+      "0": 2962,
+      "2": 131,
+      "4": 1
+    },
+    "synthetic_zero_moves": 0,
+    "raw_zero_trim_moves": 0,
+    "zero_move_exact": true,
+    "old_bytes": 4994,
+    "new_bytes": 23055,
+    "bytes_exact": true,
+    "records_exact": true,
+    "dst_exact": true,
+    "exp_exact": true,
+    "new_pes_sha256": "63f0dbd68d6a1e2a939f0418e5e5241447580553e9e016e2b3e323796a4711fa",
+    "export_s": 0.04933053199965798
+  },
+  {
+    "case": "silk-svgrepo-com",
+    "A_sha256": "63f007656c06f84c819ba67989b6591248a627db26af6f4b6a90d50baa335c9d",
+    "source_stitches": 13216,
+    "B_events": 22772,
+    "old_pes_status": "parsed",
+    "old_pes_exact": false,
+    "old_pes_end": [
+      -132,
+      -374
+    ],
+    "new_pes_end": [
+      -210,
+      -200
+    ],
+    "new_pes_exact": true,
+    "raw_pec_exact": true,
+    "motion_bounds_exact": true,
+    "needle_bounds_exact": true,
+    "palette_exact": true,
+    "thread_runs": 5,
+    "old_counts": {
+      "0": 26280,
+      "5": 1,
+      "3": 4,
+      "4": 1
+    },
+    "new_counts": {
+      "1": 140,
+      "0": 22616,
+      "2": 12,
+      "5": 4,
+      "4": 1
+    },
+    "synthetic_zero_moves": 4,
+    "raw_zero_trim_moves": 4,
+    "zero_move_exact": true,
+    "old_bytes": 53117,
+    "new_bytes": 142119,
+    "bytes_exact": true,
+    "records_exact": true,
+    "dst_exact": true,
+    "exp_exact": true,
+    "new_pes_sha256": "654f7babc6614418c9fb8ec727ef5601f7a53433eb955decd606da3a9b471836",
+    "export_s": 0.5137447409997549
+  },
+  {
+    "case": "tastejs",
+    "A_sha256": "2c065920ca088fa4263af31e828912e42e0f4a3b6852a39f22c206176635004a",
+    "source_stitches": 8186,
+    "B_events": 20402,
+    "old_pes_status": "parsed",
+    "old_pes_exact": false,
+    "old_pes_end": [
+      52,
+      313
+    ],
+    "new_pes_end": [
+      1,
+      29
+    ],
+    "new_pes_exact": true,
+    "raw_pec_exact": true,
+    "motion_bounds_exact": true,
+    "needle_bounds_exact": true,
+    "palette_exact": true,
+    "thread_runs": 53,
+    "old_counts": {
+      "0": 18587,
+      "5": 74,
+      "3": 7,
+      "4": 1
+    },
+    "new_counts": {
+      "1": 961,
+      "0": 18961,
+      "2": 428,
+      "5": 52,
+      "4": 1
+    },
+    "synthetic_zero_moves": 52,
+    "raw_zero_trim_moves": 52,
+    "zero_move_exact": true,
+    "old_bytes": 37959,
+    "new_bytes": 162677,
+    "bytes_exact": true,
+    "records_exact": true,
+    "dst_exact": true,
+    "exp_exact": true,
+    "new_pes_sha256": "60f8905fb4d93427af631b674d30f395adf13a2d2a34ca10ab4d95b6d8df539d",
+    "export_s": 0.630104632999064
+  },
+  {
+    "case": "vim",
+    "A_sha256": "ee49bfc13b4705080787e9cc9f02af149bd943456ee247e6bd84666fe467ba30",
+    "source_stitches": 4576,
+    "B_events": 9865,
+    "old_pes_status": "parsed",
+    "old_pes_exact": false,
+    "old_pes_end": [
+      -76,
+      -107
+    ],
+    "new_pes_end": [
+      111,
+      78
+    ],
+    "new_pes_exact": true,
+    "raw_pec_exact": true,
+    "motion_bounds_exact": true,
+    "needle_bounds_exact": true,
+    "palette_exact": true,
+    "thread_runs": 11,
+    "old_counts": {
+      "0": 9774,
+      "5": 6,
+      "3": 7,
+      "4": 1
+    },
+    "new_counts": {
+      "1": 230,
+      "0": 9549,
+      "2": 76,
+      "5": 10,
+      "4": 1
+    },
+    "synthetic_zero_moves": 10,
+    "raw_zero_trim_moves": 10,
+    "zero_move_exact": true,
+    "old_bytes": 20129,
+    "new_bytes": 69105,
+    "bytes_exact": true,
+    "records_exact": true,
+    "dst_exact": true,
+    "exp_exact": true,
+    "new_pes_sha256": "92821d80a41dbb87734e5f92bbf8928d992b68aa39089a9f806c8c75f68c8373",
+    "export_s": 0.24788467600046715
+  },
+  {
+    "case": "IlluminatiPNG",
+    "A_sha256": "5210493649dcbec1bdd7e111a26a276250cd736670c1e3c4bc4dd24e18f1493e",
+    "source_stitches": 31518,
+    "B_events": 71001,
+    "old_pes_status": "parsed",
+    "old_pes_exact": false,
+    "old_pes_end": [
+      390,
+      -177
+    ],
+    "new_pes_end": [
+      119,
+      -215
+    ],
+    "new_pes_exact": true,
+    "raw_pec_exact": true,
+    "motion_bounds_exact": true,
+    "needle_bounds_exact": true,
+    "palette_exact": true,
+    "thread_runs": 4,
+    "old_counts": {
+      "0": 66273,
+      "5": 1,
+      "4": 1
+    },
+    "new_counts": {
+      "1": 4793,
+      "0": 64747,
+      "2": 1458,
+      "5": 3,
+      "4": 1
+    },
+    "synthetic_zero_moves": 3,
+    "raw_zero_trim_moves": 3,
+    "zero_move_exact": true,
+    "old_bytes": 133091,
+    "new_bytes": 504519,
+    "bytes_exact": true,
+    "records_exact": true,
+    "dst_exact": true,
+    "exp_exact": true,
+    "new_pes_sha256": "696a87aa9dfc9e3d2df46254908ceebbc302219c7531f395fb901f616433eaf8",
+    "export_s": 1.550771354999597
+  }
+]

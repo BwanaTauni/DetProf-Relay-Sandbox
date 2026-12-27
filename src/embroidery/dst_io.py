@@ -1,8 +1,8 @@
 """Tajima DST binary embroidery format exporter and lossless verification reader."""
 from __future__ import annotations
-import math
+from io import BytesIO
 from pathlib import Path
-from src.embroidery.planner import StitchPlan, machine_stitches, tech_summary
+from src.embroidery.planner import StitchPlan, tech_summary
 from src.embroidery.machine_plan import (ColorChange, Jump, MachineExecutionPlan,
                                          Penetration, Trim, build_machine_plan)
 _HEADER_SIZE = 512; _MAX_STEP = 121
@@ -169,13 +169,6 @@ def inspect_dst(path: str | Path, include_records: bool = False) -> dict[str, ob
     if include_records:
         result["records"] = records
     return result
-def _format_points(plan: StitchPlan, mm_per_px: float) -> list[tuple[int, int, int]]:
-    pts=[]
-    for st in machine_stitches(plan,mm_per_px):
-        x0=round((st.x0-plan.width/2)*mm_per_px*10);y0=round(-(st.y0-plan.height/2)*mm_per_px*10)
-        x1=round((st.x1-plan.width/2)*mm_per_px*10);y1=round(-(st.y1-plan.height/2)*mm_per_px*10)
-        pts.extend(((x0,y0,st.color_id),(x1,y1,st.color_id)))
-    return pts
 def serialize_exp_machine_plan(plan_b: MachineExecutionPlan) -> bytes:
     """Encode Melco EXP movements from B, with EOF implicit at file end.
 
@@ -264,20 +257,127 @@ def inspect_exp(path: str | Path, include_records: bool = False) -> dict[str, ob
     return result
 
 
-def export_pes(plan: StitchPlan, path: str | Path, mm_per_px: float = 0.145,
-               label: str = "EMBROIDERY") -> dict[str, object]:
-    pts=_format_points(plan,mm_per_px);stream=bytearray();x=y=0;cid=None
-    for px,py,color in pts:
-        if cid is not None and cid!=color:stream.extend((0xFE,0xB0,color&255))
-        dx,dy=px-x,py-y;n=max(1,math.ceil(max(abs(dx),abs(dy))/60))
-        for i in range(1,n+1):
-            ax=round(dx*i/n)-round(dx*(i-1)/n);ay=round(dy*i/n)-round(dy*(i-1)/n)
-            stream.extend((ax&0x7F,ay&0x7F))
-        x,y,cid=px,py,color
-    stream.extend((0xFF,0x00));name=label.encode("ascii",errors="replace")[:8].ljust(8,b" ")
-    pec=bytearray(b"\xff\x00PEC0001")+name+bytes((max(1,len(plan.palette)),))
-    pec.extend(bytes(i%64 for i in range(32)));pec.extend(bytes(8))
-    pec.extend(bytes((min(255,plan.width),0,min(255,plan.height),0)));pec.extend(stream)
-    out=Path(path);out.parent.mkdir(parents=True,exist_ok=True)
-    out.write_bytes(b"#PES0001"+(12).to_bytes(4,"little")+pec)
-    return {"bytes":12+len(pec),"stitches":len(pts)//2,"pec_offset":12}
+def _pec_value(delta: int, flag: int = 0) -> bytes:
+    """Signed 7-bit movement or flagged signed 12-bit PEC movement."""
+    if not flag and -64 <= delta <= 63:
+        return bytes((delta & 0x7f,))
+    if not -2048 <= delta <= 2047:
+        raise ValueError(f"PEC delta out of range: {delta}")
+    return (0x8000 | (flag << 8) | (delta & 0xfff)).to_bytes(2, "big")
+
+
+def _pec_move(dx: int, dy: int, flag: int = 0) -> bytes:
+    return _pec_value(dx, flag) + _pec_value(dy, flag)
+
+
+def serialize_pec_machine_plan(plan_b: MachineExecutionPlan) -> bytes:
+    """Encode B for PES/PEC (+Y down on disk), preserving cuts before color change.
+
+    PEC represents a trim as a flagged move. Combine with the immediately
+    following jump when possible; otherwise use a zero-displacement trim move.
+    No extra needle penetrations or route decisions are introduced.
+    """
+    stream = bytearray()
+    x = y = 0
+    trim = False
+    color_code = 2
+    for event in plan_b.events:
+        if isinstance(event, Trim):
+            if trim:
+                stream.extend(_pec_move(0, 0, 0x20))
+            trim = True
+            continue
+        if isinstance(event, Jump):
+            stream.extend(_pec_move(event.x - x, -event.y - y, 0x20 if trim else 0x10))
+            trim = False
+            x, y = event.x, -event.y
+            continue
+        if trim:
+            stream.extend(_pec_move(0, 0, 0x20))
+            trim = False
+        if isinstance(event, ColorChange):
+            stream.extend((0xfe, 0xb0, color_code))
+            color_code = 3 - color_code
+        elif isinstance(event, Penetration):
+            stream.extend(_pec_move(event.x - x, -event.y - y))
+            x, y = event.x, -event.y
+    if trim:
+        stream.extend(_pec_move(0, 0, 0x20))
+    stream.extend(b"\xff\x00")
+    return bytes(stream)
+
+
+def _pes_pattern(plan: StitchPlan, plan_b: MachineExecutionPlan, label: str):
+    """PES v6 header/graphics input: B with exact thread order and RGB metadata."""
+    from pyembroidery import COLOR_CHANGE, END, JUMP, STITCH, TRIM, EmbPattern, EmbThread
+    pattern = EmbPattern()
+    clean = "".join(c if 32 <= ord(c) < 127 else "_" for c in label)[:16]
+    pattern.metadata("name", clean)
+
+    def add_thread(cid: int) -> None:
+        if not 0 <= cid < len(plan.palette):
+            raise ValueError(f"PES thread color {cid} is absent from palette")
+        rgb = "#%02x%02x%02x" % plan.palette[cid]
+        # Distinguish different source spools with the same RGB in PES v6 metadata.
+        pattern.add_thread(EmbThread(rgb, description=f"Color {cid}", catalog_number=str(cid)))
+
+    first = next((e.color_id for e in plan_b.events if isinstance(e, (Penetration, Jump))), None)
+    if first is None:
+        raise ValueError("PES requires a non-empty stitch plan")
+    add_thread(first)
+    x = y = 0
+    for event in plan_b.events:
+        if isinstance(event, (Penetration, Jump)):
+            x, y = event.x, -event.y
+            pattern.add_stitch_absolute(STITCH if isinstance(event, Penetration) else JUMP, x, y)
+        elif isinstance(event, Trim):
+            pattern.add_stitch_absolute(TRIM, x, y)
+        elif isinstance(event, ColorChange):
+            pattern.add_stitch_absolute(COLOR_CHANGE, x, y)
+            add_thread(event.color_id)
+    pattern.add_stitch_absolute(END, x, y)
+    if len(pattern.threadlist) > 127:
+        raise ValueError("PES v6 exporter supports up to 127 thread runs (fixed addendum palette)")
+    return pattern
+
+
+def _replace_pec_stream(container: bytes, stream: bytes) -> tuple[bytes, int]:
+    """Keep the library's PES v6 blocks/palette/icons and replace only PEC commands.
+
+    The upstream PEC writer normalizes motion and ignores explicit Trim events.
+    Its generated container is useful, but B must remain the machine authority.
+    Update the PEC stitch-block size (24-bit) when swapping the command stream.
+    """
+    if container[:8] != b"#PES0060" or len(container) < 12:
+        raise ValueError("Expected a PES v6 container")
+    offset = int.from_bytes(container[8:12], "little")
+    block = offset + 512
+    start = block + 16
+    if container[offset:offset + 3] != b"LA:" or container[block + 5:block + 8] != b"\x31\xff\xf0":
+        raise ValueError("Invalid PEC header in PES container")
+    old_size = int.from_bytes(container[block + 2:block + 5], "little")
+    size = len(stream) + 16
+    if old_size < 16 or block + old_size > len(container) or size >= 1 << 24:
+        raise ValueError("Invalid or oversized PEC stitch block")
+    data = (container[:block + 2] + size.to_bytes(3, "little") + container[block + 5:start]
+            + stream + container[block + old_size:])
+    return data, offset
+
+
+def export_pes(plan: StitchPlan, path: str | Path, mm_per_px: float | None = None,
+               label: str = "EMBROIDERY", minimize_stops: bool = True) -> dict[str, object]:
+    """Write Brother PES v6 from B, including the actual run-by-run RGB palette."""
+    from pyembroidery import write_pes
+    plan_b = build_machine_plan(plan, mm_per_px, minimize_stops)
+    pattern = _pes_pattern(plan, plan_b, label)
+    buffer = BytesIO()
+    write_pes(pattern, buffer, {"version": 6, "encode": False})
+    data, offset = _replace_pec_stream(buffer.getvalue(), serialize_pec_machine_plan(plan_b))
+    out = Path(path)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_bytes(data)
+    return {"bytes": len(data), "stitches": sum(isinstance(e, Penetration) for e in plan_b.events),
+            "pec_offset": offset, "records": len(plan_b.events), "end_xy": plan_b.end_xy,
+            "jumps": sum(isinstance(e, Jump) for e in plan_b.events),
+            "trims": sum(isinstance(e, Trim) for e in plan_b.events),
+            "color_changes": sum(isinstance(e, ColorChange) for e in plan_b.events)}

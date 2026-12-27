@@ -5,7 +5,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from src.embroidery.dst_io import export_dst, export_exp, inspect_dst, inspect_exp, reference_dst_stitches
+from src.embroidery.dst_io import export_dst, export_exp, export_pes, inspect_dst, inspect_exp, reference_dst_stitches
 from src.embroidery.planner import StitchConfig, plan_embroidery
 from src.embroidery.machine_plan import ColorChange, Jump, Penetration, Trim, build_machine_plan
 
@@ -122,6 +122,51 @@ class ExpExportAgainstReference(unittest.TestCase):
                 path.write_bytes(blob)
                 with self.assertRaises(ValueError):
                     inspect_exp(path)
+
+
+
+class PesExportAgainstReference(unittest.TestCase):
+    """PES v6 must retain B and the sequence of its actual thread colors."""
+
+    def _read_and_check(self, path, plan, b):
+        from pyembroidery import read_pes, JUMP, TRIM
+        reference = read_pes(str(path))
+        events = []
+        for stitch in reference.stitches:
+            event = tuple(stitch)
+            # PEC encodes a trim as trim+move, including a zero move before color changes.
+            if event[2] == JUMP and events and events[-1][2] == TRIM and event[:2] == events[-1][:2]:
+                continue
+            events.append(event)
+        self.assertEqual(events, ExpExportAgainstReference._expected(self, b))
+        color_ids = [next(e.color_id for e in b.events if isinstance(e, (Penetration, Jump)))]
+        color_ids.extend(e.color_id for e in b.events if isinstance(e, ColorChange))
+        actual = [(t.get_red(), t.get_green(), t.get_blue()) for t in reference.threadlist]
+        self.assertEqual(actual, [plan.palette[cid] for cid in color_ids])
+
+    def test_pes_matches_machine_plan_with_palette(self):
+        plan = plan_embroidery(SVG, StitchConfig(work_scale=2, mm_per_px=.145 / 2))
+        b = build_machine_plan(plan)
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "check.pes"
+            info = export_pes(plan, path, label="Вышивка 1")
+            self._read_and_check(path, plan, b)
+            blob = path.read_bytes()
+            self.assertEqual(blob[:8], b"#PES0060")
+            self.assertEqual(info["pec_offset"], int.from_bytes(blob[8:12], "little"))
+            self.assertEqual(info["bytes"], len(blob))
+            self.assertEqual(info["stitches"], sum(isinstance(e, Penetration) for e in b.events))
+
+    def test_pes_explicit_scale_and_disabled_routing(self):
+        plan = plan_embroidery(SVG)
+        b = build_machine_plan(plan, .3, minimize_stops=False)
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "override.pes"
+            export_pes(plan, path, .3, minimize_stops=False)
+            self._read_and_check(path, plan, b)
+            first = path.read_bytes()
+            export_pes(plan, path, .3, minimize_stops=False)
+            self.assertEqual(path.read_bytes(), first)
 
 
 
