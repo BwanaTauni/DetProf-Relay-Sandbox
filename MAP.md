@@ -1,4 +1,4 @@
-# MAP v3 | project=DetProf-stand | entry=- | loc=51/80
+# MAP v3 | project=DetProf-stand | entry=- | loc=52/80
 # legend: U=node E=edge A=asset (W48b: requirements.txt = A requirements) | col2: *=под пломбой -=живой | col5: -> = без договорных стыков (техзона) | bud:- = бюджета нет
 U config detprof/config.py - 107 -> raid:off bud:- entry:no nb:seals,cli
 U relay detprof/relay.py - 185 -> raid:off bud:- entry:no nb:config,seals
@@ -49,3 +49,4 @@ U emb_regions_geometry src/embroidery/regions_geometry.py - 345 -> raid:off bud:
 U emb_satin_safety src/embroidery/satin_safety.py - 62 -> raid:off bud:- entry:no nb:emb_satin
 U emb_machine_plan src/embroidery/machine_plan.py - 308 -> raid:off bud:- entry:no nb:emb_dst_routes,emb_planner,emb_regions,emb_satin
 A requirements requirements.txt - 3 -> bud:- pin:numpy,shapely,pyembroidery
+U emb_machine_import src/embroidery/machine_import.py - 179 -> raid:off bud:- entry:no nb:emb_dst_io
