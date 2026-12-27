@@ -44,7 +44,8 @@ class MachinePlanTests(unittest.TestCase):
         self.assertEqual((body[0].x, body[0].y),
                          (round((60 - 50) * SCALE), -round((50 - 50) * SCALE)))
         self.assertEqual(plan_b.end_xy, (round(10 * SCALE), 0))
-        self.assertEqual(plan_b.bounds, (0, round(10 * SCALE), 0, 0))
+        self.assertEqual(plan_b.bounds, (0, round(10 * SCALE) + 5, 0, 4))
+        self.assertEqual(plan_b.needle_bounds, plan_b.bounds)
 
     def test_hidden_travel_is_connect_without_trim(self):
         regions = [_region(1, 0, (40, 40, 60, 60)), _region(2, 0, (60, 40, 80, 60))]
@@ -173,6 +174,69 @@ class MachinePlanTests(unittest.TestCase):
         self.assertEqual(len([e for e in _pens(b) if e.tie]), 12)
         self.assertFalse(any(isinstance(e, ColorChange) for e in b.events))
 
+    def test_representable_short_segment_is_not_lost_to_start_snap(self):
+        plan = _plan([Stitch(50, 50, 51, 50, 0, KIND_TATAMI, 1, 1),
+                      Stitch(50, 50, 51, 50, 0, KIND_TATAMI, 1, 1)],
+                     [_region(1, 0, (40, 40, 70, 60))])
+        b = build_machine_plan(plan, 0.1, minimize_stops=False)
+        fabric = [(e.via, e.x, e.y) for e in _pens(b) if not e.tie]
+        self.assertEqual(fabric, [("stitch", 1, 0), ("connect", 0, 0), ("stitch", 1, 0)])
+        self.assertEqual(b.rescued_short_stitch_count, 1)
+        self.assertEqual(b.quantized_zero_count, 0)
+        self.assertEqual(sum(e.tie for e in _pens(b)), 6)
+
+    def test_quantized_zero_does_not_generate_phantom_locks(self):
+        plan = _plan([Stitch(50.05, 50, 50.15, 50, 0, KIND_SATIN, 1, 1)],
+                     [_region(1, 0, (40, 40, 70, 60))])
+        from src.embroidery.planner import machine_stitches
+        self.assertEqual(len(machine_stitches(plan, 0.1)), 1)  # nonzero before grid rounding
+        b = build_machine_plan(plan, 0.1, minimize_stops=False)
+        self.assertEqual(b.quantized_zero_count, 1)
+        self.assertEqual(b.events, ())
+        self.assertEqual(b.counts(), (0, 0, 0, 0))
+        self.assertEqual(b.bounds, (0, 0, 0, 0))
+        self.assertEqual(b.needle_bounds, (0, 0, 0, 0))
+        self.assertEqual(b.thread_units, 0.0)
+
+    def test_collapsed_color_is_not_a_phantom_thread_run(self):
+        plan = _plan([Stitch(50, 50, 51, 50, 0, KIND_TATAMI, 1, 1),
+                      Stitch(51.01, 50, 51.05, 50, 1, KIND_SATIN, 1, 2),
+                      Stitch(51, 50, 53, 50, 0, KIND_TATAMI, 1, 1)],
+                     [_region(1, 0, (40, 40, 70, 60)), _region(2, 1, (40, 40, 70, 60))])
+        b = build_machine_plan(plan, 0.1, minimize_stops=False)
+        self.assertEqual(b.quantized_zero_count, 1)
+        self.assertFalse(any(isinstance(e, (Trim, ColorChange)) for e in b.events))
+        self.assertEqual(sum(e.tie for e in _pens(b)), 6)
+        self.assertEqual([e.x for e in _pens(b) if e.via == "stitch"], [1, 3])
+
+    def test_small_non_destructive_start_snap_is_reported(self):
+        plan = _plan([Stitch(50, 50, 51, 50, 0, KIND_TATAMI, 1, 1),
+                      Stitch(52, 50, 54, 50, 0, KIND_TATAMI, 1, 1)],
+                     [_region(1, 0, (40, 40, 70, 60))])
+        b = build_machine_plan(plan, 0.1, minimize_stops=False)
+        self.assertEqual(b.start_snap_count, 1)
+        self.assertEqual(b.rescued_short_stitch_count, 0)
+        self.assertEqual([e.x for e in _pens(b) if e.via == "stitch"], [1, 4])
+        self.assertFalse(any(e.via == "connect" for e in _pens(b)))
+
+    def test_header_bounds_cover_jumps_and_actual_needle_bounds_separately(self):
+        r = _region(1, 0, (40, 40, 95, 60))
+        r.mask[:] = bytes(len(r.mask))  # exposed same-region jump, below trim threshold
+        plan = _plan([Stitch(50, 50, 55, 50, 0, KIND_TATAMI, 1, 1),
+                      Stitch(85, 50, 75, 50, 0, KIND_TATAMI, 1, 1)], [r])
+        b = build_machine_plan(plan, 0.1, minimize_stops=False)
+        self.assertEqual(b.bounds, (0, 35, 0, 4))
+        self.assertEqual(b.needle_bounds, (0, 30, 0, 4))
+        self.assertEqual(b.end_xy, (25, 0))
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "envelope.dst"
+            export_dst(plan, path, 0.1, minimize_stops=False)
+            from src.embroidery.dst_io import inspect_dst
+            info = inspect_dst(path, True)
+        h = info["header"]
+        self.assertEqual((-int(h["-X"]), int(h["+X"]), -int(h["-Y"]), int(h["+Y"])), b.bounds)
+        self.assertEqual(info["bounds_01mm"], b.needle_bounds)
+
     def test_satin_splitting(self):
         plan = _plan([Stitch(10, 50, 90, 50, 0, KIND_SATIN, 1, 1)],
                      [_region(1, 0, (5, 40, 95, 60), mode="satin_straight")])
@@ -252,13 +316,14 @@ class MachinePlanTests(unittest.TestCase):
             decoded.append((kind, x, y))
         self.assertEqual(decoded, expected)
 
-    def test_w3a_rectangles_fixture(self):
-        """Intentional W3A delta: remove two duplicate locks, preserve routing.
+    def test_w3b_rectangles_fixture(self):
+        """W3A removed duplicate locks; W3B changes only the bounds header.
 
         Pre-W3A reference: (385, 9, 1, 2), 359.55262794696375 mm thread,
         SHA256 6eee2273265a86833ae82dfeb45e467c887baf6bf6a3fcd7d5602669818f52dc.
         Two redundant 3-penetration locks = 6 penetrations and 3 mm thread.
-        The color/trim ordering changes intentionally; bounds/end remain identical.
+        W3A SHA256 c86a5a48af34215c9952efc70e5c072de95997b636c3ff94edfe035058b7b20d.
+        W3B keeps the DST body byte-identical while reporting the full envelope.
         """
         svg = ('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 60">'
                '<rect x="10" y="10" width="40" height="25" fill="#c03"/>'
@@ -266,16 +331,20 @@ class MachinePlanTests(unittest.TestCase):
         plan = plan_embroidery(svg)
         plan_b = build_machine_plan(plan, MM, minimize_stops=True)
         self.assertEqual(plan_b.counts(), (379, 9, 1, 2))
-        self.assertEqual(plan_b.bounds, (-37, 34, -31, 36))
+        self.assertEqual(plan_b.bounds, (-37, 39, -31, 40))
+        self.assertEqual(plan_b.needle_bounds, plan_b.bounds)
         self.assertEqual(plan_b.end_xy, (-18, -31))
         self.assertAlmostEqual(plan_b.thread_units * 0.1, 356.55262794696375)
         with tempfile.TemporaryDirectory() as folder:
             path = Path(folder) / "rects.dst"
             export_dst(plan, path)
-            digest = hashlib.sha256(path.read_bytes()).hexdigest()
+            blob = path.read_bytes()
+            digest = hashlib.sha256(blob).hexdigest()
+            self.assertEqual(hashlib.sha256(blob[512:]).hexdigest(),
+                             "f713809fb902e1f1f7a3ee3bb6436967610aa7e05ad5e8283c12f00b79df1304")
         self.assertEqual(
             digest,
-            "c86a5a48af34215c9952efc70e5c072de95997b636c3ff94edfe035058b7b20d")
+            "84c8dcb9a7097bd4a0fc6c94167d1c6835250a8ce75101e28bff84545ee7dd7a")
 
 
 if __name__ == "__main__":

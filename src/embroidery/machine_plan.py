@@ -89,10 +89,13 @@ class MachineExecutionPlan:
 
     ``source_size``/``source_stitch_count`` are the deterministic source
     reference (the A plan this B was built from); ``mm_per_px`` and
-    ``minimize_stops`` are the exact builder configuration. ``bounds`` and
-    ``end_xy`` replicate the legacy header bookkeeping (bounds updated once
-    per source stitch, tie penetrations do not expand them).
-    ``thread_units`` is the legacy thread-length accumulator in 0.1 mm."""
+    ``minimize_stops`` are the exact builder configuration. ``bounds`` is the
+    actual machine travel envelope (including origin, jumps and locks), used
+    by the DST header; ``needle_bounds`` excludes jumps and the unsewn origin.
+    ``end_xy`` is the final machine position. ``thread_units`` is the thread
+    length accumulator in 0.1 mm. W3B diagnostics describe the routed machine
+    segments: grid-collapsed segments, tolerated start snaps and short-segment
+    rescues when a snap would otherwise erase a representable stitch."""
     events: tuple[MachineEvent, ...]
     bounds: tuple[int, int, int, int]
     end_xy: tuple[int, int]
@@ -105,6 +108,10 @@ class MachineExecutionPlan:
     origin: str = "design_center"
     y_up: bool = True
     scale_provenance: str = "assumed"   # W2B: provenance of mm_per_px (see PhysicalScale)
+    needle_bounds: tuple[int, int, int, int] = (0, 0, 0, 0)
+    quantized_zero_count: int = 0
+    start_snap_count: int = 0
+    rescued_short_stitch_count: int = 0
 
     def counts(self) -> tuple[int, int, int, int]:
         """Legacy (n_stitch, n_jump, n_color, n_trim) record counts."""
@@ -205,6 +212,51 @@ def _resolve_build_scale(plan: StitchPlan,
     return PhysicalScale(mm_per_px, plan_scale.provenance)
 
 
+def _event_bounds(events: list[MachineEvent]) -> tuple[tuple[int, int, int, int],
+                                                       tuple[int, int, int, int]]:
+    """W3B: separate machine-envelope bounds from the sewn needle bounds."""
+    min_x = max_x = min_y = max_y = 0  # machine starts at the design origin
+    needle = None
+    for event in events:
+        if isinstance(event, (Penetration, Jump)):
+            x, y = event.x, event.y
+            min_x, max_x = min(min_x, x), max(max_x, x)
+            min_y, max_y = min(min_y, y), max(max_y, y)
+            if isinstance(event, Penetration):
+                if needle is None:
+                    needle = x, x, y, y
+                else:
+                    nx0, nx1, ny0, ny1 = needle
+                    needle = min(nx0, x), max(nx1, x), min(ny0, y), max(ny1, y)
+    return (min_x, max_x, min_y, max_y), needle if needle is not None else (0, 0, 0, 0)
+
+
+def _emit_stitch_body(events: list[MachineEvent], st: Stitch, sx0: int, sy0: int,
+                      sx1: int, sy1: int, cx: int, cy: int, thread: float,
+                      hidden: bool) -> tuple[int, int, float, int, int]:
+    """W3B: keep short start tolerance, but never erase a representable stitch."""
+    snapped = rescued = 0
+    if (cx, cy) != (sx0, sy0):
+        # If a tolerated start snap lands at the endpoint, restore the start
+        # before sewing the intended segment instead of silently omitting it.
+        if (cx, cy) == (sx1, sy1):
+            events.append(Penetration(sx0, sy0, st.color_id, st.region_id, st.kind,
+                                      _VIA_CONNECT, hidden=hidden))
+            thread += math.hypot(sx0 - cx, sy0 - cy)
+            cx, cy = sx0, sy0
+            rescued = 1
+        else:
+            snapped = 1
+    dx, dy = sx1 - cx, sy1 - cy
+    if dx or dy:
+        for ax, ay in split_dst_delta(dx, dy, 40):
+            cx, cy = cx + ax, cy + ay
+            events.append(Penetration(cx, cy, st.color_id, st.region_id,
+                                      st.kind, _VIA_STITCH))
+        thread += math.hypot(dx, dy)
+    return cx, cy, thread, snapped, rescued
+
+
 def build_machine_plan(plan: StitchPlan, mm_per_px: float | None = None,
                        minimize_stops: bool = True) -> MachineExecutionPlan:
     """Build B from A once. Does not mutate ``plan``; deterministic.
@@ -218,32 +270,36 @@ def build_machine_plan(plan: StitchPlan, mm_per_px: float | None = None,
     items = order_for_dst(plan, minimize_stops, stitches, phys)
     ox, oy = plan.width * 0.5, plan.height * 0.5
     events: list[MachineEvent] = []
-    cx = cy = min_x = max_x = min_y = max_y = 0
+    cx = cy = 0
     previous: Stitch | None = None
     thread_units = 0.0
+    quantized_zero = start_snaps = rescued_shorts = 0
     for st in items:
         sx0, sy0 = round((st.x0 - ox) * scale), -round((st.y0 - oy) * scale)
         sx1, sy1 = round((st.x1 - ox) * scale), -round((st.y1 - oy) * scale)
+        # A nonzero geometric segment may still collapse on the 0.1 mm machine grid.
+        # Skip it before thread-run decisions; do not generate fake locks or colors.
+        if (sx0, sy0) == (sx1, sy1):
+            quantized_zero += 1
+            continue
         hidden = can_hidden_travel(plan, previous.region_id if previous else None, st.region_id,
                                    (ox + cx / scale, oy - cy / scale),
                                    (st.x0, st.y0), 6.5 / mm_per_px)
         cx, cy, thread_units = _route_start(events, st, sx0, sy0, cx, cy,
                                             previous, thread_units, hidden)
-        dx, dy = sx1 - cx, sy1 - cy
-        if dx or dy:
-            for ax, ay in split_dst_delta(dx, dy, 40):
-                cx, cy = cx + ax, cy + ay
-                events.append(Penetration(cx, cy, st.color_id, st.region_id,
-                                          st.kind, _VIA_STITCH))
-            thread_units += math.hypot(dx, dy)
+        cx, cy, thread_units, snapped, rescued = _emit_stitch_body(
+            events, st, sx0, sy0, sx1, sy1, cx, cy, thread_units, hidden)
+        start_snaps += snapped
+        rescued_shorts += rescued
         previous = st
-        min_x, max_x = min(min_x, cx), max(max_x, cx)
-        min_y, max_y = min(min_y, cy), max(max_y, cy)
     if previous is not None:
         _tie_events(events, cx, cy, previous)
         thread_units += 15.0
-    return MachineExecutionPlan(tuple(events), (min_x, max_x, min_y, max_y),
+    bounds, needle_bounds = _event_bounds(events)
+    return MachineExecutionPlan(tuple(events), bounds,
                                 (cx, cy), thread_units,
                                 (plan.width, plan.height), len(plan.stitches),
                                 mm_per_px, minimize_stops,
-                                scale_provenance=phys.provenance)
+                                scale_provenance=phys.provenance, needle_bounds=needle_bounds,
+                                quantized_zero_count=quantized_zero, start_snap_count=start_snaps,
+                                rescued_short_stitch_count=rescued_shorts)
