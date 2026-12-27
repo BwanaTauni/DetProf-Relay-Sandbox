@@ -3,7 +3,9 @@ from __future__ import annotations
 import base64, math, os, tempfile, re, xml.etree.ElementTree as ET
 from dataclasses import replace
 from pathlib import Path
-from src.embroidery.dst_io import _encode_body, export_dst, export_exp, export_pes, inspect_dst
+from src.embroidery.dst_io import export_dst, export_exp, export_pes
+from src.embroidery.machine_plan import (MachineExecutionPlan, Penetration, Jump, Trim,
+                                         ColorChange, build_machine_plan)
 from src.embroidery.planner import (RenderCancelled, StitchConfig, StitchPlan, plan_embroidery,
                                     plan_embroidery_png, tech_summary)
 from src.embroidery.svg_io import _sanitize_svg
@@ -30,6 +32,8 @@ class ApiState:
         self.rendered: bytes = b""
         self.last_plan: StitchPlan | None = None
         self.last_tech: dict[str, object] = {}
+        self.machine_cache: tuple[StitchPlan, MachineExecutionPlan] | None = None
+        self.machine_mm_per_px: float | None = None
 def _data_url(data: bytes, mime: str) -> str:
     return "data:" + mime + ";base64," + base64.b64encode(data).decode("ascii")
 def _mask_rings(region) -> tuple[tuple[tuple[int, int], ...], ...]:
@@ -162,6 +166,8 @@ def load_file(state: ApiState, payload: dict[str, object]) -> dict[str, object]:
     state.plan, state.filename = plan, name
     state.source_url = _data_url(data, mime)
     state.last_plan, state.last_tech = plan, {}
+    state.machine_cache = None
+    state.machine_mm_per_px = physical_size[0] / plan.width
     return {"filename": name, "width": plan.width, "height": plan.height,
             "width_mm": physical_size[0], "height_mm": physical_size[1],
             "preview": preview_url or state.source_url, "regions": _region_json(plan.regions),
@@ -183,71 +189,99 @@ def _png_bytes(plan: StitchPlan, material: str, texture: str,
         path = Path(d) / "render.png"
         write_png_rgba(path, w, h, rgba)
         return path.read_bytes()
+def _edited_plan_for_quality(state: ApiState, payload: dict[str, object],
+                              quality: str) -> tuple[StitchPlan, float, float]:
+    """Use exactly the same geometry, edited handles and sizing for preview and export."""
+    base = state.plan
+    width_mm = float(payload.get("width_mm", base.width * _plan_mm_per_px(base)))
+    height_mm = float(payload.get("height_mm", base.height * _plan_mm_per_px(base)))
+    factor = motif_quality_scale(width_mm, height_mm, quality)
+    plan_payload = {**payload, "width_mm": width_mm * factor,
+                    "height_mm": height_mm * factor, "final_quality": quality == "high"}
+    plan = _entry_exit_plan(_render_plan(base, plan_payload, state.source_url), plan_payload)
+    return plan, width_mm, height_mm
+
+
+def _cached_machine(state: ApiState, plan: StitchPlan, mmpp: float) -> MachineExecutionPlan:
+    """Reuse B only with the same immutable plan and effective physical scale."""
+    cache = state.machine_cache
+    if cache is not None and cache[0] is plan and cache[1].mm_per_px == mmpp:
+        return cache[1]
+    result = build_machine_plan(plan, mmpp)
+    state.machine_cache = (plan, result)
+    return result
+
+
 def render(state: ApiState, payload: dict[str, object], cancel=None) -> dict[str, object]:
     """Render an edited plan and return PNG data, regions and machine tech metrics."""
     if state.plan is None:
         raise ValueError("load a design first")
     if cancel is not None and cancel():
         raise RenderCancelled("render")
-    width_mm = float(payload.get("width_mm", state.plan.width*_plan_mm_per_px(state.plan)))
-    height_mm = float(payload.get("height_mm", state.plan.height*_plan_mm_per_px(state.plan)))
     quality = str(payload.get("quality", "high" if payload.get("final_quality") else "fast"))
     layer = str(payload.get("layer", "full"))  # W26: слой из переключателей UI
     if layer not in _LAYERS:
         raise ValueError(f"unknown layer: {layer}")
-    factor = motif_quality_scale(width_mm, height_mm, quality)
-    plan_payload = {**payload, "width_mm": width_mm*factor,
-                    "height_mm": height_mm*factor, "final_quality": quality == "high"}
-    plan = _entry_exit_plan(_render_plan(state.plan, plan_payload, state.source_url),
-                            plan_payload)
+    plan, width_mm, height_mm = _edited_plan_for_quality(state, payload, quality)
     png = _png_bytes(plan, str(payload.get("material", "rayon")),
                      str(payload.get("texture", "silky")), width_mm, height_mm,
                      quality == "high", cancel, layer)
     mmpp = width_mm/plan.width
-    _, counts, _, _, thread_mm = _encode_body(plan, mmpp, True)
-    nst, _, stops, trims = counts
-    tech = tech_summary(plan, mmpp, nst, trims, stops, thread_mm / 1000.0)
+    machine = _cached_machine(state, plan, mmpp)
+    nst, _, stops, trims = machine.counts()
+    tech = tech_summary(plan, mmpp, nst, trims, stops, machine.thread_units / 10000.0)
     state.rendered, state.last_plan, state.last_tech = png, plan, tech
+    state.machine_mm_per_px = mmpp
     return {"preview": _data_url(png, "image/png"), "width": plan.width,
             "height": plan.height,
             "quality": quality,
             "regions": _region_json(plan.regions), "tech": tech,
             "layer": layer, "stats": {"skipped": plan.stats.get("skipped", [])}}
-def _dst_events(records: list[dict[str, object]]) -> list[dict[str, object]]:
-    events, x, y, i = [], 0, 0, 0
-    while i < len(records):
-        rec = records[i]; nx, ny = int(rec["x"]), int(rec["y"])
-        kind = str(rec["kind"]); trim = False
-        if kind == "jump" and i + 2 < len(records):
-            group = records[i:i+3]
-            trim = all(r["kind"] == "jump" and r["x"] == nx and r["y"] == ny
-                       for r in group)
-        events.append({"x0": x, "y0": y, "x1": nx, "y1": ny,
-                       "kind": "trim" if trim else kind})
-        x, y = nx, ny; i += 3 if trim else 1
-    return events
+_MACHINE_FORMAT = ("kind", "x0", "y0", "x1", "y1", "color", "region",
+                   "stitch_kind", "via", "tie", "hidden")
+
+
+def _machine_items(machine: MachineExecutionPlan) -> list[list[object]]:
+    """Real B events, 0.1 mm, design-center origin and Y up; no invented travel."""
+    items: list[list[object]] = []
+    x = y = 0
+    for e in machine.events:
+        if isinstance(e, Penetration):
+            kind = "underlay" if e.kind == KIND_UNDERLAY else "stitch"
+            items.append([kind, x, y, e.x, e.y, e.color_id, e.region_id,
+                          e.kind, e.via, e.tie, e.hidden])
+            x, y = e.x, e.y
+        elif isinstance(e, Jump):
+            items.append(["jump", x, y, e.x, e.y, e.color_id, e.region_id,
+                          None, None, False, False])
+            x, y = e.x, e.y
+        elif isinstance(e, Trim):
+            items.append(["trim", x, y, x, y, None, None, None, None, False, False])
+        elif isinstance(e, ColorChange):
+            items.append(["color", x, y, x, y, e.color_id, None, None, None, False, False])
+    return items
+
+
 def dst_preview(state: ApiState, payload: dict[str, object]) -> dict[str, object]:
-    """Return machine-coordinate stitch paths and DST event counts."""
+    """Exact high-quality machine preview, constructed once directly from B."""
     if state.plan is None:
         raise ValueError("load a design first")
-    plan = _render_plan(state.plan, payload, state.source_url)
-    mmpp = float(payload.get("width_mm", plan.width*_plan_mm_per_px(plan)))/plan.width
-    scale = mmpp * 10
-    paths = []
-    for stitch in plan.stitches:
-        paths.append({"x0": round((stitch.x0-plan.width/2)*scale),
-                      "y0": round(-(stitch.y0-plan.height/2)*scale),
-                      "x1": round((stitch.x1-plan.width/2)*scale),
-                      "y1": round(-(stitch.y1-plan.height/2)*scale),
-                      "color": stitch.color_id, "kind": stitch.kind})
-    _, counts, bounds, _, _ = _encode_body(plan, scale / 10, True)
-    with tempfile.TemporaryDirectory() as d:
-        dst = Path(d) / "preview.dst"
-        export_dst(plan, dst, scale / 10, minimize_stops=True)
-        records = inspect_dst(dst, include_records=True).get("records", [])
-    events = _dst_events(records)
-    return {"stitches": paths, "events": events, "jumps": counts[1],
-            "trims": counts[3], "color_changes": counts[2], "bounds_01mm": bounds}
+    plan, width_mm, _ = _edited_plan_for_quality(state, payload, "high")
+    machine = build_machine_plan(plan, width_mm / plan.width)
+    paths, events = [], []
+    for item in _machine_items(machine):
+        record = dict(zip(_MACHINE_FORMAT, item))
+        if record["kind"] in ("stitch", "underlay"):
+            paths.append({**record, "kind": record["stitch_kind"]})
+            record["kind"] = "stitch"
+        events.append(record)
+    _, record_jumps, stops, trims = machine.counts()
+    return {"stitches": paths, "events": events, "jumps": record_jumps - 3 * trims,
+            "dst_jump_records": record_jumps, "trims": trims, "color_changes": stops,
+            "bounds_01mm": machine.bounds, "needle_bounds_01mm": machine.needle_bounds,
+            "end_01mm": machine.end_xy, "mm_per_px": machine.mm_per_px}
+
+
 def _pt(x: float, y: float) -> list[float]:
     """Округлить точку до 0.01 для компактного JSON."""
     return [round(x, 2), round(y, 2)]
@@ -291,13 +325,17 @@ def plan_data(state: ApiState) -> dict[str, object]:
     # W40: после «Пересчитать» показываем последний расчёт (с правками); контуры — в его масштабе
     plan = state.last_plan or base
     kx, ky = plan.width / max(1, base.width), plan.height / max(1, base.height)
+    mmpp = state.machine_mm_per_px if state.last_plan is plan and state.machine_mm_per_px else _plan_mm_per_px(plan)
+    machine = _cached_machine(state, plan, mmpp)
     return {"filename": state.filename, "width": plan.width, "height": plan.height,
             "palette": ["#%02x%02x%02x" % c for c in plan.palette],
             "source": _source_polylines(state.source_text, kx, ky),
             "regions": _region_json(plan.regions),
             "stitch_format": ["kind", "x0", "y0", "x1", "y1", "color", "region"],
             "stitches": _stitch_items(plan),
-            "progress": _plan_steps(state)}
+            "machine_format": _MACHINE_FORMAT, "machine_events": _machine_items(machine),
+            "machine_mm_per_px": machine.mm_per_px, "machine_bounds_01mm": machine.bounds,
+            "machine_end_01mm": machine.end_xy, "progress": _plan_steps(state)}
 def export(state: ApiState, payload: dict[str, object], cancel=None) -> dict[str, object]:
     """Generate an embroidery file or operator text sheet as base64."""
     # W47: план уже рассчитан для тех же параметров (plan и last_plan — те же объекты) — повторный рендер не нужен

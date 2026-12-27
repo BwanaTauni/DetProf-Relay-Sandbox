@@ -1,0 +1,107 @@
+[
+  {
+    "case": "fixture.svg",
+    "B_events": 1112,
+    "fast_exact": true,
+    "high_exact": true,
+    "dst_view_exact": true,
+    "view_paths": 1108,
+    "pen_count": 1108,
+    "machine_mm_per_px": 0.09960629921259843,
+    "width_mm": 25.3,
+    "actual_width_mm": 25.3,
+    "counts": {
+      "jumps": 2,
+      "trims": 1,
+      "colors": 1
+    },
+    "exports": {
+      "DST": {
+        "exact": true,
+        "bytes": 3857,
+        "events": 1113
+      },
+      "EXP": {
+        "exact": true,
+        "bytes": 2232,
+        "events": 1113
+      },
+      "PES": {
+        "exact": true,
+        "bytes": 8610,
+        "events": 1113
+      }
+    },
+    "seconds": 2.032564121998803
+  },
+  {
+    "case": "vim.svg",
+    "B_events": 8049,
+    "fast_exact": true,
+    "high_exact": true,
+    "dst_view_exact": true,
+    "view_paths": 7902,
+    "pen_count": 7902,
+    "machine_mm_per_px": 0.1,
+    "width_mm": 25.3,
+    "actual_width_mm": 25.3,
+    "counts": {
+      "jumps": 97,
+      "trims": 40,
+      "colors": 10
+    },
+    "exports": {
+      "DST": {
+        "exact": true,
+        "bytes": 24902,
+        "events": 8050
+      },
+      "EXP": {
+        "exact": true,
+        "bytes": 16392,
+        "events": 8050
+      },
+      "PES": {
+        "exact": true,
+        "bytes": 55684,
+        "events": 8050
+      }
+    },
+    "seconds": 7.819200986999931
+  },
+  {
+    "case": "fixture.png",
+    "B_events": 487,
+    "fast_exact": true,
+    "high_exact": true,
+    "dst_view_exact": true,
+    "view_paths": 482,
+    "pen_count": 482,
+    "machine_mm_per_px": 0.1454022988505747,
+    "width_mm": 25.3,
+    "actual_width_mm": 25.3,
+    "counts": {
+      "jumps": 3,
+      "trims": 1,
+      "colors": 1
+    },
+    "exports": {
+      "DST": {
+        "exact": true,
+        "bytes": 1982,
+        "events": 488
+      },
+      "EXP": {
+        "exact": true,
+        "bytes": 984,
+        "events": 488
+      },
+      "PES": {
+        "exact": true,
+        "bytes": 4858,
+        "events": 488
+      }
+    },
+    "seconds": 2.0104653750004218
+  }
+]

@@ -52,7 +52,7 @@ def build_parser() -> argparse.ArgumentParser:
                    help="Optional Melco EXP export path (default: output basename).")
     p.add_argument("--tech-sheet", action="store_true",
                    help="Save operator tech sheet next to --dst as a .txt file.")
-    p.add_argument("--no-min-stops", action="store_true", help="Keep raw DST color-change order.")
+    p.add_argument("--no-min-stops", action="store_true", help="Keep the raw sewing order for DST, EXP and PES.")
     p.add_argument("--colors", type=int, default=8, help="Max palette colors for PNG (1..64).")
     p.add_argument("--max-dim", type=int, default=800, help="Max working side for PNG (px).")
     p.add_argument("--drop-bg", action="store_true", help="Strip border bg color for opaque PNG.")
@@ -142,11 +142,11 @@ def _export_alt(plan: StitchPlan, ns: argparse.Namespace, src: Path,
     stem = Path(ns.output_png).with_suffix("")
     if ns.pes is not None:
         path = Path(ns.pes) if ns.pes else stem.with_suffix(".pes")
-        info = export_pes(plan, path, mm_per_px, src.stem.upper())
+        info = export_pes(plan, path, mm_per_px, src.stem.upper(), minimize_stops=not ns.no_min_stops)
         print(f"PES:      {path} ({info['bytes']} B)")
     if ns.exp is not None:
         path = Path(ns.exp) if ns.exp else stem.with_suffix(".exp")
-        info = export_exp(plan, path, mm_per_px)
+        info = export_exp(plan, path, mm_per_px, minimize_stops=not ns.no_min_stops)
         print(f"EXP:      {path} ({info['bytes']} B)")
 
 
