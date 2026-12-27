@@ -1,9 +1,9 @@
 {
- "wave": "CODE:src/embroidery/dst_routes.py,tests/test_dst_routes.py,MAP.md",
- "opened": "2026-12-27T09:23:20+00:00",
+ "wave": "CODE:src/embroidery/machine_plan.py,tests/test_machine_plan.py,MAP.md",
+ "opened": "2026-12-27T09:57:24+00:00",
  "allow": [
-  "src/embroidery/dst_routes.py",
-  "tests/test_dst_routes.py",
+  "src/embroidery/machine_plan.py",
+  "tests/test_machine_plan.py",
   "MAP.md"
  ],
  "snapshot": {
@@ -14,7 +14,7 @@
   "AGENT.md": "2c9f021dfc59ac68190073fab62aeecd911b6b04d535b5b13c5bbc7786e1a70a",
   "AGENTS.md": "7215c4343af127b10a974e391ae335ac341007a31fee4635eacc7bedeb14b6f8",
   "CONSTITUTION.md": "cbadfe6762a4ce853093226a6d5c9821bdf8804a328a45966bdd67823d612b23",
-  "MAP.md": "aa9a5397c5947d9707823bf334c37ad7a3c9ff288a3aa5733d09edcc363aa166",
+  "MAP.md": "abd54c3dbd03553fb7dfb7be8c249c6251dc6be26fe445dd9c46930c18c87c26",
   "README.md": "5c52594ffcc8a8bc3228205ba2e5159fec856ab9cfddf7d7b75ff1e0c8c96f1f",
   "contracts/REGISTRY.json": "b3db3e60a72e3f5c6bbf5f7f7b3d5ff2a88f7753842a4bb37353046a5cf483c0",
   "demo/MAP.md": "fe291c088be149774ba9a98a2b976ba60de97011ef02628da143989bf8a9ee8b",
@@ -135,7 +135,7 @@
   "src/.gitkeep": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
   "src/embroidery/cli.py": "8f7d51d64267e4885ea9e085cf952bd39e7024f09fdf49ca8c797a6c3006ba4d",
   "src/embroidery/dst_io.py": "dd665fc6879d2e9ead2038f3735f105173718d7bc9e1ac2a720c9420c704733d",
-  "src/embroidery/dst_routes.py": "1d5a618ff1f4418c5c512e5eca6a1395c8e31fc4bb9c580c37b9dffda6d49071",
+  "src/embroidery/dst_routes.py": "c47643e572f8e7599b3e7a69c22ea4b52121c2f959925ba09d779c2cac21804d",
   "src/embroidery/machine_plan.py": "fb625da65c95021c2e9f53c20f8da1e5a5234475c2c58293313806d3669cc63b",
   "src/embroidery/motifs.py": "4b522b40c8d011cf59ed7d5e45e2984508cd69d991909417b36f8097b568295f",
   "src/embroidery/plan_helpers.py": "3454294391735749f6913c4be2f31c0b6c95e98025a949bb05d23e4190c0318d",
@@ -178,7 +178,7 @@
   "tests/test_core_regression.py": "47861ebf972684c604aa879c744931773adbc5f9048dbe206efeb945dc9fdc8e",
   "tests/test_dst_export.py": "bbec8f4a141859e147bca51c4121e27e832b93cdf374ce7b07c01c50b524850e",
   "tests/test_dst_io.py": "3b767c801eb5ceaa4ce3c2c755cb8c8f22502785e945e3d5ba5f5f32f488b41c",
-  "tests/test_dst_routes.py": "f1ef5278380ee015373d217c4dcaa310505cc9923a10adcd7e92777688b87b73",
+  "tests/test_dst_routes.py": "e7e9d9124b890d9a7b563e444d07f7fa8219023899b6d0d2200fbade99b59423",
   "tests/test_e2e_stress.py": "fb0c952b5d427cf3e762a72cd61fe5dc1f013ece723d0165be6c7a431ac108bd",
   "tests/test_edit_safety_persistence.py": "400d488a6c2586212b8a792bdbaa589fa89e493bf76ee9860977de536b3cab76",
   "tests/test_feature_integrity.py": "f4e03e68a676419f6933bfc0583c398c71edcd8b0662d10b6f06481f2a52ef33",
@@ -200,7 +200,7 @@
  },
  "backed": [
   "MAP.md",
-  "src/embroidery/dst_routes.py",
-  "tests/test_dst_routes.py"
+  "src/embroidery/machine_plan.py",
+  "tests/test_machine_plan.py"
  ]
 }

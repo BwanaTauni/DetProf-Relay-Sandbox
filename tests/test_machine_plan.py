@@ -84,6 +84,25 @@ class MachinePlanTests(unittest.TestCase):
             self.assertTrue(any(isinstance(e, Jump) and e.x == 13 for e in b.events))
             self.assertEqual(len([e for e in _pens(b) if e.via == "stitch"]), 2)
 
+    def test_hidden_travel_uses_quantized_destination_not_nominal_point(self):
+        # On the 0.1 mm machine grid these endpoints round in opposite directions.
+        for right, nominal, actual_x, trim in ((41, 40.9, 30, 1), (40, 40.1, 28, 0), (41, 39.8, 28, 0)):
+            with self.subTest(right=right, nominal=nominal):
+                regions = [_region(1, 0, (0, 0, 20, 3)), _region(2, 0, (20, 0, right, 3))]
+                plan = _plan([Stitch(4.25, 1.5, 15.2, 1.5, 0, KIND_TATAMI, 1, 1),
+                              Stitch(nominal, 1.5, 34, 1.5, 0, KIND_TATAMI, 1, 2)],
+                             regions, width=41, height=3)
+                self.assertEqual(round((nominal - 20.5) * SCALE), actual_x)
+                b = build_machine_plan(plan, MM, minimize_stops=False)
+                self.assertEqual(sum(isinstance(e, Trim) for e in b.events), trim)
+                connects = [e for e in _pens(b) if e.via == "connect" and e.hidden]
+                self.assertEqual(len(connects), 1 - trim)
+                if trim:
+                    self.assertTrue(any(isinstance(e, Jump) and e.x == actual_x for e in b.events))
+                else:
+                    self.assertEqual((connects[0].x, connects[0].y), (actual_x, 0))
+                self.assertEqual(len([e for e in _pens(b) if e.via == "stitch"]), 2)
+
     def test_running_stitch_transition_same_region(self):
         plan = _plan([Stitch(50, 50, 55, 50, 0, KIND_TATAMI, 1, 1),
                       Stitch(57, 50, 62, 50, 0, KIND_TATAMI, 1, 1)],
