@@ -125,6 +125,22 @@ def _inside(region, x: float, y: float) -> bool:
     return 0 <= ix < region.bw and 0 <= iy < region.bh and region.mask[iy * region.bw + ix]
 
 
+def _strict_inside(region, x: float, y: float) -> bool:
+    """Containment for sewing, without the legacy negative-fraction extension."""
+    x0, y0, _, _ = region.bbox
+    ix, iy = math.floor(x - x0), math.floor(y - y0)
+    return 0 <= ix < region.bw and 0 <= iy < region.bh and region.mask[iy * region.bw + ix]
+
+
+def _grid_crossings(start: float, end: float) -> list[float]:
+    """Interior parameter values at which a path crosses a cell boundary."""
+    if start == end:
+        return []
+    low, high = sorted((start, end))
+    return [(line - start) / (end - start)
+            for line in range(math.floor(low) + 1, math.ceil(high))]
+
+
 def can_hidden_travel(plan: StitchPlan, rid_a: int | None, rid_b: int,
                       start: tuple[float, float], end: tuple[float, float],
                       max_distance: float) -> bool:
@@ -136,11 +152,17 @@ def can_hidden_travel(plan: StitchPlan, rid_a: int | None, rid_b: int,
     distance = math.hypot(end[0] - start[0], end[1] - start[1])
     if distance > max_distance:
         return False
-    samples = max(2, math.ceil(distance * 2))
-    for index in range(samples + 1):
-        t = index / samples
+    # Check every traversed cell, not a periodic sample that can skip a narrow corner gap.
+    if not all(_strict_inside(a, *point) or _strict_inside(b, *point) for point in (start, end)):
+        return False
+    cuts = sorted([0.0, 1.0] + _grid_crossings(start[0], end[0])
+                  + _grid_crossings(start[1], end[1]))
+    for left, right in zip(cuts, cuts[1:]):
+        if left == right:
+            continue
+        t = (left + right) * 0.5
         x, y = start[0] + (end[0] - start[0]) * t, start[1] + (end[1] - start[1]) * t
-        if not (_inside(a, x, y) or _inside(b, x, y)):
+        if not (_strict_inside(a, x, y) or _strict_inside(b, x, y)):
             return False
     return True
 

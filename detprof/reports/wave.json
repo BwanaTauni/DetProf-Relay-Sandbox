@@ -1,9 +1,9 @@
 {
- "wave": "CODE:src/embroidery/plan_helpers.py,AGENTS.md,MAP.md",
- "opened": "2026-12-27T09:01:25+00:00",
+ "wave": "CODE:src/embroidery/dst_routes.py,tests/test_machine_plan.py,MAP.md",
+ "opened": "2026-12-27T09:13:32+00:00",
  "allow": [
-  "src/embroidery/plan_helpers.py",
-  "AGENTS.md",
+  "src/embroidery/dst_routes.py",
+  "tests/test_machine_plan.py",
   "MAP.md"
  ],
  "snapshot": {
@@ -12,8 +12,9 @@
   ".github/workflows/deploy-site.yml": "3f9fc67f65bbc4c8c0f369b62ab4b57bba390c21bd7fb4fb76389112411721b5",
   ".gitignore": "b3775ae33698825cd16f935ded25613ab2526692be555383c78700a285a760ee",
   "AGENT.md": "2c9f021dfc59ac68190073fab62aeecd911b6b04d535b5b13c5bbc7786e1a70a",
+  "AGENTS.md": "7215c4343af127b10a974e391ae335ac341007a31fee4635eacc7bedeb14b6f8",
   "CONSTITUTION.md": "cbadfe6762a4ce853093226a6d5c9821bdf8804a328a45966bdd67823d612b23",
-  "MAP.md": "3a5be9306b578e043e391c92607d3348bf4aa500d3fa210a371d1d1384988809",
+  "MAP.md": "cf12b2f7dcbc76e1beffbc8dccd40296c6b442cad2367aa1168e0ca377ca7065",
   "README.md": "5c52594ffcc8a8bc3228205ba2e5159fec856ab9cfddf7d7b75ff1e0c8c96f1f",
   "contracts/REGISTRY.json": "b3db3e60a72e3f5c6bbf5f7f7b3d5ff2a88f7753842a4bb37353046a5cf483c0",
   "demo/MAP.md": "fe291c088be149774ba9a98a2b976ba60de97011ef02628da143989bf8a9ee8b",
@@ -137,7 +138,7 @@
   "src/embroidery/dst_routes.py": "741e5512fc62872aae6a4a9cffcd33423691b34b4da64617e05e248cfe63e0d9",
   "src/embroidery/machine_plan.py": "fb625da65c95021c2e9f53c20f8da1e5a5234475c2c58293313806d3669cc63b",
   "src/embroidery/motifs.py": "4b522b40c8d011cf59ed7d5e45e2984508cd69d991909417b36f8097b568295f",
-  "src/embroidery/plan_helpers.py": "fbb96a21463c85a5c17b5faa14d10601570cd76c0ee589ce2781324829eb3839",
+  "src/embroidery/plan_helpers.py": "3454294391735749f6913c4be2f31c0b6c95e98025a949bb05d23e4190c0318d",
   "src/embroidery/planner.py": "ca96d2eda893a3f940c4c151093cfa86d78818c71892d51c412e882f36448c65",
   "src/embroidery/png_io.py": "818160d441bfa6ea65ec515100dc0082c258c863f4eea25cb3f3a055aedb724b",
   "src/embroidery/regions.py": "12a8c630b5f2a8d0f8c8c17bb10225a31ee66f9353d5d23752c9934bd5e1f43e",
@@ -199,6 +200,7 @@
  },
  "backed": [
   "MAP.md",
-  "src/embroidery/plan_helpers.py"
+  "src/embroidery/dst_routes.py",
+  "tests/test_machine_plan.py"
  ]
 }

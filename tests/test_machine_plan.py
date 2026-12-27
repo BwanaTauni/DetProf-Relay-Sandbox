@@ -56,6 +56,34 @@ class MachinePlanTests(unittest.TestCase):
         self.assertTrue(hidden)
         self.assertFalse(any(isinstance(e, Trim) for e in plan_b.events))
 
+    def test_hidden_boundary_must_not_sew_across_one_cell_gap(self):
+        for gap in (0, 1):
+            with self.subTest(gap=gap):
+                regions = [_region(1, 0, (0, 0, 20, 3)),
+                           _region(2, 0, (20 + gap, 0, 41, 3))]
+                plan = _plan([Stitch(4.25, 1.5, 12.25, 1.5, 0, KIND_TATAMI, 1, 1),
+                              Stitch(29.75, 1.5, 36.75, 1.5, 0, KIND_TATAMI, 1, 2)],
+                             regions, width=41, height=3)
+                for minimize in (False, True):
+                    b = build_machine_plan(plan, MM, minimize_stops=minimize)
+                    trims = sum(isinstance(e, Trim) for e in b.events)
+                    links = [e for e in _pens(b) if e.via == "connect" and e.hidden]
+                    self.assertEqual(trims, gap)
+                    self.assertEqual(len(links), 1 - gap)
+                    self.assertEqual(len([e for e in _pens(b) if e.via == "stitch"]), 2)
+
+    def test_hidden_travel_must_not_sew_across_hole(self):
+        region = _region(1, 0, (0, 0, 41, 3))
+        region.mask[41 + 20] = 0
+        plan = _plan([Stitch(4.25, 1.5, 12.25, 1.5, 0, KIND_TATAMI, 1, 1),
+                      Stitch(29.75, 1.5, 36.75, 1.5, 0, KIND_TATAMI, 1, 1)],
+                     [region], width=41, height=3)
+        for minimize in (False, True):
+            b = build_machine_plan(plan, MM, minimize_stops=minimize)
+            self.assertFalse(any(e.via == "connect" and e.hidden for e in _pens(b)))
+            self.assertTrue(any(isinstance(e, Jump) and e.x == 13 for e in b.events))
+            self.assertEqual(len([e for e in _pens(b) if e.via == "stitch"]), 2)
+
     def test_running_stitch_transition_same_region(self):
         plan = _plan([Stitch(50, 50, 55, 50, 0, KIND_TATAMI, 1, 1),
                       Stitch(57, 50, 62, 50, 0, KIND_TATAMI, 1, 1)],
