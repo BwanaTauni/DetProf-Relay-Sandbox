@@ -1,5 +1,5 @@
 const $ = id => document.getElementById(id);
-const S = {regions: [], spools: [], width: 640, height: 420, selected: null,
+const S = {regions: [], spools: [], width: 640, height: 420, thumbFrame: null, selected: null,
   vertex: null, editContour: false, server: false, box: null, dragging: false,
   rotating: false, panning: false, zoom: 1, panX: 0, panY: 0, panStart: null,
   viewMode: 'realism', dstPaths: [], dstEvents: [], palette: [], dpr: 1,
@@ -86,10 +86,23 @@ function setPlan(plan) {
 async function refreshPlan() {
   const res = await fetch('/api/plan_data'); const plan = await res.json();
   if (!res.ok) throw Error(plan.error || `HTTP ${res.status}`);
-  setPlan(plan); }
+  const heldFrame = S.thumbFrame;
+  setPlan(plan);
+  // W2D.3: held thumbnails keep the frame they were received in; rescale them
+  // exactly once into the new plan frame so S.width and the submitted
+  // thumbnail frame never diverge (no double scaling on the next request).
+  if (heldFrame && S.regions.length && (heldFrame.width !== plan.width || heldFrame.height !== plan.height)) {
+    const fx = plan.width/heldFrame.width, fy = plan.height/heldFrame.height;
+    for (const r of S.regions) {
+      if (r.thumbnail) r.thumbnail = r.thumbnail.map(ring => ring.map(p => [p[0]*fx, p[1]*fy]));
+      for (const k of ['entry', 'exit']) if (Array.isArray(r[k])) r[k] = [r[k][0]*fx, r[k][1]*fy];
+    }
+  }
+  S.thumbFrame = {width: plan.width, height: plan.height}; }
 async function loadDemo() {
   S.regions = demoRegions.map(r => ({...r})); S.spools = [0, 1, 2];
-  setPlan(demoPlan()); $('projectName').textContent = 'Dragon · демо';
+  setPlan(demoPlan()); S.thumbFrame = {width: S.width, height: S.height};
+  $('projectName').textContent = 'Dragon · демо';
   $('widthMm').value = '92.8'; $('heightMm').value = '60.9'; drawAreas(); drawSpools();
   $('techSummary').textContent = 'Демо · 3 области'; }
 async function detectServer() {
@@ -98,7 +111,7 @@ async function detectServer() {
   if (!S.server) await loadDemo(); }
 function resetCanvas() {
   Object.assign(S, {regions: [], spools: [], selected: null, box: null, hovered: null, plan: null,
-    viewMode: 'realism', editContour: false, vertex: null});
+    thumbFrame: null, viewMode: 'realism', editContour: false, vertex: null});
   $('realismMode')?.classList.add('active'); $('dstMode')?.classList.remove('active');
   document.body.classList.remove('dst-view');
   $('areaList').replaceChildren(); $('spoolOrder').replaceChildren();
@@ -124,12 +137,13 @@ async function loadFile(file) {
       physicalSize = [data.width_mm, data.height_mm];
       const planRes = await fetch('/api/plan_data'); const plan = await planRes.json();
       if (!planRes.ok) throw Error(plan.error);
-      S.regions = plan.regions; S.spools = plan.palette.map((_, i) => i); setPlan(plan);
+      S.regions = plan.regions; S.spools = plan.palette.map((_, i) => i);
+      S.thumbFrame = {width: plan.width, height: plan.height}; setPlan(plan);
     } else {
       const url = file.type === 'image/png' ? URL.createObjectURL(file) : $url(await file.text());
       const [w, h] = await imageSize(url);
       const regions = demoRegions.map((r, i) => ({...r, id: i+1, bbox: [0, 0, w, h]}));
-      S.regions = regions; S.spools = [0, 1, 2];
+      S.regions = regions; S.spools = [0, 1, 2]; S.thumbFrame = {width: w, height: h};
       setPlan({...demoPlan(), width: w, height: h, regions});
     }
     $('widthMm').value = (physicalSize?.[0] ?? S.width*.145).toFixed(1);
@@ -153,6 +167,7 @@ function moveSpool(step) {
   document.querySelector(`.spool-row[data-index="${i}"]`)?.classList.add('selected'); }
 function requestData() {
   return {regions:Object.fromEntries(S.regions.map(r=>[String(r.id),r])),
+    thumbnail_frame:S.thumbFrame||undefined,
     width_mm:Number($('widthMm').value),height_mm:Number($('heightMm').value),
     material:$('material').value,texture:$('texture').value,
     density:Number($('density').value),pull_comp:Number($('pullComp').value),

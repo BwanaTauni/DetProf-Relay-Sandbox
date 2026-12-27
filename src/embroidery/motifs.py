@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import math
 import numpy as np
-from src.embroidery.regions import Region
+from src.embroidery.regions import PhysicalScale, Region
 from src.embroidery.satin import KIND_SATIN, KIND_TATAMI, Stitch
 
 MOTIFS = ("diamonds", "basketweave", "wave", "circles", "cross")
@@ -88,7 +88,8 @@ def _wave_fill(reg: Region, cell: float, width: float, out: list[Stitch]) -> Non
 
 
 def generate_motif_stitches(reg: Region, motif: str, pitch: float = 8.0,
-                            width: float = 1.0) -> list[Stitch]:
+                            width: float = 1.0, *,
+                            scale: PhysicalScale) -> list[Stitch]:
     """Build only the overlapping raised motif path; tatami is underlay only."""
     if motif not in MOTIFS:
         raise ValueError(f"unknown motif {motif!r}; choose one of {MOTIFS}")
@@ -99,7 +100,7 @@ def generate_motif_stitches(reg: Region, motif: str, pitch: float = 8.0,
     else:
         _grid_fill(reg, motif, cell, relief_width, relief)
     # W31: на микро-областях (<12 мм²) edge run разрушает штриховку — подавлен
-    if motif in MOTIFS and reg.area * 0.145 ** 2 >= 12.0:  # W18/W19: edge run без дыр у границы
+    if motif in MOTIFS and reg.area * scale.mm_per_px ** 2 >= 12.0:  # W18/W19: edge run без дыр у границы
         for ring in _trace_rings(reg):
             pts = ring[::2] + ring[:1]
             for a, b in zip(pts, pts[1:]):

@@ -122,7 +122,10 @@ class SvgStressTest(unittest.TestCase):
                     if region['is_background']:
                         region['enabled'] = False
                 dims = 120 if index == 0 else loaded['width_mm']
-                payload = {'regions': regions, 'width_mm': dims,
+                payload = {'regions': regions,
+                           'thumbnail_frame': {'width': loaded['width'],
+                                               'height': loaded['height']},
+                           'width_mm': dims,
                            'height_mm': dims if index == 0 else loaded['height_mm'],
                            'density': 1.2, 'thread_width_mm': .35}
                 for final in (False, True):

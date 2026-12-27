@@ -1,0 +1,211 @@
+"""Wave 1: MachineExecutionPlan (B) materialization and legacy equivalence."""
+import hashlib
+import tempfile
+import unittest
+from array import array
+from pathlib import Path
+
+from src.embroidery.dst_io import decode_record, export_dst, serialize_machine_plan
+from src.embroidery.machine_plan import (
+    ColorChange, Jump, Penetration, Trim, build_machine_plan)
+from src.embroidery.planner import StitchPlan, plan_embroidery
+from src.embroidery.regions import Region
+from src.embroidery.satin import KIND_SATIN, KIND_TATAMI, Stitch
+
+MM = 0.145
+SCALE = MM * 10.0
+
+
+def _region(rid, color_id, bbox, mode="tatami"):
+    bw, bh = bbox[2] - bbox[0], bbox[3] - bbox[1]
+    return Region(rid, rid, color_id, (0, 0, 0), bbox, bw * bh,
+                  bytearray(b"\x01" * (bw * bh)), 1, 0, 0, mode, 0)
+
+
+def _plan(stitches, regions, width=100, height=100, n_colors=2):
+    palette = tuple((10 * i + 1, 0, 0) for i in range(n_colors))
+    return StitchPlan(width, height, palette, array("b", bytes([0]) * (width * height)),
+                      tuple(regions), tuple(stitches), {})
+
+
+def _pens(plan_b):
+    return [e for e in plan_b.events if isinstance(e, Penetration)]
+
+
+class MachinePlanTests(unittest.TestCase):
+    """Focused B-materialization cases mirroring the legacy DST path."""
+
+    def test_ordinary_stitch_movement_and_coordinates(self):
+        plan = _plan([Stitch(50, 50, 60, 50, 0, KIND_TATAMI, 1, 1)],
+                     [_region(1, 0, (40, 40, 70, 60))])
+        plan_b = build_machine_plan(plan, MM, minimize_stops=False)
+        body = [p for p in _pens(plan_b) if p.via == "stitch"]
+        self.assertEqual(len(body), 1)
+        self.assertEqual((body[0].x, body[0].y),
+                         (round((60 - 50) * SCALE), -round((50 - 50) * SCALE)))
+        self.assertEqual(plan_b.end_xy, (round(10 * SCALE), 0))
+        self.assertEqual(plan_b.bounds, (0, round(10 * SCALE), 0, 0))
+
+    def test_hidden_travel_is_connect_without_trim(self):
+        regions = [_region(1, 0, (40, 40, 60, 60)), _region(2, 0, (60, 40, 80, 60))]
+        plan = _plan([Stitch(50, 50, 55, 50, 0, KIND_TATAMI, 1, 1),
+                      Stitch(58, 50, 70, 50, 0, KIND_TATAMI, 1, 2)], regions)
+        plan_b = build_machine_plan(plan, MM, minimize_stops=False)
+        hidden = [p for p in _pens(plan_b) if p.via == "connect" and p.hidden]
+        self.assertTrue(hidden)
+        self.assertFalse(any(isinstance(e, Trim) for e in plan_b.events))
+
+    def test_running_stitch_transition_same_region(self):
+        plan = _plan([Stitch(50, 50, 55, 50, 0, KIND_TATAMI, 1, 1),
+                      Stitch(57, 50, 62, 50, 0, KIND_TATAMI, 1, 1)],
+                     [_region(1, 0, (40, 40, 70, 60))])
+        plan_b = build_machine_plan(plan, MM, minimize_stops=False)
+        connects = [p for p in _pens(plan_b) if p.via == "connect"]
+        self.assertTrue(connects)
+        # тот же регион, короткий путь внутри маски: hidden=True (legacy)
+        self.assertTrue(any(p.hidden for p in connects))
+        self.assertFalse(any(isinstance(e, Trim) for e in plan_b.events))
+
+    def test_jump_transition_at_start(self):
+        plan = _plan([Stitch(80, 50, 85, 50, 0, KIND_TATAMI, 1, 1)],
+                     [_region(1, 0, (70, 40, 95, 60))])
+        plan_b = build_machine_plan(plan, MM, minimize_stops=False)
+        jumps = [e for e in plan_b.events if isinstance(e, Jump)]
+        self.assertTrue(jumps)
+        self.assertEqual((jumps[-1].x, jumps[-1].y),
+                         (round(30 * SCALE), 0))
+        # Wave 1.2: travel is never a Penetration
+        self.assertFalse(any(p.via == "jump" for p in _pens(plan_b)))
+        self.assertNotIn((round(30 * SCALE), 0),
+                         [(p.x, p.y) for p in _pens(plan_b) if p.via == "stitch"][:1])
+
+    def test_trim_and_tie_at_block_boundary(self):
+        regions = [_region(8, 0, (50, 50, 70, 60)), _region(9, 0, (100, 50, 120, 60))]
+        plan = _plan([Stitch(55, 55, 65, 55, 0, KIND_TATAMI, 1, 8),
+                      Stitch(105, 55, 115, 55, 0, KIND_TATAMI, 1, 9)], regions,
+                     width=120)
+        plan_b = build_machine_plan(plan, MM, minimize_stops=False)
+        trim_at = next(i for i, e in enumerate(plan_b.events) if isinstance(e, Trim))
+        self.assertTrue(all(isinstance(e, Penetration) and e.tie
+                            for e in plan_b.events[trim_at - 3:trim_at]))
+        after = plan_b.events[trim_at + 1]
+        self.assertIsInstance(after, Jump)  # Wave 1.2: travel is a Jump, not a Penetration
+        self.assertNotIsInstance(after, Penetration)
+
+    def test_tie_off_at_final_endpoint(self):
+        plan = _plan([Stitch(50, 50, 60, 50, 0, KIND_TATAMI, 1, 1)],
+                     [_region(1, 0, (40, 40, 70, 60))])
+        plan_b = build_machine_plan(plan, MM, minimize_stops=False)
+        last = _pens(plan_b)[-3:]
+        self.assertTrue(all(p.via == "tie" and p.tie for p in last))
+
+    def test_color_change(self):
+        regions = [_region(1, 0, (40, 40, 60, 60)), _region(2, 0, (60, 40, 80, 60))]
+        plan = _plan([Stitch(50, 50, 55, 50, 0, KIND_TATAMI, 1, 1),
+                      Stitch(65, 50, 70, 50, 1, KIND_TATAMI, 1, 2)], regions)
+        plan_b = build_machine_plan(plan, MM, minimize_stops=False)
+        changes = [e for e in plan_b.events if isinstance(e, ColorChange)]
+        self.assertEqual(len(changes), 1)
+        self.assertEqual(changes[0].color_id, 1)
+
+    def test_satin_splitting(self):
+        plan = _plan([Stitch(10, 50, 90, 50, 0, KIND_SATIN, 1, 1)],
+                     [_region(1, 0, (5, 40, 95, 60), mode="satin_straight")])
+        plan_b = build_machine_plan(plan, MM, minimize_stops=False)
+        body = [p for p in _pens(plan_b) if p.via == "stitch"]
+        self.assertGreaterEqual(len(body), 2)  # 11.6 мм > лимита 7.5 мм
+
+    def test_dst_delta_splitting(self):
+        plan = _plan([Stitch(0, 50, 90, 50, 0, KIND_TATAMI, 1, 1)],
+                     [_region(1, 0, (0, 40, 95, 60))])
+        plan_b = build_machine_plan(plan, MM, minimize_stops=False)
+        body = [p for p in _pens(plan_b) if p.via == "stitch"]
+        self.assertGreater(len(body), 1)
+        prev = None
+        for pen in _pens(plan_b):
+            if pen.via == "stitch" and prev is not None:
+                self.assertLessEqual(max(abs(pen.x - prev[0]), abs(pen.y - prev[1])), 40)
+            if pen.via == "stitch":
+                prev = (pen.x, pen.y)
+
+    def test_background_jump_splitting(self):
+        regions = [_region(1, 0, (0, 0, 20, 20))]
+        plan = _plan([Stitch(5, 10, 15, 10, 0, KIND_TATAMI, 1, 1),
+                      Stitch(80, 10, 90, 10, 0, KIND_TATAMI, 1, 1)], regions)
+        plan_b = build_machine_plan(plan, MM, minimize_stops=True)
+        self.assertTrue(any(p.region_id < 0 for p in _pens(plan_b)))
+        self.assertTrue(any(isinstance(e, Trim) for e in plan_b.events))
+
+    def test_non_mutation_and_determinism(self):
+        plan = _plan([Stitch(50, 50, 60, 50, 0, KIND_TATAMI, 1, 1),
+                      Stitch(65, 50, 70, 50, 1, KIND_TATAMI, 1, 1)],
+                     [_region(1, 0, (40, 40, 80, 60))])
+        stitches_before = plan.stitches
+        regions_before = plan.regions
+        first = build_machine_plan(plan, MM, minimize_stops=False)
+        second = build_machine_plan(plan, MM, minimize_stops=False)
+        self.assertEqual(first.events, second.events)
+        self.assertIs(plan.stitches, stitches_before)
+        self.assertIs(plan.regions, regions_before)
+
+    def test_no_penetration_represents_jump(self):
+        """Wave 1.2 invariant: isinstance(Penetration) == physical penetrations only."""
+        svg = ('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 60">'
+               '<rect x="10" y="10" width="40" height="25" fill="#c03"/>'
+               '<rect x="20" y="40" width="35" height="12" fill="#2060c0"/></svg>')
+        plan_b = build_machine_plan(plan_embroidery(svg), MM, minimize_stops=True)
+        pens = _pens(plan_b)
+        jumps = [e for e in plan_b.events if isinstance(e, Jump)]
+        self.assertEqual(len(pens), plan_b.counts()[0])  # все Penetration — физические
+        self.assertTrue(all(p.via in ("stitch", "connect", "tie") for p in pens))
+        self.assertEqual(plan_b.counts()[1], len(jumps) + 3 * plan_b.counts()[3])
+        ties = [p for p in pens if p.tie]
+        self.assertTrue(ties)
+        self.assertTrue(all(p.via == "tie" for p in ties))  # tie остаются проколами
+
+    def test_combined_movement_sequence_matches_serialized_records(self):
+        """B (penetrations+jumps in order) must decode back from DST body records."""
+        svg = ('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 60">'
+               '<rect x="10" y="10" width="40" height="25" fill="#c03"/>'
+               '<rect x="20" y="40" width="35" height="12" fill="#2060c0"/></svg>')
+        plan_b = build_machine_plan(plan_embroidery(svg), MM, minimize_stops=True)
+        expected, x, y = [], 0, 0
+        for event in plan_b.events:
+            if isinstance(event, Penetration):
+                expected.append(("stitch", event.x, event.y)); x, y = event.x, event.y
+            elif isinstance(event, Jump):
+                expected.append(("jump", event.x, event.y)); x, y = event.x, event.y
+            elif isinstance(event, Trim):
+                expected.extend([("jump", x, y)] * 3)
+            elif isinstance(event, ColorChange):
+                expected.append(("color", x, y))
+        body = serialize_machine_plan(plan_b)
+        decoded, x, y = [], 0, 0
+        for off in range(0, len(body), 3):
+            dx, dy, kind = decode_record(body[off:off + 3])
+            x, y = x + dx, y + dy
+            decoded.append((kind, x, y))
+        self.assertEqual(decoded, expected)
+
+    def test_legacy_equivalence_on_rectangles_fixture(self):
+        """Counts/bounds/thread and DST bytes captured from the pre-Wave-1 code."""
+        svg = ('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 60">'
+               '<rect x="10" y="10" width="40" height="25" fill="#c03"/>'
+               '<rect x="20" y="40" width="35" height="12" fill="#2060c0"/></svg>')
+        plan = plan_embroidery(svg)
+        plan_b = build_machine_plan(plan, MM, minimize_stops=True)
+        self.assertEqual(plan_b.counts(), (385, 9, 1, 2))
+        self.assertEqual(plan_b.bounds, (-37, 34, -31, 36))
+        self.assertEqual(plan_b.end_xy, (-18, -31))
+        self.assertAlmostEqual(plan_b.thread_units * 0.1, 359.55262794696375)
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "rects.dst"
+            export_dst(plan, path)
+            digest = hashlib.sha256(path.read_bytes()).hexdigest()
+        self.assertEqual(
+            digest,
+            "6eee2273265a86833ae82dfeb45e467c887baf6bf6a3fcd7d5602669818f52dc")
+
+
+if __name__ == "__main__":
+    unittest.main()

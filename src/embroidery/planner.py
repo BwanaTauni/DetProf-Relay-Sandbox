@@ -3,7 +3,8 @@ from __future__ import annotations
 import json, math; from array import array
 from dataclasses import asdict, dataclass, replace; from pathlib import Path
 from src.embroidery.png_io import read_png_rgba, resize_nn
-from src.embroidery.regions import Region, extract_regions, extract_regions_from_maps
+from src.embroidery.regions import (LEGACY_MM_PER_PX, PhysicalScale, Region,
+                                    extract_regions, extract_regions_from_maps)
 from src.embroidery.tracer import trace_color_map
 from src.embroidery.satin import (KIND_SATIN, KIND_TATAMI, KIND_UNDERLAY, Stitch,
                                   generate_curved_satin, generate_straight_satin)
@@ -22,25 +23,54 @@ def _check_cancel(cancel, where: str) -> None:
 
 @dataclass(frozen=True)
 class StitchConfig:
-    """Digitization parameters in SVG/working pixel units (1 px ~= 0.145 mm)."""
-    work_scale: float = 1.0; color_tol: float = 28.0; satin_max_hw: float = 11.5
-    tatami_pitch: float = 1.22; tatami_len: float = 9.2; tatami_width: float = 1.46
+    """Digitization parameters (W2B: physical lengths in millimetres).
+
+    Pitches/widths/thresholds below are physical millimetre values; generators
+    receive grid cells converted once at the planner boundary via ``scale``.
+    Default values are the legacy cell values at ``LEGACY_MM_PER_PX`` re-expressed
+    in mm (physical meaning unchanged). ``color_tol``/``tatami_stagger`` are
+    dimensionless. ``min_area`` is in mm2."""
+    work_scale: float = 1.0; color_tol: float = 28.0
+    satin_max_hw: float = 11.5 * LEGACY_MM_PER_PX
+    tatami_pitch: float = 1.22 * LEGACY_MM_PER_PX; tatami_len: float = 9.2 * LEGACY_MM_PER_PX
+    tatami_width: float = 1.46 * LEGACY_MM_PER_PX
     tatami_stagger: tuple[float, ...] = (0.0, 0.25, 0.50, 0.75)
-    satin_pitch: float = 0.84; satin_width: float = 1.10; pull_comp: float = 0.45
-    underlay: bool = True; underlay_pitch: float = 5.4; min_area: int = 4
-    mm_per_px: float = 0.145
+    satin_pitch: float = 0.84 * LEGACY_MM_PER_PX; satin_width: float = 1.10 * LEGACY_MM_PER_PX
+    pull_comp: float = 0.45 * LEGACY_MM_PER_PX
+    underlay: bool = True; underlay_pitch: float = 5.4 * LEGACY_MM_PER_PX
+    min_area: float = 4 * LEGACY_MM_PER_PX ** 2
+    mm_per_px: float = LEGACY_MM_PER_PX; scale_provenance: str = "assumed"
     material: str = "rayon"; texture: str = "silky"
-    motif: str = "none"; motif_pitch: float = 8.0
+    motif: str = "none"; motif_pitch: float = 8.0 * LEGACY_MM_PER_PX
+    @property
+    def scale(self) -> PhysicalScale:
+        """The plan's physical scale. An explicitly supplied non-legacy
+        ``mm_per_px`` (or ``scale_provenance="caller"``) counts as caller-supplied;
+        the legacy default is ``"assumed"`` (uncalibrated compatibility)."""
+        prov = ("caller" if self.scale_provenance == "caller"
+                or self.mm_per_px != LEGACY_MM_PER_PX else "assumed")
+        return PhysicalScale(self.mm_per_px, prov)
 @dataclass(frozen=True)
 class StitchPlan:
-    """Complete resolution-independent embroidery stitch plan."""
+    """Complete resolution-independent embroidery stitch plan.
+
+    ``scale`` (W2B) is carried with the plan: working coordinates are grid cells
+    of ``plan.width`` x ``plan.height``; multiply by ``scale.mm_per_px`` for mm.
+    Defaults to the legacy assumed scale for plans built without one."""
     width: int; height: int; palette: tuple[RGB, ...]; color_map: array
     regions: tuple[Region, ...]; stitches: tuple[Stitch, ...]; stats: dict[str, object]
+    scale: PhysicalScale = PhysicalScale(LEGACY_MM_PER_PX, "assumed")
+    sources: tuple = ()   # W2D: (doc_w, doc_h, SourceShape records) in paint order; () for raster plans
 def _sewing_order(regions: list[Region]) -> list[Region]:
     """Preserve source paint order and stable component order within shapes."""
     return sorted(regions, key=lambda r: (r.shape_id, r.rid))
-def _merge_motif_stitches(stitches: list[Stitch], limit: float = 5.5,
-                          bean: bool = False) -> list[Stitch]:
+def _merge_motif_stitches(stitches: list[Stitch], limit: float | None = None,
+                          bean: bool = False,
+                          scale: PhysicalScale | None = None) -> list[Stitch]:
+    # W2B.1: the merge cap is physical (5.5 legacy cells); without a scale the
+    # legacy cell value is kept for direct callers.
+    if limit is None:
+        limit = scale.cells(5.5 * LEGACY_MM_PER_PX) if scale is not None else 5.5
     if bean: stitches = stitches[::3]
     out = []
     for s in stitches:
@@ -72,7 +102,7 @@ def _compute_stats(regions: list[Region], stitches: list[Stitch],
         by_kind[s.kind] += 1; by_color[s.color_id] += 1
         total_px += math.hypot(s.x1-s.x0, s.y1-s.y0)
         jumps += int(prev is not None and (prev.region_id != s.region_id or
-                     math.hypot(s.x0-prev.x1, s.y0-prev.y1) > 4.5))
+                     math.hypot(s.x0-prev.x1, s.y0-prev.y1) > cfg.scale.cells(4.5 * LEGACY_MM_PER_PX)))
         prev = s
     cnt = max(1, len(stitches)); avg = total_px * cfg.mm_per_px / cnt
     return {"regions_total": len(regions), "regions_by_mode": by_mode,
@@ -82,7 +112,8 @@ def _compute_stats(regions: list[Region], stitches: list[Stitch],
             "thread_meters": round(total_px * cfg.mm_per_px / 1000.0, 2),
             "avg_stitch_mm": round(avg, 2), "motif": cfg.motif}
 def _build_plan(gw: int, gh: int, palette: tuple[RGB, ...], cmap: array,
-                regions: list[Region], conf: StitchConfig, cancel=None) -> StitchPlan:
+                regions: list[Region], conf: StitchConfig, cancel=None,
+                diag: dict[str, int] | None = None, sources: tuple = ()) -> StitchPlan:
     valid = MOTIFS + ("bean_outline", "satin_dot")
     if conf.motif != "none" and conf.motif not in valid: raise ValueError(conf.motif)
     if conf.motif != "none": regions = [replace(r, mode=conf.motif) for r in regions]
@@ -95,16 +126,30 @@ def _build_plan(gw: int, gh: int, palette: tuple[RGB, ...], cmap: array,
         if reg.area <= 0:  # W08: пустой регион пропускается до оцифровки
             skipped.append({"rid": reg.rid, "shape_id": reg.shape_id, "reason": "empty_area"})
             continue
+        raw = _digitize_region(reg, conf)
+        mm_lens = [math.hypot(s.x1-s.x0, s.y1-s.y0) * conf.mm_per_px for s in raw]
         got = [Stitch(*s[:6], s.width*factor, s.region_id)
-               for s in _digitize_region(reg, conf)
-               if math.hypot(s.x1-s.x0, s.y1-s.y0) * conf.mm_per_px >= 0.4]
+               for s, length in zip(raw, mm_lens) if length >= 0.4]
+        if raw and len(got) < len(raw) and all(s.kind == KIND_SATIN for s in raw) \
+                and sorted(mm_lens)[len(mm_lens) // 2] < 0.4:
+            # W2C: the 0.4 mm debris filter must not erase (or bias) a narrow
+            # satin column: when the median generated stitch is itself below
+            # 0.4 mm the feature is legitimately narrow — the generator already
+            # enforced its physical minimum segment length, so its output stands.
+            got = [Stitch(*s[:6], s.width*factor, s.region_id) for s in raw]
         if not got:
             skipped.append({"rid": reg.rid, "shape_id": reg.shape_id, "reason": "no_stitches"})
         stitches.extend(got)
     stats = _compute_stats(ordered, stitches, palette, conf)
+    if diag: stats.update(diag)   # W2C raster-stage rejection counters
     stats["skipped"], stats["skipped_count"] = skipped, len(skipped)
-    return StitchPlan(gw, gh, palette, cmap, tuple(ordered), tuple(stitches), stats)
-def machine_stitches(plan: StitchPlan, mm_per_px: float = 0.145) -> tuple[Stitch, ...]:
+    return StitchPlan(gw, gh, palette, cmap, tuple(ordered), tuple(stitches), stats,
+                      scale=conf.scale, sources=sources)
+def machine_stitches(plan: StitchPlan, mm_per_px: float | None = None) -> tuple[Stitch, ...]:
+    """Plan stitches split for machine limits; scale defaults to the plan's own."""
+    if mm_per_px is None:
+        mm_per_px = (plan.scale.mm_per_px if isinstance(getattr(plan, "scale", None), PhysicalScale)
+                     else LEGACY_MM_PER_PX)
     out = []
     for st in plan.stitches:
         dx, dy = st.x1 - st.x0, st.y1 - st.y0
@@ -127,10 +172,15 @@ def plan_embroidery(svg_text: str, cfg: StitchConfig | None = None) -> StitchPla
     """Convert raw SVG text into an ordered embroidery StitchPlan."""
     conf = StitchConfig() if cfg is None else cfg
     doc = load_svg(svg_text, color_tol=conf.color_tol)
+    diag: dict[str, int] = {}
+    sources_out: list = []
     gw, gh, cmap, regions = extract_regions(doc, work_scale=conf.work_scale,
-                                            satin_max_hw=conf.satin_max_hw,
-                                            min_area=conf.min_area)
-    return _build_plan(gw, gh, doc.palette, cmap, regions, conf)
+                                            satin_max_hw=conf.scale.cells(conf.satin_max_hw),
+                                            min_area=max(1, round(conf.scale.area_cells(conf.min_area))),
+                                            scale=conf.scale, diag=diag,
+                                            sources_out=sources_out)
+    return _build_plan(gw, gh, doc.palette, cmap, regions, conf, diag=diag,
+                       sources=sources_out[0] if sources_out else ())
 def _nearest(r: float, g: float, b: float, cents: list[tuple[float, float, float]]) -> int:
     return min(range(len(cents)), key=lambda i: (r - cents[i][0]) ** 2
                + (g - cents[i][1]) ** 2 + (b - cents[i][2]) ** 2)
@@ -240,9 +290,12 @@ def plan_embroidery_png(path: str | Path, cfg: StitchConfig | None = None, max_c
     palette, cmap = quantize_rgba(gw, gh, rgba, max_colors=max_colors,
                                   color_tol=conf.color_tol, drop_bg=drop_bg)
     smap, cmap, outlines = trace_color_map(gw, gh, cmap)
+    diag: dict[str, int] = {}
     regions = extract_regions_from_maps(gw, gh, smap, cmap, palette,
-        conf.satin_max_hw, conf.min_area, outlines)
-    return _build_plan(gw, gh, palette, cmap, regions, conf, cancel)
+        conf.scale.cells(conf.satin_max_hw),
+        max(1, round(conf.scale.area_cells(conf.min_area))), outlines, scale=conf.scale,
+        diag=diag)
+    return _build_plan(gw, gh, palette, cmap, regions, conf, cancel, diag=diag)
 def export_plan_json(plan: StitchPlan, path: str | Path,
                      cfg: StitchConfig | None = None) -> None:
     """Write a compact machine-readable stitch plan JSON (UTF-8, LF)."""

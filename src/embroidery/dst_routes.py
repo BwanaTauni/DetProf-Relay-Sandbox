@@ -3,10 +3,11 @@ from __future__ import annotations
 import math
 import numpy as np
 from src.embroidery.planner import StitchPlan
+from src.embroidery.regions import LEGACY_MM_PER_PX, PhysicalScale
 from src.embroidery.satin import KIND_SATIN, Stitch
 
-BG_JUMP_PX = 2.2 / 0.145  # W39: переход длиннее 2.2 мм (при 0.145 мм/px) — кандидат на TRIM
-BG_SAMPLE_PX = 0.75       # W39: шаг проверки отрезка перехода, px
+BG_JUMP_MM = 2.2          # W39/W2B: переход длиннее 2.2 мм — кандидат на TRIM (физический порог)
+BG_SAMPLE_PX = 0.75       # W39: шаг проверки отрезка перехода, px (клеточный шаг выборки)
 
 
 def _cell_index(cell: int, origin: int, frac: float, size: int) -> int:
@@ -164,8 +165,11 @@ def crosses_background(regions, start: tuple[float, float], end: tuple[float, fl
     return False
 
 
-def split_background_jumps(plan: StitchPlan, items: list[Stitch]) -> list[Stitch]:
-    """W39: после перехода над фоном следующий блок получает отдельный id, и энкодер ставит TRIM."""
+def split_background_jumps(plan: StitchPlan, items: list[Stitch],
+                           scale: PhysicalScale) -> list[Stitch]:
+    """W39: после перехода над фоном следующий блок получает отдельный id, и энкодер ставит TRIM.
+
+    The 2.2 mm threshold converts through the plan ``scale`` (W2B)."""
     regions = plan.regions
     cover = Coverage(regions, plan.width, plan.height)
     out: list[Stitch] = []
@@ -177,7 +181,7 @@ def split_background_jumps(plan: StitchPlan, items: list[Stitch]) -> list[Stitch
         if not same_block:
             emitted = stitch.region_id
         elif (previous.color_id == stitch.color_id
-              and math.hypot(stitch.x0 - previous.x1, stitch.y0 - previous.y1) > BG_JUMP_PX
+              and math.hypot(stitch.x0 - previous.x1, stitch.y0 - previous.y1) > scale.cells(BG_JUMP_MM)
               and crosses_background(regions, (previous.x1, previous.y1), (stitch.x0, stitch.y0),
                                     cover)):
             emitted = virtual
@@ -188,8 +192,14 @@ def split_background_jumps(plan: StitchPlan, items: list[Stitch]) -> list[Stitch
 
 
 def order_for_dst(plan: StitchPlan, minimize_stops: bool,
-                  stitches: tuple[Stitch, ...]) -> list[Stitch]:
-    """Keep tatami before satin and route each color group by nearest endpoint."""
+                  stitches: tuple[Stitch, ...],
+                  scale: PhysicalScale | None = None) -> list[Stitch]:
+    """Keep tatami before satin and route each color group by nearest endpoint.
+
+    ``scale`` defaults to the plan's own scale (legacy assumed for scale-less plans)."""
+    if scale is None:
+        scale = (plan.scale if isinstance(getattr(plan, "scale", None), PhysicalScale)
+                 else PhysicalScale(LEGACY_MM_PER_PX))
     if not minimize_stops:
         return list(stitches)
     satin_regions = {r.rid: r.mode.startswith("satin") for r in plan.regions}
@@ -200,4 +210,4 @@ def order_for_dst(plan: StitchPlan, minimize_stops: bool,
         groups.setdefault(key, {}).setdefault(stitch.region_id, []).append(stitch)
     ordered = [stitch for key in sorted(groups)
                for stitch in _closest_blocks(groups[key])]
-    return split_background_jumps(plan, ordered)
+    return split_background_jumps(plan, ordered, scale)

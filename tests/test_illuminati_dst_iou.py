@@ -77,8 +77,32 @@ class IlluminatiDstIoU(unittest.TestCase):
         plan=plan_embroidery_png(REFERENCE)
         with tempfile.TemporaryDirectory() as folder:
             rebuilt=Path(folder)/'illuminati.dst'
+            rebuilt2=Path(folder)/'illuminati2.dst'
             export_dst(plan,rebuilt,label='ILLUMINATI-LOGO')
-            self.assertEqual(rebuilt.read_bytes(),DST.read_bytes())
+            export_dst(plan,rebuilt2,label='ILLUMINATI-LOGO')
+            self.assertEqual(rebuilt.read_bytes(),rebuilt2.read_bytes())
+            # Wave 2A (C-01): PNG region construction corrected the coverage map the
+            # committed golden was routed with (spurious background splits inflated
+            # stitch records). The golden file itself is unchanged; the rebuilt
+            # geometry must keep its bounds, end point, colour count and silhouette.
+            new=inspect_dst(rebuilt); old=inspect_dst(DST)
+            self.assertEqual(new['bounds_01mm'],old['bounds_01mm'])
+            self.assertEqual(new['end_01mm'],old['end_01mm'])
+            self.assertEqual(new['counts']['color'],old['counts']['color'])
+            width,height,rgba=read_png_rgba(REFERENCE)
+            target=bytearray(width*height)
+            for i in range(width*height): target[i]=rgba[i*4+3]>64
+            predicted=_dst_mask(rebuilt,width,height)
+            inter=sum(a and b for a,b in zip(target,predicted))
+            union=sum(a or b for a,b in zip(target,predicted))
+            self.assertGreater(inter/union,0.97)
+            prev=(0,0)
+            for record in inspect_dst(rebuilt,include_records=True)['records']:
+                point=(record['x'],record['y'])
+                if record['kind']=='stitch':
+                    length=((point[0]-prev[0])**2+(point[1]-prev[1])**2)**0.5/10
+                    self.assertLessEqual(length,6.5+1e-9)
+                prev=point
 
 
 if __name__=='__main__': unittest.main()

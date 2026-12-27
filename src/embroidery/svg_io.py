@@ -177,7 +177,7 @@ def _flat_cubic(p0: Point, p1: Point, p2: Point, p3: Point, tol: float) -> list[
     if chord < tol: return [p3]
     ctrl = (math.hypot(p1[0] - p0[0], p1[1] - p0[1]) + math.hypot(p2[0] - p1[0], p2[1] - p1[1])
             + math.hypot(p3[0] - p2[0], p3[1] - p2[1]))
-    steps = max(1, min(64, int(math.ceil(math.sqrt(max(0.0, ctrl - chord) / tol) * 1.4))))
+    steps = max(1, min(1024, int(math.ceil(math.sqrt(max(0.0, ctrl - chord) / tol) * 1.4))))
     out: list[Point] = []
     for i in range(1, steps + 1):
         t = i / steps; mt = 1.0 - t
@@ -214,7 +214,7 @@ def _flat_arc(p0, rx, ry, phi_deg, fa, fs, p1, tol) -> list[Point]:
     if not fs and dth > 0.0: dth -= 2.0 * math.pi
     elif fs and dth < 0.0: dth += 2.0 * math.pi
     ang = max(0.02, 2.0 * math.acos(max(-1.0, 1.0 - tol / max(rx, ry, tol))))
-    steps = max(2, min(128, int(math.ceil(abs(dth) / ang))))
+    steps = max(2, min(2048, int(math.ceil(abs(dth) / ang))))
     return [(cx + cp * rx * math.cos(th1 + dth * k / steps) - sp * ry * math.sin(th1 + dth * k / steps),
              cy + sp * rx * math.cos(th1 + dth * k / steps) + cp * ry * math.sin(th1 + dth * k / steps))
             for k in range(1, steps)] + [p1]
@@ -299,13 +299,13 @@ def _is_closed(ring) -> bool:
     return len(ring) > 2 and math.hypot(ring[0][0] - ring[-1][0], ring[0][1] - ring[-1][1]) < 1e-6
 def _ellipse_ring(cx: float, cy: float, rx: float, ry: float, tol: float) -> Ring:
     """Circle or ellipse as a closed ring of `n` points."""
-    n = max(12, min(128, int(math.ceil(math.pi * math.sqrt(max(rx, ry, 1) / max(tol, 0.01))))))
+    n = max(12, min(2048, int(math.ceil(math.pi * math.sqrt(max(rx, ry, 1) / max(tol, 0.01))))))
     pts = tuple((cx + rx * math.cos(i * math.tau / n), cy + ry * math.sin(i * math.tau / n))
                 for i in range(n))
     return pts + pts[:1]
 def _round_rect(x, y, w, h, rx, ry, tol) -> Ring:
     """Rectangle with rounded corners: four quarter arcs, flattened."""
-    n = max(3, min(32, int(math.ceil(0.5 * math.pi * math.sqrt(max(rx, ry, 1) / max(tol, 0.01))))))
+    n = max(3, min(512, int(math.ceil(0.5 * math.pi * math.sqrt(max(rx, ry, 1) / max(tol, 0.01))))))
     ring: list[Point] = []
     for cx, cy, a0 in ((x + w - rx, y + ry, -0.5), (x + w - rx, y + h - ry, 0.0),
                        (x + rx, y + h - ry, 0.5), (x + rx, y + ry, 1.0)):

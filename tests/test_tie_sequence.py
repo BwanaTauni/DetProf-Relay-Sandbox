@@ -1,22 +1,32 @@
 """Lock-stitch and fabric preset regressions for machine output."""
 import unittest
-from src.embroidery.dst_io import _FLAG_JUMP, _tie, _trim, decode_record
+from array import array
+from src.embroidery.machine_plan import Penetration, Trim, build_machine_plan
 from src.embroidery.plan_helpers import fabric_compensation, _push_compensate
-from src.embroidery.satin import Stitch, KIND_SATIN
+from src.embroidery.planner import StitchPlan
+from src.embroidery.regions import Region
+from src.embroidery.satin import Stitch, KIND_SATIN, KIND_TATAMI
 
 
 class TieSequenceTests(unittest.TestCase):
     """Ensure tie geometry returns to its origin and presets stay bounded."""
     def test_lock_is_a_closed_triangle_before_trim(self):
-        body = bytearray()
-        self.assertEqual(_tie(body), 3)
-        tie = [decode_record(body[i:i + 3]) for i in range(0, len(body), 3)]
-        self.assertTrue(all(item[2] == "stitch" for item in tie))
-        self.assertEqual((sum(item[0] for item in tie),
-                          sum(item[1] for item in tie)), (0, 0))
-        _trim(body)
-        self.assertTrue(all(body[i + 2] == _FLAG_JUMP
-                            for i in range(9, len(body), 3)))
+        """Wave 1: tie = three physical penetrations, net zero, before Trim in B."""
+        def region(rid, x0):
+            return Region(rid, rid, 0, (0, 0, 0), (x0, 50, x0 + 20, 60), 200,
+                          bytearray(b"\x01" * 200), 1, 0, 0, "tatami", 0)
+        stitches = (Stitch(55, 55, 65, 55, 0, KIND_TATAMI, 1, 8),
+                    Stitch(105, 55, 115, 55, 0, KIND_TATAMI, 1, 9))
+        plan = StitchPlan(120, 100, ((255, 0, 0),), array("b", bytes(12000)),
+                          (region(8, 50), region(9, 100)), stitches, {})
+        plan_b = build_machine_plan(plan, 0.145, minimize_stops=False)
+        trim_at = next(i for i, e in enumerate(plan_b.events) if isinstance(e, Trim))
+        group = plan_b.events[trim_at - 3:trim_at]
+        self.assertTrue(all(isinstance(e, Penetration) and e.tie and e.via == "tie"
+                            for e in group))
+        prev = plan_b.events[trim_at - 4]
+        start = (prev.x, prev.y) if isinstance(prev, Penetration) else (0, 0)
+        self.assertEqual((group[-1].x, group[-1].y), start)  # замкнутый треугольник
 
     def test_fabric_pull_push_presets_and_shortening(self):
         expected = {"felt": (0.75, 0.18), "cotton": (0.45, 0.10),

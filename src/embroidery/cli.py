@@ -14,6 +14,7 @@ from src.embroidery.planner import (
     plan_embroidery,
     plan_embroidery_png,
 )
+from src.embroidery.regions import LEGACY_MM_PER_PX
 from src.embroidery.renderer import render_to_png
 from src.embroidery.shader import RenderConfig
 from src.embroidery.svg_io import parse_color
@@ -56,7 +57,7 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--max-dim", type=int, default=800, help="Max working side for PNG (px).")
     p.add_argument("--drop-bg", action="store_true", help="Strip border bg color for opaque PNG.")
     p.add_argument("--color-tol", type=float, default=28.0, help="RGB merge tolerance.")
-    p.add_argument("--mm-per-px", type=float, default=0.145, help="Scale (mm per working px).")
+    p.add_argument("--mm-per-px", type=float, default=LEGACY_MM_PER_PX, help="Scale (mm per working px).")
     p.add_argument("--tatami-pitch", type=float, default=1.22, help="Tatami row spacing (px).")
     p.add_argument("--tatami-len", type=float, default=9.2, help="Tatami stitch length (px).")
     p.add_argument("--satin-pitch", type=float, default=0.84, help="Satin spacing (px).")
@@ -78,12 +79,16 @@ def _build_configs(ns: argparse.Namespace) -> tuple[StitchConfig, RenderConfig]:
     bg = parse_color(ns.bg) if ns.bg else None
     if ns.bg and bg is None:
         raise ValueError(f"Invalid --bg color: {ns.bg!r}")
+    # W2B boundary: CLI pitch arguments stay in working px at --mm-per-px and are
+    # converted to the config's millimetre values here (legacy CLI behaviour).
+    mpp = ns.mm_per_px
     scfg = StitchConfig(
-        color_tol=max(0.0, ns.color_tol), satin_max_hw=ns.satin_max_hw,
-        tatami_pitch=ns.tatami_pitch, tatami_len=ns.tatami_len,
-        tatami_width=round(ns.tatami_pitch * 1.20, 3), satin_pitch=ns.satin_pitch,
-        satin_width=round(ns.satin_pitch * 1.31, 3), pull_comp=ns.pull_comp,
-        underlay=not ns.no_underlay, mm_per_px=ns.mm_per_px,
+        color_tol=max(0.0, ns.color_tol), satin_max_hw=ns.satin_max_hw * mpp,
+        tatami_pitch=ns.tatami_pitch * mpp, tatami_len=ns.tatami_len * mpp,
+        tatami_width=round(ns.tatami_pitch * 1.20, 3) * mpp,
+        satin_pitch=ns.satin_pitch * mpp,
+        satin_width=round(ns.satin_pitch * 1.31, 3) * mpp, pull_comp=ns.pull_comp * mpp,
+        underlay=not ns.no_underlay, mm_per_px=mpp, scale_provenance="caller",
     )
     return scfg, RenderConfig(scale=scale, padding=max(0, ns.padding), background=bg)
 
