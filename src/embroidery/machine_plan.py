@@ -1,8 +1,8 @@
 """Wave 1: MachineExecutionPlan (B) — materialized machine event sequence.
 
 B is built once from the digitization plan (A, ``StitchPlan``) by
-``build_machine_plan`` and consumed by the DST serializer. It preserves the
-legacy DST pipeline behavior exactly:
+``build_machine_plan`` and consumed by the DST serializer. Wave 1 materialized
+the legacy DST pipeline; W3A corrects thread-run boundaries and lock order:
 
     A -> machine_stitches -> order_for_dst -> event loop -> DST bytes
 
@@ -19,8 +19,10 @@ stitch <= 15 (1.5 mm), jump > 22 (2.2 mm), same-color trim > 60 (6.0 mm),
 hidden travel <= 6.5 mm over covered masks, stitch-body delta splitting at
 40 (4.0 mm), jump-move splitting at 121 (12.1 mm). Tie-offs are three
 physical penetrations with deltas (5,0), (-3,4), (-2,-4) (net zero), marked
-by ``tie=True`` on the penetrations themselves; no separate marker events
-are invented and no needle movements are duplicated.
+by ``tie=True`` on the penetrations themselves. W3A locks only the beginning
+and end of a continuous thread run. A cut locks the previous run once, trims
+before a color change, then jumps and locks the new run once. A concealed
+connection without a cut stays within the same thread run.
 """
 from __future__ import annotations
 import math
@@ -131,7 +133,7 @@ def _tie_events(events: list, cx: int, cy: int, st: Stitch) -> None:
 
 def _jump_events(events: list, cx: int, cy: int, sx: int, sy: int,
                  st: Stitch) -> tuple[int, int]:
-    """Append jump-move penetrations with the legacy 121-unit splitting."""
+    """Append non-penetrating jump movements with the legacy 121-unit splitting."""
     dx, dy = sx - cx, sy - cy
     span = max(abs(dx), abs(dy))
     if span == 0:
@@ -144,36 +146,46 @@ def _jump_events(events: list, cx: int, cy: int, sx: int, sy: int,
 
 
 def _route_start(events: list, st: Stitch, sx: int, sy: int, cx: int, cy: int,
-                 cid: int | None, rid: int | None, thread: float,
+                 previous: Stitch | None, thread: float,
                  hidden: bool) -> tuple[int, int, float]:
-    """Materialize the legacy route-start decisions as events (no bytes)."""
+    """Materialize one transition; locks belong to thread runs, not regions.
+
+    Keep the existing travel/trim distance decisions for same-color routes.
+    A color change closes the old thread run even if a region ID is reused.
+    Previous-run lock penetrations must carry the previous stitch's metadata.
+    """
     dist = math.hypot(sx - cx, sy - cy)
-    boundary = rid is not None and rid != st.region_id
-    same_color = cid == st.color_id
-    needs_trim = same_color and dist > 60.0
-    if boundary and same_color and (hidden or dist <= 15.0):
+    if previous is None:
+        cx, cy = _jump_events(events, cx, cy, sx, sy, st)
+        _tie_events(events, cx, cy, st)
+        return cx, cy, thread + 15.0
+
+    boundary = previous.region_id != st.region_id
+    color_change = previous.color_id != st.color_id
+    needs_trim = not color_change and dist > 60.0
+    sew_boundary = boundary and not color_change and (hidden or dist <= 15.0)
+
+    if sew_boundary:
+        # Concealed/short same-color connection remains one continuous thread run.
         events.append(Penetration(sx, sy, st.color_id, st.region_id, st.kind,
                                   _VIA_CONNECT, hidden=hidden))
         thread += dist
         cx, cy = sx, sy
-    elif cid is None or boundary or needs_trim or (dist > 22.0 and not hidden):
-        if boundary or needs_trim:
-            _tie_events(events, cx, cy, st)
-            thread += 15.0  # W16: tie-off before the trim command (and boundary)
-            if cid != st.color_id:
-                events.append(ColorChange(st.color_id))
-            events.append(Trim())
-        elif cid is not None and cid != st.color_id:
+    elif color_change or boundary or needs_trim:
+        _tie_events(events, cx, cy, previous)
+        events.append(Trim())
+        if color_change:
             events.append(ColorChange(st.color_id))
+        cx, cy = _jump_events(events, cx, cy, sx, sy, st)
+        _tie_events(events, cx, cy, st)
+        thread += 30.0  # one lock-off and one lock-in
+    elif dist > 22.0 and not hidden:
         cx, cy = _jump_events(events, cx, cy, sx, sy, st)
     elif dist > 1.5:
         events.append(Penetration(sx, sy, st.color_id, st.region_id, st.kind,
                                   _VIA_CONNECT, hidden=hidden))
         thread += dist
         cx, cy = sx, sy
-    if boundary or needs_trim or rid is None:
-        _tie_events(events, cx, cy, st)
-        thread += 15.0
     return cx, cy, thread
 
 
@@ -207,17 +219,16 @@ def build_machine_plan(plan: StitchPlan, mm_per_px: float | None = None,
     ox, oy = plan.width * 0.5, plan.height * 0.5
     events: list[MachineEvent] = []
     cx = cy = min_x = max_x = min_y = max_y = 0
-    cur_cid: int | None = None
-    cur_rid: int | None = None
+    previous: Stitch | None = None
     thread_units = 0.0
-    for i, st in enumerate(items):
+    for st in items:
         sx0, sy0 = round((st.x0 - ox) * scale), -round((st.y0 - oy) * scale)
         sx1, sy1 = round((st.x1 - ox) * scale), -round((st.y1 - oy) * scale)
-        hidden = can_hidden_travel(plan, cur_rid, st.region_id,
+        hidden = can_hidden_travel(plan, previous.region_id if previous else None, st.region_id,
                                    (ox + cx / scale, oy - cy / scale),
                                    (st.x0, st.y0), 6.5 / mm_per_px)
         cx, cy, thread_units = _route_start(events, st, sx0, sy0, cx, cy,
-                                            cur_cid, cur_rid, thread_units, hidden)
+                                            previous, thread_units, hidden)
         dx, dy = sx1 - cx, sy1 - cy
         if dx or dy:
             for ax, ay in split_dst_delta(dx, dy, 40):
@@ -225,12 +236,12 @@ def build_machine_plan(plan: StitchPlan, mm_per_px: float | None = None,
                 events.append(Penetration(cx, cy, st.color_id, st.region_id,
                                           st.kind, _VIA_STITCH))
             thread_units += math.hypot(dx, dy)
-        if i + 1 == len(items) or items[i + 1].region_id != st.region_id:
-            _tie_events(events, cx, cy, st)
-            thread_units += 15.0
-        cur_cid, cur_rid = st.color_id, st.region_id
+        previous = st
         min_x, max_x = min(min_x, cx), max(max_x, cx)
         min_y, max_y = min(min_y, cy), max(max_y, cy)
+    if previous is not None:
+        _tie_events(events, cx, cy, previous)
+        thread_units += 15.0
     return MachineExecutionPlan(tuple(events), (min_x, max_x, min_y, max_y),
                                 (cx, cy), thread_units,
                                 (plan.width, plan.height), len(plan.stitches),

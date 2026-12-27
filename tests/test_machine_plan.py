@@ -108,6 +108,71 @@ class MachinePlanTests(unittest.TestCase):
         self.assertEqual(len(changes), 1)
         self.assertEqual(changes[0].color_id, 1)
 
+    def test_cut_has_one_tie_per_side_with_old_region_and_color(self):
+        regions = [_region(1, 0, (20, 40, 40, 60)), _region(2, 1, (85, 40, 110, 60))]
+        plan = _plan([Stitch(25, 50, 35, 50, 0, KIND_TATAMI, 1, 1),
+                      Stitch(90, 50, 100, 50, 1, KIND_TATAMI, 1, 2)], regions,
+                     width=120)
+        b = build_machine_plan(plan, MM, minimize_stops=False)
+        events = b.events
+        cut = next(i for i, e in enumerate(events) if isinstance(e, Trim))
+        self.assertIsInstance(events[cut + 1], ColorChange)
+        self.assertEqual(events[cut + 1].color_id, 1)
+        self.assertIsInstance(events[cut + 2], Jump)
+        before = events[cut - 3:cut]
+        self.assertEqual([(e.color_id, e.region_id) for e in before], [(0, 1)] * 3)
+        self.assertTrue(all(isinstance(e, Penetration) and e.tie for e in before))
+        self.assertEqual(events[cut - 4].via, "stitch")
+        ties = [e for e in events if isinstance(e, Penetration) and e.tie]
+        self.assertEqual(len(ties), 12)  # two independent thread runs, two locks each
+        self.assertEqual([(e.color_id, e.region_id) for e in ties], [(0, 1)] * 6 + [(1, 2)] * 6)
+        # Independent DST interpretation should see the trim before switching thread.
+        from pyembroidery import read_dst, TRIM, COLOR_CHANGE
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "colors.dst"
+            export_dst(plan, path, MM, minimize_stops=False)
+            ops = [e[2] for e in read_dst(str(path)).stitches]
+        self.assertEqual([x for x in ops if x in (TRIM, COLOR_CHANGE)], [TRIM, COLOR_CHANGE])
+
+    def test_concealed_same_color_boundary_stays_one_thread_run(self):
+        regions = [_region(1, 0, (40, 40, 60, 60)), _region(2, 0, (60, 40, 80, 60))]
+        plan = _plan([Stitch(50, 50, 55, 50, 0, KIND_TATAMI, 1, 1),
+                      Stitch(58, 50, 70, 50, 0, KIND_TATAMI, 1, 2)], regions)
+        b = build_machine_plan(plan, MM, minimize_stops=False)
+        self.assertFalse(any(isinstance(e, (Trim, ColorChange)) for e in b.events))
+        ties = [e for e in _pens(b) if e.tie]
+        self.assertEqual(len(ties), 6)  # beginning and end, not at a sewn connection
+        self.assertEqual([e.region_id for e in ties], [1] * 3 + [2] * 3)
+        self.assertTrue(any(e.hidden and e.via == "connect" for e in _pens(b)))
+
+    def test_same_region_color_change_is_not_silently_skipped(self):
+        plan = _plan([Stitch(50, 50, 55, 50, 0, KIND_TATAMI, 1, 1),
+                      Stitch(55, 50, 60, 50, 1, KIND_TATAMI, 1, 1)],
+                     [_region(1, 0, (40, 40, 80, 60))])
+        b = build_machine_plan(plan, MM, minimize_stops=False)
+        ops = [type(e) for e in b.events if isinstance(e, (Trim, ColorChange))]
+        self.assertEqual(ops, [Trim, ColorChange])
+        active = 0
+        for e in b.events:
+            if isinstance(e, ColorChange):
+                active = e.color_id
+            elif isinstance(e, Penetration):
+                self.assertEqual(e.color_id, active)
+
+    def test_same_color_cut_and_short_jump_preserve_distinct_lifecycles(self):
+        a = _region(1, 0, (20, 40, 110, 60))
+        # Same-region 3 mm exposed jump is not by itself a cut in legacy routing.
+        plan = _plan([Stitch(25, 50, 30, 50, 0, KIND_TATAMI, 1, 1),
+                      Stitch(52, 50, 57, 50, 0, KIND_TATAMI, 1, 1),
+                      Stitch(105, 50, 110, 50, 0, KIND_TATAMI, 1, 1)], [a], width=120)
+        # Force exposed travel using separate mask cells; the long transition trims regardless.
+        a.mask[:] = bytes(len(a.mask))
+        b = build_machine_plan(plan, MM, minimize_stops=False)
+        self.assertEqual(sum(isinstance(e, Trim) for e in b.events), 1)
+        self.assertGreaterEqual(sum(isinstance(e, Jump) for e in b.events), 3)
+        self.assertEqual(len([e for e in _pens(b) if e.tie]), 12)
+        self.assertFalse(any(isinstance(e, ColorChange) for e in b.events))
+
     def test_satin_splitting(self):
         plan = _plan([Stitch(10, 50, 90, 50, 0, KIND_SATIN, 1, 1)],
                      [_region(1, 0, (5, 40, 95, 60), mode="satin_straight")])
@@ -187,24 +252,30 @@ class MachinePlanTests(unittest.TestCase):
             decoded.append((kind, x, y))
         self.assertEqual(decoded, expected)
 
-    def test_legacy_equivalence_on_rectangles_fixture(self):
-        """Counts/bounds/thread and DST bytes captured from the pre-Wave-1 code."""
+    def test_w3a_rectangles_fixture(self):
+        """Intentional W3A delta: remove two duplicate locks, preserve routing.
+
+        Pre-W3A reference: (385, 9, 1, 2), 359.55262794696375 mm thread,
+        SHA256 6eee2273265a86833ae82dfeb45e467c887baf6bf6a3fcd7d5602669818f52dc.
+        Two redundant 3-penetration locks = 6 penetrations and 3 mm thread.
+        The color/trim ordering changes intentionally; bounds/end remain identical.
+        """
         svg = ('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 60">'
                '<rect x="10" y="10" width="40" height="25" fill="#c03"/>'
                '<rect x="20" y="40" width="35" height="12" fill="#2060c0"/></svg>')
         plan = plan_embroidery(svg)
         plan_b = build_machine_plan(plan, MM, minimize_stops=True)
-        self.assertEqual(plan_b.counts(), (385, 9, 1, 2))
+        self.assertEqual(plan_b.counts(), (379, 9, 1, 2))
         self.assertEqual(plan_b.bounds, (-37, 34, -31, 36))
         self.assertEqual(plan_b.end_xy, (-18, -31))
-        self.assertAlmostEqual(plan_b.thread_units * 0.1, 359.55262794696375)
+        self.assertAlmostEqual(plan_b.thread_units * 0.1, 356.55262794696375)
         with tempfile.TemporaryDirectory() as folder:
             path = Path(folder) / "rects.dst"
             export_dst(plan, path)
             digest = hashlib.sha256(path.read_bytes()).hexdigest()
         self.assertEqual(
             digest,
-            "6eee2273265a86833ae82dfeb45e467c887baf6bf6a3fcd7d5602669818f52dc")
+            "c86a5a48af34215c9952efc70e5c072de95997b636c3ff94edfe035058b7b20d")
 
 
 if __name__ == "__main__":
