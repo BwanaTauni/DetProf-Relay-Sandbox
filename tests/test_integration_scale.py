@@ -83,6 +83,35 @@ class WebScaleTests(unittest.TestCase):
                    "material": "rayon", "texture": "silky"}
         return render_vector_plan(state.plan, payload, state.source_url)
 
+    def test_fabric_preserves_tatami_scale_after_angle_edit(self):
+        from unittest.mock import patch
+        from src.embroidery import plan_helpers
+        state = ApiState()
+        load_file(state, {"filename": "t.svg", "file": RECT.encode()})
+        # Like _edited_plan_for_quality, replan from the immutable import on each edit.
+        for angle in (17, 73, 17):
+            payload = dict(width_mm=20, height_mm=14, density=4.2, material="rayon",
+                           regions={"0": {"type": "tatami", "angle": angle}})
+            control = render_vector_plan(state.plan, payload, state.source_url)
+            with patch.object(plan_helpers, "_push_compensate", wraps=plan_helpers._push_compensate) as push:
+                base = render_vector_plan(state.plan, dict(payload, fabric="cotton_twill"), state.source_url)
+            self.assertEqual(push.call_args.args[2], PhysicalScale(.1, "caller"))
+            self.assertTrue(push.call_args.kwargs["rows"])
+            self.assertAlmostEqual(base.regions[0].stitch_angle, math.radians(angle))
+            self.assertEqual(base.stitches, control.stitches)
+            self.assertEqual(build_machine_plan(base).events, build_machine_plan(control).events)
+
+    def test_fabric_distinguishes_assumed_and_explicit_legacy_grid(self):
+        from unittest.mock import patch
+        from src.embroidery import plan_helpers
+        for provenance in ("assumed", "caller"):
+            base = plan_embroidery(RECT, StitchConfig(scale_provenance=provenance))
+            payload = dict(fabric="cotton_twill", regions={"0": {"type": "tatami", "angle": 17}})
+            with patch.object(plan_helpers, "_push_compensate", wraps=plan_helpers._push_compensate) as push:
+                render_vector_plan(base, payload)
+            self.assertEqual(push.call_args.args[2], base.scale)
+            self.assertEqual(push.call_args.kwargs["rows"], provenance == "caller")
+
     def test_plan_scale_matches_resized_grid(self):
         plan = self._render(1.22, 90.0)
         self.assertAlmostEqual(plan.scale.mm_per_px, 90.0 / plan.width, places=9)

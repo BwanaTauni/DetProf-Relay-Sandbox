@@ -159,7 +159,33 @@ def machine_stitches(plan: StitchPlan, mm_per_px: float | None = None) -> tuple[
             a, b = i / pieces, (i + 1) / pieces
             out.append(Stitch(st.x0+dx*a, st.y0+dy*a, st.x0+dx*b, st.y0+dy*b,
                               st.color_id, st.kind, st.width, st.region_id))
-    return smart_corner_fan(tuple(out), mm_per_px)
+    # A fan can join the last underlay midpoint to the second satin bar.
+    # Split the fan input only at a proven excursion. Keep every original bar.
+    regions = {r.rid: r for r in plan.regions}
+    result, start = [], 0
+    for i in range(1, len(out)-1):
+        if out[i-1].kind != KIND_UNDERLAY or out[i].kind != KIND_SATIN:
+            continue
+        if _bridge_outside(out[i-1:i+2], regions.get(out[i].region_id), mm_per_px):
+            result.extend(smart_corner_fan(tuple(out[start:i]), mm_per_px))
+            start = i
+    return tuple(result) + smart_corner_fan(tuple(out[start:]), mm_per_px)
+
+
+def _bridge_outside(triple, region, scale):
+    """Test the proposed center chord in grid units, including interior rings."""
+    if region is None or len(region.outline) != 1 or any(s.region_id != region.rid for s in triple):
+        return False
+    from src.embroidery.satin_safety import _mid, _is_corner, _split
+    from shapely.geometry import LineString, Polygon
+    parts = [piece for s in triple for piece in _split(s, scale)]
+    if len(parts) < 3 or not _is_corner(*parts[:3]):
+        return False
+    chord = LineString([_mid(parts[0]), _mid(parts[2])])
+    if len(region.outline[0]) < 3 or chord.length == 0:
+        return False
+    polygon = Polygon(region.outline[0], region.hole_outlines)
+    return polygon.is_valid and not polygon.covers(chord)
 def tech_summary(plan: StitchPlan, mm_per_px: float, stitches: int, trims: int,
                  color_changes: int, thread_m: float) -> dict[str, object]:
     """Return operator dimensions, counts, thread use and estimated machine time."""

@@ -134,6 +134,33 @@ def prepare_vector_plan(source_url: str, base: StitchPlan,
     mapped, unmapped = _scaled_settings(base, fresh, payload)
     return fresh, {**payload, "regions": mapped,
                    "_diag_unmapped_edit": unmapped}, mm_per_px
+def _stable_neighbours(records, applied, disabled, fragmented):
+    """Preserve the fresh plan's exact rings only for provably isolated unchanged fills.
+
+    Rebuilding from retained world coordinates rounds vertices a second time.
+    Even tiny changes to a hole can rotate a machine lock. Always use the
+    rebuilt region for changed visibility, identity, masks or ambiguous pieces.
+    """
+    if disabled or not applied:
+        return set()
+    from shapely.geometry import Polygon
+    pieces = {(rec.index, i): spec for rec in records if not rec.is_stroke
+              for i, spec in enumerate(rec.pieces)}
+    if not applied.keys() <= pieces.keys():
+        return set()
+    affected = [Polygon(*spec) for key in applied for spec in (pieces[key], applied[key])]
+    if any(g.is_empty or not g.is_valid for g in affected):
+        return set()
+    stable = set()
+    for key, spec in pieces.items():
+        if key in applied or key in fragmented:
+            continue
+        g = Polygon(*spec)
+        if g.is_valid and not g.is_empty and all(g.disjoint(other) for other in affected):
+            stable.add(key)
+    return stable
+
+
 def _selected_regions(plan, payload):
     """Apply enable, stitch-style, angle, and polygon edits to fresh regions.
 
@@ -224,9 +251,15 @@ def _selected_regions(plan, payload):
         if fragment_keys: diag["regions_fragment_edit_rejected"]=len(fragment_keys)
         if unmapped0: diag["regions_unmapped_edit"]=diag.get("regions_unmapped_edit",0)+unmapped0
         sources_updated=_sources_with_edits(sources,applied)
+        stable = _stable_neighbours(records, applied, disabled, fragmented)
         out=[]
         for r in regions2:
             orig,item=originals.get((r.shape_id,r.piece_index),(r,{}))
+            if (r.shape_id, r.piece_index) in stable:
+                candidate = replace(r, outline=orig.outline, rings=orig.rings,
+                                    holes=orig.holes, hole_outlines=orig.hole_outlines)
+                if candidate == orig:
+                    r = orig
             if auto:
                 mode=r.mode
             else:
@@ -272,7 +305,18 @@ def _digitize_scale(plan, regions, payload, mm_per_px):
         tatami_width=1.46*factor*mm_per_px,
         satin_width=1.10*factor*mm_per_px,underlay=False)
     ordered=_sewing_order(regions)
-    stitches=[s for r in ordered for s in _digitize_region(r,cfg)]
+    # Older clients supplied just material. Explicit fabric drives compensation
+    # while thread material stays available to the renderer and statistics.
+    digitizer = cfg
+    if "fabric" in payload:
+        from types import SimpleNamespace
+        # vars(cfg) omits the scale property. Keep the source provenance even
+        # when an explicit grid happens to equal the legacy default.
+        source_scale = getattr(plan, "scale", None)
+        scale = (PhysicalScale(mm_per_px, source_scale.provenance)
+                 if isinstance(source_scale, PhysicalScale) else cfg.scale)
+        digitizer = SimpleNamespace(**vars(cfg), scale=scale, fabric=str(payload["fabric"]))
+    stitches=[s for r in ordered for s in _digitize_region(r,digitizer)]
     sx=float(payload.get("width_mm",plan.width*cfg.mm_per_px))/max(1,plan.width*cfg.mm_per_px)
     sy=float(payload.get("height_mm",plan.height*cfg.mm_per_px))/max(1,plan.height*cfg.mm_per_px)
     if sx<=0 or sy<=0 or not math.isfinite(sx*sy):

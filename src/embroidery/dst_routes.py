@@ -295,3 +295,70 @@ def order_for_dst(plan: StitchPlan, minimize_stops: bool,
                for stitch in _closest_blocks(groups[key])]
     return split_background_jumps(plan, _route_rectangular_satin(plan, ordered, scale), scale,
                                   region_origins=region_origins)
+
+
+def _notch_pin(shell, origin):
+    """Rotate the standard lock (5, 5, sqrt(20) grid units) toward the fabric."""
+    from shapely.geometry import LineString, Point
+    x, y = origin
+    limit = shell.distance(Point(origin))
+    choices = []
+    for u, v in ((1, 0), (0, 1), (-1, 0), (0, -1)):
+        for k in (1, -1):
+            a = (4*u-3*k*v, 4*v+3*k*u)
+            z = (4*u+2*k*v, 4*v-2*k*u)
+            p, q = (x+a[0], y+a[1]), (x+z[0], y+z[1])
+            if not shell.contains_properly(LineString([p, q])):
+                continue
+            path = LineString([origin, p, q, origin])
+            if shell.buffer(limit+1e-7).covers(path):
+                steps = (a, (z[0]-a[0], z[1]-a[1]), (-z[0], -z[1]))
+                choices.append((path.difference(shell).length, steps))
+    return min(choices, default=None)
+
+
+def notch_guard(plan, scale):
+    """Same-row gap in an open notch. Keep tangencies, seams and uncertain cases unchanged."""
+    from shapely.geometry import LineString, Point, Polygon
+    from src.embroidery.satin import KIND_TATAMI
+    regions = {r.rid: r for r in plan.regions if not r.is_background}
+    shells = {}
+
+    def geometry(r):
+        if r.rid not in shells:
+            def grid(ring):
+                return [((x-plan.width/2)*scale, (plan.height/2-y)*scale) for x, y in ring]
+            if len(r.outline) != 1 or any(len(h) < 3 for h in (*r.outline, *r.hole_outlines)):
+                return None
+            poly = Polygon(grid(r.outline[0]), [grid(h) for h in r.hole_outlines])
+            shells[r.rid] = poly if poly.is_valid else None
+        return shells[r.rid]
+
+    def guard(rid, prev, st, a, b):
+        if prev.kind != KIND_TATAMI or st.kind != KIND_TATAMI or prev.color_id != st.color_id:
+            return None
+        r = regions.get(rid)
+        if not r or r.mode != "tatami" or r.is_stroke or r.holes or r.hole_outlines:
+            return None
+        dx, dy = st.x0-prev.x1, st.y0-prev.y1
+        for s in (prev, st):
+            u, v = s.x1-s.x0, s.y1-s.y0
+            if dx*u+dy*v <= 0 or abs(dx*v-dy*u) > 1e-8:
+                return None
+        shell = geometry(r)
+        line = LineString([a, b])
+        if shell is None or not shell.disjoint(line):
+            return None
+        depth = max(shell.distance(Point(p)) for p in (a, b))
+        if shell.buffer(depth+math.sqrt(.5)).covers(line):
+            return None
+        for other in regions.values():
+            if other is not r:
+                layer = geometry(other)
+                if layer is None or layer.intersects(line):
+                    return None
+        left, right = _notch_pin(shell, a), _notch_pin(shell, b)
+        if left and right and left[0]+right[0] < line.length:
+            return {a: left[1], b: right[1]}
+        return None
+    return guard

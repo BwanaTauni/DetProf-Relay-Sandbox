@@ -7,6 +7,9 @@
   <title>DetProf · Студия вышивки</title>
   <link rel="stylesheet" href="style.css?v=65">
   <style>
+    #emptyState { position:relative; z-index:5; padding:24px; background:#202630; border-radius:12px; }
+    .size-lock { display:flex; align-items:center; gap:7px; font-size:13px; cursor:pointer; }
+    .size-lock input { width:auto; accent-color:#7de0b2; }
     .object-dispatcher { display:grid; gap:8px; }
     .object-card { display:grid; grid-template-columns:120px 10px 1fr auto; gap:8px;
       align-items:center; padding:7px; border:1px solid #303a49; border-radius:8px; }
@@ -152,9 +155,10 @@
   <span>×</span>
   <label class="field">Высота (мм)<input id="heightMm" type="number" min="1" step="0.1"
       value="94"> </label> </div>
+        <label class="size-lock"><input id="sizeLock" type="checkbox" checked>Сохранять пропорции макета</label>
         <label class="field range-field">Нить (мм) <output id="threadWidthValue">0.35</output>
   <input id="threadWidth" type="range" min="0.10" max="1.00" step="0.01" value="0.35"> </label>
-        <label class="field">Материал<select id="material">
+        <label class="field">Материал нити<select id="material">
   <option value="rayon">Rayon · вискоза</option>
   <option value="polyester">Polyester · полиэстер</option>
   <option value="cotton">Cotton · хлопок</option>
@@ -190,5 +194,5 @@
   <button id="renderNow" class="button primary wide">Пересчитать <span>↗</span>
   </button>
   <span class="tiny">Локально · без облака</span> </div> </aside>
-  </main><script src="canvas_render.js?v=65" defer></script><script src="editor.js?v=65" defer></script><script src="app.js?v=65" defer></script>
+  </main><script src="canvas_render.js?v=65" defer></script><script src="editor.js?v=66" defer></script><script src="app.js?v=66" defer></script>
 </body></html>

@@ -69,8 +69,18 @@ def fabric_compensation(cfg: Any) -> tuple[float, float]:
         return FABRIC_PRESETS[name]
     except KeyError as exc:
         raise ValueError(f"unknown fabric preset: {name}") from exc
+def _shared_row(a, b):
+    """Only a shared endpoint of consecutive forward collinear tatami spans."""
+    if a.kind != b.kind or a.region_id != b.region_id or a.color_id != b.color_id:
+        return False
+    if abs(a.x1-b.x0) > 1e-8 or abs(a.y1-b.y0) > 1e-8:
+        return False
+    x, y, u, v = a.x1-a.x0, a.y1-a.y0, b.x1-b.x0, b.y1-b.y0
+    return x*u+y*v > 0 and abs(x*v-y*u) < 1e-8
+
+
 def _push_compensate(stitches: list[Stitch], mm: float,
-                     scale: PhysicalScale | float) -> list[Stitch]:
+                     scale: PhysicalScale | float, *, rows=False, span_joints: set[int] | None = None) -> list[Stitch]:
     """Shorten each stitch along its axis, capped at twenty percent.
 
     ``scale`` is a PhysicalScale; a bare float is accepted as legacy mm_per_px
@@ -78,17 +88,22 @@ def _push_compensate(stitches: list[Stitch], mm: float,
     import math
     if not isinstance(scale, PhysicalScale):
         scale = PhysicalScale(scale)
+    def joint(i):
+        return (rows and 0 < i < len(stitches) and (span_joints is None or i in span_joints)
+                and _shared_row(stitches[i-1], stitches[i]))
     result = []
-    for stitch in stitches:
+    for i, stitch in enumerate(stitches):
         dx, dy = stitch.x1 - stitch.x0, stitch.y1 - stitch.y0
         length = math.hypot(dx, dy)
         cut = min(scale.cells(mm), length * 0.2)
         if length > 1e-9 and cut > 0:
             ux, uy = dx / length, dy / length
-            stitch = stitch._replace(x0=stitch.x0 + ux * cut,
-                                     y0=stitch.y0 + uy * cut,
-                                     x1=stitch.x1 - ux * cut,
-                                     y1=stitch.y1 - uy * cut)
+            start = 0 if joint(i) else cut
+            end = 0 if joint(i+1) else cut
+            stitch = stitch._replace(x0=stitch.x0 + ux * start,
+                                     y0=stitch.y0 + uy * start,
+                                     x1=stitch.x1 - ux * end,
+                                     y1=stitch.y1 - uy * end)
         result.append(stitch)
     return result
 
@@ -111,11 +126,19 @@ def classify_auto_region(region: Region, scale: PhysicalScale | None = None) -> 
     return ("tatami" if (region.area>=scale.area_cells(4200*L*L) or fill>=.76
                          or region.max_dist>=scale.cells(9*L)) else "satin_curved")
 
-def digitize_region(reg: Region, cfg: Any) -> list[Stitch]:
-    """Generate compensated stitches with a centerline fallback.
+def _interior_joints(stitches, joints, rings, clearance):
+    """Retain the old gap and its route where a rounded cap could enter a hole."""
+    from shapely import Polygon, dwithin, points, union_all
+    holes = [Polygon(h) for h in rings if len(h) >= 3]
+    if len(holes) != len(rings) or any(not h.is_valid for h in holes):
+        return set()
+    ids = sorted(joints)
+    cuts = points([stitches[i][:2] for i in ids])
+    near = dwithin(union_all(holes), cuts, clearance)
+    return {i for i, unsafe in zip(ids, near) if not unsafe}
 
-    W2B conversion boundary: ``cfg`` physical lengths (mm) are converted to grid
-    cells exactly once here, through the plan scale; generators stay cell-space."""
+
+def _grid_config(cfg):
     from types import SimpleNamespace
     scale = getattr(cfg, "scale", None)
     if not isinstance(scale, PhysicalScale):
@@ -131,6 +154,15 @@ def digitize_region(reg: Region, cfg: Any) -> list[Stitch]:
     cfg.satin_width = scale.cells(cfg.satin_width)
     cfg.underlay_pitch = scale.cells(cfg.underlay_pitch)
     cfg.motif_pitch = scale.cells(cfg.motif_pitch)
+    return cfg, scale, push_mm
+
+
+def digitize_region(reg: Region, cfg: Any) -> list[Stitch]:
+    """Generate compensated stitches with a centerline fallback.
+
+    W2B conversion boundary: ``cfg`` physical lengths (mm) are converted to grid
+    cells exactly once here, through the plan scale; generators stay cell-space."""
+    cfg, scale, push_mm = _grid_config(cfg)
     from src.embroidery.motifs import MOTIFS
     from src.embroidery.tatami import (generate_bean_outline, generate_motif_tatami,
         generate_satin_dot, generate_tatami, generate_underlay)
@@ -150,9 +182,11 @@ def digitize_region(reg: Region, cfg: Any) -> list[Stitch]:
         return _push_compensate(dot, push_mm, scale)
     out = generate_underlay(reg, cfg.underlay_pitch, cfg.tatami_len,
                             cfg.tatami_width, scale=scale) if cfg.underlay else []
+    rows = scale.provenance == "caller" and reg.mode == "tatami" and len(reg.outline) == 1 and not cfg.underlay
+    joints = set() if rows and reg.hole_outlines else None
     if reg.mode == "tatami":
         out.extend(generate_tatami(reg, cfg.tatami_pitch, cfg.tatami_len,
-            cfg.tatami_stagger, cfg.pull_comp, cfg.tatami_width, scale=scale))
+            cfg.tatami_stagger, cfg.pull_comp, cfg.tatami_width, scale=scale, span_joints=joints))
     elif reg.mode == "satin_curved":
         out.extend(generate_curved_satin(reg, cfg.satin_pitch, cfg.pull_comp,
                                          cfg.satin_width, scale=scale))
@@ -161,7 +195,10 @@ def digitize_region(reg: Region, cfg: Any) -> list[Stitch]:
                                            cfg.satin_width, scale=scale))
     if not out and reg.mode.startswith("satin_"):
         out = centerline_stitches(reg, cfg.satin_width, scale)
-    return _push_compensate(out, push_mm, scale)
+    if joints:
+        # Push displaces either cap by at most push_mm. Grid rounding adds half a 0.1 mm diagonal.
+        joints = _interior_joints(out, joints, reg.hole_outlines, scale.cells(push_mm + math.hypot(.05, .05)))
+    return _push_compensate(out, push_mm, scale, rows=rows, span_joints=joints)
 
 
 def fit_transform(x0: float, y0: float, x1: float, y1: float, width: float, height: float,

@@ -1,8 +1,8 @@
 const $ = id => document.getElementById(id);
-const S = {regions: [], spools: [], width: 640, height: 420, thumbFrame: null, selected: null,
+const S = {regions: [], spools: [], width: 640, height: 420, thumbFrame: null, selected: null, group: [],
   vertex: null, editContour: false, server: false, box: null, dragging: false,
   rotating: false, panning: false, zoom: 1, panX: 0, panY: 0, panStart: null,
-  viewMode: 'realism', dstPaths: [], dstEvents: [], palette: [], dpr: 1,
+  viewMode: 'line', dstPaths: [], dstEvents: [], palette: [], dpr: 1,
   plan: null, machineKey: null, overlayKey: '', renderAbort: null};
 // W32: HUD-бейдж — файл, задача, viewBox→мм, слои, последняя ошибка (клик — развернуть)
 const HUD = {file: '—', job: '—', jobStatus: '—', err: '', compact: true};
@@ -13,11 +13,9 @@ const demoRegions = [
   {id:3,color:'#e7edf5',type:'satin_straight',angle:0,bbox:[360,250,450,278],area:2,enabled:true}
 ];
 let renderer = null; // W38: единый нативный Canvas (docs/canvas_render.js)
-
 const $url = text => 'data:image/svg+xml;base64,' +
   btoa(unescape(encodeURIComponent(text)));
 const status = t => $('statusText').textContent = t;
-
 async function post(path, body, signal) {
   const res = await fetch(path, {method: 'POST', headers: {'Content-Type': 'application/json'},
     body: JSON.stringify(body), signal});
@@ -26,7 +24,8 @@ async function post(path, body, signal) {
   return data;
 }
 // W06: отмена рендера — AbortController на каждый запрос; задача на сервере отменяется через cancel.
-function cancelRender() { if (S.renderAbort) { S.renderAbort.abort(); S.renderAbort = null; } }
+function cancelRender() { if (S.renderAbort) { S.renderAbort.abort(); S.renderAbort = null;
+  $('techSummary').textContent='Нужен пересчёт'; window.reviewB?.(); } }
 // W29: очистка буферов прошлого файла
 function cancelDst() { S.dstPaths = []; S.dstEvents = []; }
 async function runJob(op, payload, signal) {
@@ -59,7 +58,6 @@ function resizeCanvas(canvas, w, h) {
   canvas.style.width = `${w}px`; canvas.style.height = `${h}px`;
   canvas.width = Math.round(w*d); canvas.height = Math.round(h*d);
   canvas.getContext('2d').setTransform(d, 0, 0, d, 0, 0); }
-
 // W38: демо без сервера — собственные контуры и штриховка, без растровых слоёв
 function demoStitches() {
   const out = [];
@@ -79,6 +77,7 @@ function demoPlan() {
 // W38: один вызов подаёт план в Canvas; слои и Before/After настраиваются локально
 function setPlan(plan, preserveView = false) {
   S.plan = plan; S.palette = plan.palette || []; S.width = plan.width; S.height = plan.height;
+  window.reviewB?.();
   renderer.setData(plan, preserveView); $('emptyState').style.display = 'none';
   $('dimensionText').textContent = `${plan.width} × ${plan.height} px`;
   setCurtain(Number($('curtain').value)); syncLayers(); }
@@ -107,21 +106,39 @@ async function loadDemo() {
   S.regions = demoRegions.map(r => ({...r})); S.spools = [0, 1, 2];
   setPlan(demoPlan()); S.thumbFrame = {width: S.width, height: S.height};
   $('projectName').textContent = 'Dragon · демо';
-  $('widthMm').value = '92.8'; $('heightMm').value = '60.9'; drawAreas(); drawSpools();
+  $('widthMm').value = '92.8'; $('heightMm').value = '60.9'; bindSize(); drawAreas(); drawSpools();
   $('techSummary').textContent = 'Демо · 3 области'; }
 async function detectServer() {
   try { S.server = (await (await fetch('/api/health')).json()).ok; } catch (_) { S.server = false; }
   $('connection').textContent = S.server ? 'Локальный сервер · подключён' : 'Демо · нет сервера';
   if (!S.server) await loadDemo(); }
+function bindSize() {
+  const w=$('widthMm'), h=$('heightMm'), lock=$('sizeLock');
+  let ratio=w.valueAsNumber/h.valueAsNumber, saved=[w.value,h.value];
+  lock.checked=true;
+  lock.onchange=()=>{ if(lock.checked) ratio=w.valueAsNumber/h.valueAsNumber; };
+  for (const field of [w,h]) {
+    field.oninput=()=>{ S.box=null; drawOverlay(); };
+    field.onchange=()=>{
+      if (lock.checked) (field===w?h:w).value=(field===w?w.valueAsNumber/ratio:h.valueAsNumber*ratio).toFixed(1);
+      if (![w,h].every(f=>f.value && f.validity.valid)) {
+        [w.value,h.value]=saved; return status('Проверьте размеры в мм, минимум 1 мм');
+      }
+      saved=[w.value,h.value]; renderHud(); renderNow().catch(e=>status(e.message));
+    };
+  }
+}
 function resetCanvas() {
-  Object.assign(S, {regions: [], spools: [], selected: null, box: null, hovered: null, plan: null,
-    thumbFrame: null, machineKey: null, viewMode: 'realism', editContour: false, vertex: null});
-  $('realismMode')?.classList.add('active'); $('dstMode')?.classList.remove('active');
+  Object.assign(S, {regions: [], spools: [], selected: null, group: [], box: null, hovered: null, plan: null,
+    thumbFrame: null, machineKey: null, viewMode: 'line', editContour: false, vertex: null, resize: null});
+  $('allAreas').classList.remove('active');
+  markMode('line');
   document.body.classList.remove('dst-view'); $('overlay').style.visibility = 'visible';
   $('areaList').replaceChildren(); $('spoolOrder').replaceChildren();
+  window.reviewB?.();
   $('emptyState').style.display = 'flex'; $('techSummary').textContent = 'Загрузите макет';
-  renderer.setMode('photo'); renderer.setData({width: 1, height: 1, palette: [], source: [], stitches: []});
-  setCurtain(50); drawOverlay(); drawDial(); }
+  renderer.setMode('line'); renderer.setData({width: 1, height: 1, palette: [], source: [], stitches: []});
+  setCurtain(0); drawOverlay(); drawDial(); }
 function showProgress(title, step) {
   $('progressTitle').textContent = title; $('progressStep').textContent = step;
   $('progressOverlay').hidden = false; }
@@ -141,8 +158,9 @@ async function loadFile(file) {
       physicalSize = [data.width_mm, data.height_mm];
       const planRes = await fetch('/api/plan_data'); const plan = await planRes.json();
       if (!planRes.ok) throw Error(plan.error);
-      S.regions = plan.regions; S.spools = plan.palette.map((_, i) => i);
+      S.regions = structuredClone(plan.regions); S.spools = plan.palette.map((_, i) => i);
       S.thumbFrame = {width: plan.width, height: plan.height}; setPlan(plan);
+      registerEditableFills(plan);
     } else {
       const url = file.type === 'image/png' ? URL.createObjectURL(file) : $url(await file.text());
       const [w, h] = await imageSize(url);
@@ -152,7 +170,7 @@ async function loadFile(file) {
     }
     $('widthMm').value = (physicalSize?.[0] ?? S.width*.145).toFixed(1);
     $('heightMm').value = (physicalSize?.[1] ?? S.height*.145).toFixed(1);
-    drawAreas(); drawSpools(); fitToScreen(); status('Загружен'); await renderNow(); });
+    bindSize(); drawAreas(); drawSpools(); fitToScreen(); status('Загружен'); await renderNow(); });
 }
 function drawSpools() {
   const list = $('spoolOrder'); list.replaceChildren(); S.spools.forEach(i => {
@@ -169,6 +187,7 @@ function moveSpool(step) {
   const to = Math.max(0, Math.min(S.spools.length-1, at+step));
   [S.spools[at], S.spools[to]] = [S.spools[to], S.spools[at]]; drawSpools();
   document.querySelector(`.spool-row[data-index="${i}"]`)?.classList.add('selected');
+  window.reviewB?.();
   if (S.viewMode === 'dst') renderNow(true).catch(e => status(e.message)); }
 function requestData() {
   return {regions:Object.fromEntries(S.regions.map(r=>[String(r.id),r])),
@@ -203,34 +222,36 @@ function syncLayers() {
 // Real machine view uses the last matching high-quality B, not the artistic plan A.
 async function setViewMode(mode) {
   if (mode === 'dst' && (!S.server || !S.plan)) { status('DST · сначала загрузите макет на сервер'); return; }
+  const machineChange = (S.viewMode === 'dst') !== (mode === 'dst');
   S.viewMode = mode;
-  $('realismMode').classList.toggle('active', mode === 'realism');
-  $('dstMode').classList.toggle('active', mode === 'dst');
+  markMode(mode);
   document.body.classList.toggle('dst-view', mode === 'dst');
   $('overlay').style.visibility = mode === 'dst' ? 'hidden' : 'visible';
-  renderer.setMode(mode === 'dst' ? 'dst' : 'photo');
-  setCurtain(Number($('curtain').value)); syncLayers(); drawOverlay();
+  renderer.setMode(mode === 'realism' ? 'photo' : mode);
+  if (machineChange) { setCurtain(Number($('curtain').value)); syncLayers(); }
+  drawOverlay();
   if (mode === 'dst' && S.machineKey !== machineDataKey()) { await renderNow(true); return; }
-  status(mode === 'dst' ? 'DST · точный машинный план' : 'Фотореализм'); }
+  status(mode === 'dst' ? 'DST · точный машинный план' : mode === 'line' ? 'Линии' : 'Фотореализм'); }
 async function renderNow(finalQuality = false) {
   if (!S.regions.length) return; cancelRender(); const ctrl = new AbortController(); S.renderAbort = ctrl;
   const payload = requestData(), pendingKey = machineDataKey(payload);
   const high = finalQuality || S.viewMode === 'dst' || payload.quality === 'high';
-  S.machineKey = null;
+  S.machineKey = null; window.reviewB?.(); $('techSummary').textContent='Расчёт…';
   status(S.viewMode === 'dst' ? 'Идёт расчёт машинного плана…' : 'Идёт расчёт стежков...');
   if (S.server) {
     try {
       const result = await runJob('render', {...payload, quality: high ? 'high' : 'fast', final_quality: high}, ctrl.signal);
       await refreshPlan(ctrl.signal, pendingKey);
       if (high && Array.isArray(S.plan?.machine_events)) S.machineKey = machineDataKey();
-      renderDiagnostics(result.stats && result.stats.skipped);
+      window.reviewB?.(S.plan,result.stats?.skipped);
       $('techSummary').textContent = `${result.tech.width_mm} × ${result.tech.height_mm} мм · ` +
         `${result.tech.stitches} стежков · ${result.tech.thread_m} м`;
     } catch (e) {
+      if (S.renderAbort===ctrl) $('techSummary').textContent='Нужен пересчёт';
       if (e.name !== 'AbortError') throw e;
       if (!ctrl.signal.aborted && S.renderAbort === ctrl) status('Параметры изменились · нужен пересчёт');
       return;
-    } finally { if (S.renderAbort === ctrl) S.renderAbort = null; }
+    } finally { if (S.renderAbort === ctrl) { S.renderAbort=null; window.reviewB?.(); } }
   } else {
     $('techSummary').textContent = `${S.regions.filter(r => r.enabled).length} области · демо`; }
   status(S.viewMode === 'dst' ? (S.machineKey ? 'DST · точный машинный план' : 'DST · машинный план недоступен')
@@ -330,18 +351,24 @@ function syncView() {
       $('zoom').value = ratio.toFixed(1);
       drawOverlay(); } }
   requestAnimationFrame(syncView); }
-// Выбор области кликом по холсту (перетаскивание — панорама рендерера, не выбор)
-function bindSelection() {
-  const frame = $('canvasFrame'); let down = null;
-  frame.addEventListener('pointerdown', e => { down = {x: e.clientX, y: e.clientY}; });
-  frame.addEventListener('pointerup', e => {
-    if (!down || !S.regions.length || Math.hypot(e.clientX-down.x, e.clientY-down.y) > 4) return;
-    const p = worldPoint(e); if (!p) return;
-    const hit = areaAt(p.x, p.y); if (hit) selectArea(hit.id);
-    else { S.selected = null; drawAreas(); } }); }
+function markMode(mode) {
+  for (const name of ['line','realism','dst']) {
+    const button = $(name+'Mode');
+    button.classList.toggle('active', mode === name);
+    button.setAttribute('aria-pressed', String(mode === name));
+  }
+}
 function bind() {
   document.querySelector('.panel-note span:last-child').textContent =
     'Клик по области на холсте выделяет объект.';
+  const lines = document.createElement('button');
+  lines.id = 'lineMode'; lines.className = 'mode'; lines.type = 'button';
+  lines.textContent = 'Линии'; lines.title = 'Редактирование · тонкие линии стежков';
+  lines.onclick = () => setViewMode('line');
+  $('realismMode').before(lines);
+  $('realismMode').textContent = 'Нить';
+  $('realismMode').title = 'Фотореалистичный вид нити';
+  markMode('line'); setCurtain(0);
   $('realismMode').onclick = () => setViewMode('realism');
   $('dstMode').onclick = () => setViewMode('dst').catch(e => status(e.message));
   $('threadWidth').oninput = e => $('threadWidthValue').textContent = `${e.target.value} мм`;
@@ -363,13 +390,13 @@ function bind() {
     renderer.zoomBy(Number(e.target.value)*v.fit/v.scale); };
   $('fitView').title = 'Вписать в окно'; $('fitView').onclick = fitToScreen;
   initObjectPicker();
-  $('allAreas').onclick = () => { S.editContour = !S.editContour; drawOverlay();
+  $('allAreas').onclick = () => { renderer.cancelPointer(); S.editContour = !S.editContour; drawOverlay();
     $('allAreas').classList.toggle('active', S.editContour); };
   $('spoolUp').onclick = () => moveSpool(-1); $('spoolDown').onclick = () => moveSpool(1);
   $('renderNow').onclick = () => { $('qualityMode').value = 'high';
     withProgress('Пересчёт стежков…', () => renderNow(true)).catch(e => alert(e.message)); };
-  $('widthMm').oninput = $('heightMm').oninput = () => { S.box = null; drawOverlay(); };
-  ['widthMm', 'heightMm', 'material', 'texture', 'density', 'pullComp'].forEach(id =>
+  bindSize();
+  ['material', 'texture', 'density', 'pullComp'].forEach(id =>
     $(id).onchange = () => renderNow().catch(e => status(e.message)));
   $('stitchType').onchange = () => { const r = S.regions.find(x => x.id === S.selected);
     if (r) { r.type = $('stitchType').value; renderNow(); } };
@@ -381,7 +408,6 @@ function bind() {
     exportFile(b.dataset.export).catch(e => alert(e.message)));
   ['layerVector', 'layerEmbroidery', 'layerSource', 'layerFabric', 'layerStitch', 'layerTech']
     .forEach(id => $(id).addEventListener('change', syncLayers)); }
-
 // W32: HUD-бейдж в нижней статусной строке
 function hudSet(patch) { Object.assign(HUD, patch); renderHud(); }
 function renderHud() {
@@ -393,8 +419,32 @@ function renderHud() {
     `viewBox→mm: ${px}px → ${mm.toFixed(1)}мм (×${scale})`,
     `слои: ${currentLayer()}`, `ошибка: ${HUD.err || '—'}`].join('\n'); }
 $('hud')?.addEventListener('click', () => { HUD.compact = !HUD.compact; renderHud(); });
-$('widthMm')?.addEventListener('change', renderHud);
-
-renderer = DetProfCanvas.createRenderer($('previewCanvas'), {mode: 'photo'});
+renderer = DetProfCanvas.createRenderer($('previewCanvas'), {mode: 'line'});
 $('overlay').style.pointerEvents = 'none';
-bind(); bindSelection(); syncView(); renderHud(); detectServer();
+bind(); syncView(); renderHud(); detectServer();
+const reviewScript=document.createElement('script');
+reviewScript.src='preflight.js?v=1';
+reviewScript.onerror=()=>{ $('diagnosticsPanel').textContent='Проверка недоступна'; };
+document.head.append(reviewScript);
+function resizeBox(r) {
+  if (!r?.enabled || S.editContour || S.group?.length!==1 || S.group[0]!==r ||
+      S.viewMode==='dst' || !editableFills.has(r)) return null;
+  const ring=S.resize?.region===r ? S.resize.ring : r.thumbnail[0];
+  const xs=ring.map(q=>q[0]),ys=ring.map(q=>q[1]);
+  const x=Math.min(...xs),y=Math.min(...ys),w=Math.max(...xs)-x,h=Math.max(...ys)-y;
+  return w>0 && h>0 ? {x,y,w,h,ring} : null;
+}
+function drawResize(ctx) {
+  const box=resizeBox(S.regions.find(r=>r.id===S.selected));
+  if (!box) return;
+  const {x,y,w,h,ring}=box,k=1/renderer.getView().scale;
+  ctx.save();ctx.strokeStyle='#47e4ff';ctx.lineWidth=k;ctx.fillStyle='#132735';
+  ctx.setLineDash([5*k,3*k]);ctx.strokeRect(x,y,w,h);ctx.setLineDash([]);
+  ctx.beginPath();ctx.arc(x,y,4*k,0,Math.PI*2);ctx.fill();ctx.stroke();
+  ctx.fillRect(x+w-6*k,y+h-6*k,12*k,12*k);ctx.strokeRect(x+w-6*k,y+h-6*k,12*k,12*k);
+  if (S.resize) {
+    ctx.lineWidth=2*k;ctx.beginPath();
+    ring.forEach(([u,v],i)=>i?ctx.lineTo(u,v):ctx.moveTo(u,v));ctx.closePath();ctx.stroke();
+  }
+  ctx.restore();
+}

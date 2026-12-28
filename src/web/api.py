@@ -1,5 +1,8 @@
 """JSON and multipart API for the stdlib embroidery service."""
 from __future__ import annotations
+from copy import copy, deepcopy
+from uuid import uuid4
+from src.web.drawing import add_rectangle, thread
 import base64, math, os, tempfile, re, xml.etree.ElementTree as ET
 from dataclasses import replace
 from pathlib import Path
@@ -26,6 +29,7 @@ class ApiState:
     """State for one in-memory browser session."""
     def __init__(self):
         self.plan: StitchPlan | None = None
+        self.snapshot = None
         self.filename = "design.svg"
         self.source_url = ""
         self.source_text = ""  # W35: очищенный SVG-текст для контуров; пусто для PNG
@@ -135,6 +139,7 @@ def _fitted_preview_svg(text: str) -> str:
 def load_file(state: ApiState, payload: dict[str, object]) -> dict[str, object]:
     """Plan an uploaded SVG/PNG and return source preview and editable regions."""
     state.rendered, state.last_plan, state.last_tech = b"", None, {}  # W27: без остатков прошлого файла
+    state.snapshot = None
     state.source_text = ""  # W35: контуры прошлого файла не должны пережить новую загрузку
     name = str(payload.get("filename", "design.svg"))[:128]
     data = payload.get("file", b"")
@@ -212,7 +217,48 @@ def _cached_machine(state: ApiState, plan: StitchPlan, mmpp: float) -> MachineEx
     return result
 
 
-def render(state: ApiState, payload: dict[str, object], cancel=None) -> dict[str, object]:
+def _settings(payload):
+    return {k: v for k, v in payload.items() if k not in ("quality", "final_quality", "layer", "format", "drawing_v1")}
+
+
+def _candidate(state, payload):
+    d = payload["drawing_v1"]
+    if not isinstance(d, dict) or set(d) != {"snapshot", "id", "rect", "rgb"}:
+        raise ValueError("drawing_unsupported")
+    saved = state.snapshot
+    if not saved or saved[0] != d["snapshot"] or saved[1] != _settings(payload):
+        raise ValueError("drawing_stale")
+    _, _, base, plan, machine = saved
+    local = copy(state)
+    if local.plan is not base or local.last_plan is not plan or local.snapshot is not saved:
+        raise ValueError("drawing_stale")
+    local.snapshot = local.export_cache = None
+    local.last_plan, updated = add_rectangle(plan, machine, payload, d)
+    local.machine_cache = (local.last_plan, updated)
+    if state.snapshot is not saved or state.plan is not base or state.last_plan is not plan:
+        raise ValueError("drawing_stale")
+    return local
+
+
+def render(state, payload, cancel=None):
+    if "drawing_v1" not in payload:
+        return _render(state, payload, cancel)
+    saved = state.snapshot
+    local = _candidate(state, payload)
+    result = _render(local, payload, cancel)
+    data = plan_data(local)
+    r = data["regions"][-1]
+    data["source"].append(dict(color=r["color"], fill_rule="nonzero", background=False, polygons=r["thumbnail"]))
+    if cancel and cancel():
+        raise RenderCancelled("render")
+    if saved is not state.snapshot or state.plan is not local.plan:
+        raise ValueError("drawing_stale")
+    result["drawing_result_v1"] = dict(snapshot=saved[0], id="draw-1", shape_id=r["shape_id"], rid=r["id"],
+                                       plan_data=data)
+    return result
+
+
+def _render(state: ApiState, payload: dict[str, object], cancel=None) -> dict[str, object]:
     """Render an edited plan and return PNG data, regions and machine tech metrics."""
     if state.plan is None:
         raise ValueError("load a design first")
@@ -222,7 +268,13 @@ def render(state: ApiState, payload: dict[str, object], cancel=None) -> dict[str
     layer = str(payload.get("layer", "full"))  # W26: слой из переключателей UI
     if layer not in _LAYERS:
         raise ValueError(f"unknown layer: {layer}")
-    plan, width_mm, height_mm = _edited_plan_for_quality(state, payload, quality)
+    base = state.plan
+    if "drawing_v1" in payload:
+        quality, plan = "high", state.last_plan
+        width_mm = plan.width * state.machine_mm_per_px
+        height_mm = float(payload.get("height_mm", plan.height * state.machine_mm_per_px))
+    else:
+        plan, width_mm, height_mm = _edited_plan_for_quality(state, payload, quality)
     png = _png_bytes(plan, str(payload.get("material", "rayon")),
                      str(payload.get("texture", "silky")), width_mm, height_mm,
                      quality == "high", cancel, layer)
@@ -230,8 +282,13 @@ def render(state: ApiState, payload: dict[str, object], cancel=None) -> dict[str
     machine = _cached_machine(state, plan, mmpp)
     nst, _, stops, trims = machine.counts()
     tech = tech_summary(plan, mmpp, nst, trims, stops, machine.thread_units / 10000.0)
+    if state.plan is not base or (cancel and cancel()):
+        raise RenderCancelled("render")
+    state.snapshot = None
     state.rendered, state.last_plan, state.last_tech = png, plan, tech
     state.machine_mm_per_px = mmpp
+    if quality == "high" and state.source_text and "drawing_v1" not in payload:
+        state.snapshot = (uuid4().hex, deepcopy(_settings(payload)), base, plan, machine)
     return {"preview": _data_url(png, "image/png"), "width": plan.width,
             "height": plan.height,
             "quality": quality,
@@ -266,8 +323,11 @@ def dst_preview(state: ApiState, payload: dict[str, object]) -> dict[str, object
     """Exact high-quality machine preview, constructed once directly from B."""
     if state.plan is None:
         raise ValueError("load a design first")
-    plan, width_mm, _ = _edited_plan_for_quality(state, payload, "high")
-    machine = build_machine_plan(plan, width_mm / plan.width)
+    if "drawing_v1" in payload:
+        machine = _candidate(state, payload).machine_cache[1]
+    else:
+        plan, width_mm, _ = _edited_plan_for_quality(state, payload, "high")
+        machine = build_machine_plan(plan, width_mm / plan.width)
     paths, events = [], []
     for item in _machine_items(machine):
         record = dict(zip(_MACHINE_FORMAT, item))
@@ -327,7 +387,15 @@ def plan_data(state: ApiState) -> dict[str, object]:
     kx, ky = plan.width / max(1, base.width), plan.height / max(1, base.height)
     mmpp = state.machine_mm_per_px if state.last_plan is plan and state.machine_mm_per_px else _plan_mm_per_px(plan)
     machine = _cached_machine(state, plan, mmpp)
-    return {"filename": state.filename, "width": plan.width, "height": plan.height,
+    extra = {}
+    saved = state.snapshot
+    if saved and saved[2] is base and saved[3] is plan:
+        try:
+            cid = thread(plan, machine)
+            extra["drawing_base_v1"] = dict(snapshot=saved[0], last_rgb="#%02x%02x%02x" % plan.palette[cid])
+        except ValueError:
+            pass
+    return {**extra, "filename": state.filename, "width": plan.width, "height": plan.height,
             "palette": ["#%02x%02x%02x" % c for c in plan.palette],
             "source": _source_polylines(state.source_text, kx, ky),
             "regions": _region_json(plan.regions),
@@ -338,12 +406,15 @@ def plan_data(state: ApiState) -> dict[str, object]:
             "machine_end_01mm": machine.end_xy, "progress": _plan_steps(state)}
 def export(state: ApiState, payload: dict[str, object], cancel=None) -> dict[str, object]:
     """Generate an embroidery file or operator text sheet as base64."""
+    if "drawing_v1" in payload:
+        original, saved = state, state.snapshot
+        state = _candidate(state, payload)
     # W47: план уже рассчитан для тех же параметров (plan и last_plan — те же объекты) — повторный рендер не нужен
     ckey = repr(sorted((k, str(v)) for k, v in payload.items() if k != "format"))
     cache = getattr(state, "export_cache", None)
     fresh = bool(cache) and cache[0] == ckey and cache[1] is state.plan and cache[2] is state.last_plan
     if not (fresh and state.last_plan is not None):
-        render(state, {**payload, "quality": "high", "final_quality": True}, cancel)
+        _render(state, {**payload, "quality": "high", "final_quality": True}, cancel)
         state.export_cache = (ckey, state.plan, state.last_plan)
     plan, kind = state.last_plan, str(payload.get("format", "DST")).upper()
     mmpp = float(payload.get("width_mm", plan.width*_plan_mm_per_px(plan)))/plan.width
@@ -364,5 +435,7 @@ def export(state: ApiState, payload: dict[str, object], cancel=None) -> dict[str
         else:
             raise ValueError("format must be DST, PES, EXP, PNG or TXT")
         data = path.read_bytes()
+    if "drawing_v1" in payload and (original.snapshot is not saved or original.plan is not state.plan):
+        raise ValueError("drawing_stale")
     return {"filename": Path(state.filename).stem + "." + kind.lower(),
             "data": base64.b64encode(data).decode("ascii"), "bytes": len(data)}

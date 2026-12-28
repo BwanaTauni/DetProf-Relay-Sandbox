@@ -245,5 +245,38 @@ class InvalidPayloadTests(unittest.TestCase):
         self.assertEqual(dx_of(rp, pristine), round(5 * pristine.width / state.plan.width))
 
 
+class NeighbourTests(unittest.TestCase):
+    def test_disjoint_edit_preserves_neighbour_hole_and_machine_locks(self):
+        from src.embroidery.machine_plan import build_machine_plan
+        from src.web.api import _machine_items
+        state, resp = load("""<svg xmlns="http://www.w3.org/2000/svg" width="48mm" height="30mm" viewBox="0 0 192 120">
+  <path fill="#136a78" d="M12 100 L63 16 L85 52 L56 100 Z"/>
+  <path fill="#187786" fill-rule="evenodd" d="M66 100 L111 27 L162 100 Z M100 83 L112 62 L127 83 Z"/>
+  <path fill="#dc6238" d="M143 25 L151 17 L163 17 L171 25 L171 37 L163 45 L151 45 L143 37 Z"/>
+</svg>""")
+        held = resp["regions"]
+        frame = resp["width"], resp["height"]
+
+        def render():
+            data = payload(held, frame, 48, 30)
+            data.update(material="felt_chevron", thread_width_mm=.35)
+            return render_vector_plan(state.plan, data, state.source_url)
+
+        def sewn(plan):
+            rows = _machine_items(build_machine_plan(plan, plan.scale.mm_per_px))
+            return [e for e in rows if e[5] in (1, 2) and e[0] in ("stitch", "underlay")]
+
+        before = render()
+        tip = min(held[0]["thumbnail"][0], key=lambda p: p[1])
+        tip[0] -= 7 * frame[0] / 480
+        tip[1] += 9 * frame[1] / 300
+        after = render()
+        self.assertNotEqual(before.regions[0].outline, after.regions[0].outline)
+        self.assertTrue(before.regions[1].hole_outlines)
+        self.assertTrue(any(e[9] for e in sewn(before)))
+        self.assertEqual(sewn(before), sewn(after))
+        self.assertEqual(before.regions[1:], after.regions[1:])
+
+
 if __name__ == "__main__":
     unittest.main()

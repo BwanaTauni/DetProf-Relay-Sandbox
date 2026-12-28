@@ -35,6 +35,37 @@ def _pens(plan_b):
 class MachinePlanTests(unittest.TestCase):
     """Focused B-materialization cases mirroring the legacy DST path."""
 
+    def test_tatami_hole_lock_rotation_preserves_route_and_length(self):
+        from dataclasses import replace
+        from unittest.mock import patch
+        from src.embroidery.machine_plan import _orient_hole_locks
+        from shapely.geometry import Polygon, LineString
+        import math
+
+        shell = ((0,0), (100,0), (100,100), (0,100))
+        hole = ((50,30), (75,30), (75,70), (50,70))
+        r = replace(_region(1, 0, (0,0,100,100)), outline=(shell,), hole_outlines=(hole,))
+        plan = _plan([Stitch(49,50,20,50,0,KIND_TATAMI,1,1)], [r])
+        with patch("src.embroidery.machine_plan._orient_hole_locks"):
+            original = build_machine_plan(plan, MM)
+        actual = build_machine_plan(plan, MM)
+        self.assertEqual(original.counts(), actual.counts())
+        self.assertEqual(original.thread_units, actual.thread_units)
+        self.assertEqual(original.end_xy, actual.end_xy)
+        self.assertEqual(original.events[3:], actual.events[3:])
+        self.assertEqual(original.events[0], actual.events[0])
+        void = Polygon([(0,-29),(36,-29),(36,29),(0,29)])
+        def cycle(b):
+            pts = [(v.x,v.y) for v in b.events[:4]]
+            self.assertEqual(pts[0],pts[-1])
+            self.assertEqual([math.dist(a,z) for a,z in zip(pts,pts[1:])], [5,5,math.sqrt(20)])
+            return LineString(pts)
+        self.assertTrue(cycle(original).intersects(void))
+        self.assertFalse(cycle(actual).intersects(void))
+        ev = [replace(e,region_id=-3) if isinstance(e,Penetration) else e for e in original.events]
+        _orient_hole_locks(ev,plan,SCALE,{-3:1})
+        self.assertEqual([(t.x,t.y) for t in ev[:4]],[(t.x,t.y) for t in actual.events[:4]])
+
     def test_ordinary_stitch_movement_and_coordinates(self):
         plan = _plan([Stitch(50, 50, 60, 50, 0, KIND_TATAMI, 1, 1)],
                      [_region(1, 0, (40, 40, 70, 60))])

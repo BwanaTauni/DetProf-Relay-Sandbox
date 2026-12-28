@@ -98,20 +98,24 @@ def _row_jitter(row_idx: int, rid: int) -> float:
     h = ((h ^ (h >> 13)) * 1274126177) & 0xFFFFFFFF
     return ((h & 0xFF) / 255.0 - 0.5) * 0.06
 
+def _tatami_edge(reg, kind, scale):
+    return [Stitch(s.x0, s.y0, s.x1, s.y1, s.color_id, kind,
+                   scale.cells(0.5 * LEGACY_MM_PER_PX), s.region_id)
+            for s in _bean(reg, pitch=scale.cells(3.0 * LEGACY_MM_PER_PX),
+                           width=scale.cells(0.5 * LEGACY_MM_PER_PX))[::3]] \
+        if kind == KIND_TATAMI else []
+
+
 def generate_tatami(reg: Region, row_pitch: float, stitch_len: float,
                     stagger: tuple[float, ...], pull_comp: float, width: float,
                     angle: float | None = None, kind: int = KIND_TATAMI,
-                    scale: PhysicalScale | None = None) -> list[Stitch]:
+                    scale: PhysicalScale | None = None, *, span_joints: set[int] | None = None) -> list[Stitch]:
     """Add a boundary running stitch, then fill with staggered tatami.
 
     Pitch/length/pull/width are in grid cells; physical floors convert through
     ``scale`` (legacy compatibility default when omitted, W2B)."""
     scale = scale or PhysicalScale(LEGACY_MM_PER_PX)
-    edge = [Stitch(s.x0, s.y0, s.x1, s.y1, s.color_id, kind,
-                   scale.cells(0.5 * LEGACY_MM_PER_PX), s.region_id)
-            for s in _bean(reg, pitch=scale.cells(3.0 * LEGACY_MM_PER_PX),
-                           width=scale.cells(0.5 * LEGACY_MM_PER_PX))[::3]] \
-        if kind == KIND_TATAMI else []
+    edge = _tatami_edge(reg, kind, scale)
     ang = reg.stitch_angle if angle is None else angle
     vx, vy = math.cos(ang), math.sin(ang)
     ux, uy = -vy, vx
@@ -127,15 +131,23 @@ def generate_tatami(reg: Region, row_pitch: float, stitch_len: float,
         spans = _scan_row_spans(mask, bw, bh, ox, oy, vx, vy)
         phase = (stagger[ridx % n_stag] + _row_jitter(ridx, reg.rid)) * stitch_len
         row_out: list[Stitch] = []
+        joints = []
         for va, vb in spans:
             if vb - va < scale.cells(1.1 * LEGACY_MM_PER_PX):
                 continue
             sa, sb = va - pull_comp, vb + pull_comp
+            first = len(row_out)
             for a, b in _split_span(sa, sb, stitch_len, phase, min_seg):
                 sw = min(width, max(scale.cells(0.7 * LEGACY_MM_PER_PX), (b - a) * 0.78))
                 row_out.append(Stitch(x0 + ox + a * vx, y0 + oy + a * vy,
                                       x0 + ox + b * vx, y0 + oy + b * vy,
                                       reg.color_id, kind, sw, reg.rid))
+            if span_joints is not None:
+                joints.extend(range(first + 1, len(row_out)))
+        if span_joints is not None:
+            # Index of the second stitch at each interior cut. Never infer this from compensated caps.
+            offset = len(edge) + len(stitches)
+            span_joints.update(offset + (len(row_out)-i if ridx & 1 else i) for i in joints)
         if ridx & 1:
             row_out = [Stitch(s.x1, s.y1, s.x0, s.y0, s.color_id, s.kind, s.width, s.region_id)
                        for s in reversed(row_out)]

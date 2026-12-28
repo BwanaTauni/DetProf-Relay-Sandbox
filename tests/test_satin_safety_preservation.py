@@ -63,6 +63,31 @@ class SafetyUnitTests(unittest.TestCase):
         self.assertEqual(pieces[0].x0, 0.0)
         self.assertAlmostEqual(pieces[-1].x1, length_cells)
 
+    def test_underlay_bridge_across_open_arc(self):
+        from shapely.geometry import LineString, Polygon
+        axis = [(7*math.cos(i*.05), 7*math.sin(i*.05)) for i in range(64)]
+        arc = LineString(axis).buffer(1.3, cap_style=2, join_style=2)
+        x, y, xmax, ymax = arc.bounds
+        w, h = round((xmax-x)*12.5), round((ymax-y)*12.5)
+        points = " ".join(f"{(a-x)*10},{(b-y)*10}" for a, b in arc.exterior.coords)
+        svg = (f'<svg width="{w}" height="{h}" viewBox="0 0 {w} {h}">'
+               f'<polygon fill="#aa2211" points="{points}"/></svg>')
+        cfg = StitchConfig(mm_per_px=.1, scale_provenance="caller", satin_max_hw=2.2,
+                           satin_pitch=.4, satin_width=.524, underlay=True)
+        plan = plan_embroidery(svg, cfg)
+        self.assertEqual(len(plan.regions), 1)
+        self.assertTrue(any(s.kind == KIND_SATIN for s in plan.stitches))
+        self.assertEqual(machine_stitches(plan), plan.stitches)
+        from src.embroidery.machine_plan import Jump
+        allowed = Polygon(plan.regions[0].outline[0]).buffer(5)
+        last = (plan.width/2, plan.height/2)
+        for e in build_machine_plan(plan).events:
+            if isinstance(e, (Penetration, Jump)):
+                point = (plan.width/2 + e.x, plan.height/2 - e.y)
+                if isinstance(e, Penetration) and e.via == "stitch":
+                    self.assertTrue(allowed.covers(LineString([last, point])))
+                last = point
+
     def test_corner_fan_still_inserted(self):
         def bar(cx, cy):
             return Stitch(cx - 2, cy - 2, cx + 2, cy + 2, 0, KIND_SATIN, 1.1, 0)

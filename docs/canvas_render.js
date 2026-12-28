@@ -105,6 +105,10 @@
   }
 
   function paintFabric(R) {
+    if (R.mode === 'line') {
+      R.ctx.fillStyle = FABRIC; R.ctx.fillRect(0, 0, R.w, R.h);
+      return;
+    }
     if (!R.weave) {
       const tile = document.createElement('canvas');
       tile.width = 6; tile.height = 6;
@@ -163,8 +167,9 @@
       ctx.restore(); return;
     }
     const volumetric = R.mode === 'photo';
-    if (R.layers.underlay) paintGroups(R, R.cache.underlay, 0.45, R.threadWidth * 0.8, false);
-    if (R.layers.stitches) paintGroups(R, R.cache.stitch, 1, R.threadWidth, volumetric);
+    const width = volumetric ? R.threadWidth : 1 / R.s;
+    if (R.layers.underlay) paintGroups(R, R.cache.underlay, 0.45, width * 0.8, false);
+    if (R.layers.stitches) paintGroups(R, R.cache.stitch, 1, width, volumetric);
   }
 
   function paintOverlays(R) {
@@ -264,23 +269,42 @@
     c.style.touchAction = 'none';
     c.addEventListener('wheel', e => {
       e.preventDefault();
+      if (R.drag || R.dead) return;
       const p = localPoint(R, e);
       zoomAt(R, Math.exp(-e.deltaY * 0.0015), p.x, p.y);
       markDirty(R);
     }, { passive: false });
+    function finish(e, cancel) {
+      if (R.tool && e) e.stopPropagation();
+      const g = R.drag;
+      if (!g || (e && g.id !== e.pointerId)) return;
+      R.drag = null;
+      if (c.hasPointerCapture?.(g.id)) c.releasePointerCapture(g.id);
+      if (g.edit) g.edit.end(cancel, e);
+      c.style.cursor = '';
+    }
+    R.cancel = () => finish(null, true);
     c.addEventListener('pointerdown', e => {
-      R.drag = { id: e.pointerId, x: e.clientX, y: e.clientY };
+      // The editor owns the entire stream, including the click on release.
+      if (R.tool) e.stopPropagation();
+      if (R.dead || R.drag || (e.button !== 0 && e.button !== 1)) return;
+      const edit = R.tool?.(e);
+      R.drag = { id: e.pointerId, x: e.clientX, y: e.clientY, edit };
       c.setPointerCapture(e.pointerId);
+      c.style.cursor = edit ? 'crosshair' : 'grabbing';
     });
     c.addEventListener('pointermove', e => {
-      if (!R.drag || R.drag.id !== e.pointerId) return;
-      R.tx += e.clientX - R.drag.x; R.ty += e.clientY - R.drag.y;
-      R.drag.x = e.clientX; R.drag.y = e.clientY;
+      const g = R.drag;
+      if (!g || g.id !== e.pointerId) return;
+      if (g.edit) return g.edit.move(e);
+      R.tx += e.clientX - g.x; R.ty += e.clientY - g.y;
+      g.x = e.clientX; g.y = e.clientY;
       R.touched = true; markDirty(R);
     });
-    const end = e => { if (R.drag && R.drag.id === e.pointerId) R.drag = null; };
-    c.addEventListener('pointerup', end);
-    c.addEventListener('pointercancel', end);
+    c.addEventListener('pointerup', e => finish(e, false));
+    c.addEventListener('pointercancel', e => finish(e, true));
+    c.addEventListener('lostpointercapture', e => finish(e, true));
+    root.addEventListener?.('blur', R.cancel);
   }
 
   function createRenderer(canvas, options) {
@@ -293,7 +317,10 @@
     };
     attachInput(R);
     const api = {
+      setPointerTool(tool) { R.cancel(); R.tool = tool; },
+      cancelPointer() { R.cancel(); },
       setData(data, preserveView = false) {
+        R.cancel();
         const d = data || {};
         const previous = preserveView && R.cache && R.cssW && R.fit ? {
           x: (R.cssW/2-R.tx)/(R.s*R.w), y: (R.cssH/2-R.ty)/(R.s*R.h),
@@ -309,7 +336,10 @@
         paintFrame(R);
       },
       setLayers(patch) { Object.assign(R.layers, patch || {}); paintFrame(R); },
-      setMode(mode) { R.mode = mode === 'dst' ? 'dst' : 'photo'; selectCache(R); paintFrame(R); },
+      setMode(mode) {
+        R.cancel(); R.mode = ['line', 'dst'].includes(mode) ? mode : 'photo';
+        selectCache(R); paintFrame(R);
+      },
       setSplit(frac) {
         R.split = frac === null || frac === undefined ? null : Math.min(1, Math.max(0, frac));
         paintFrame(R);
@@ -320,6 +350,7 @@
       getView() { return { scale: R.s, tx: R.tx, ty: R.ty, fit: R.fit }; },
       redraw() { paintFrame(R); },
       destroy() {
+        R.cancel(); root.removeEventListener?.('blur', R.cancel);
         R.dead = true;
         if (R.raf) root.cancelAnimationFrame(R.raf);
         if (R.ro) R.ro.disconnect();
@@ -336,3 +367,48 @@
   root.DetProfCanvas = DetProfCanvas;
   if (typeof module !== 'undefined' && module.exports) module.exports = DetProfCanvas;
 })(typeof window !== 'undefined' ? window : globalThis);
+
+function drawSelectedContour(ctx,r) {
+  if(!r.thumbnail?.length)return;
+  const scale=S.dpr*S.zoom; ctx.strokeStyle=r.enabled?'#ffe37d':'#ff6f78';
+  ctx.fillStyle=ctx.strokeStyle;ctx.lineWidth=1.5/scale;ctx.setLineDash([]);
+  r.thumbnail.forEach(ring=>{if(ring.length<2)return;ctx.beginPath();
+    ring.forEach((p,i)=>i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]));
+    ctx.closePath();ctx.stroke();ring.forEach(p=>{ctx.beginPath();
+      ctx.arc(p[0],p[1],2/scale,0,Math.PI*2);ctx.fill();});});
+}
+function drawNodes(ctx,r) {
+  const size=3/(S.dpr*S.zoom); ctx.fillStyle='#ffd166';
+  r.thumbnail?.forEach(g=>g.forEach(p=>
+    ctx.fillRect(p[0]-size/2,p[1]-size/2,size,size)));
+}
+function drawObjectThumb(canvas, selected) {
+  const ctx=canvas.getContext('2d'), sx=canvas.width/S.width, sy=canvas.height/S.height;
+  ctx.clearRect(0,0,canvas.width,canvas.height); ctx.lineJoin='round';
+  S.regions.forEach(r=>(r.thumbnail||[]).forEach(ring=>{
+    if(ring.length<3)return; ctx.beginPath();
+    ring.forEach((p,i)=>i?ctx.lineTo(p[0]*sx,p[1]*sy):ctx.moveTo(p[0]*sx,p[1]*sy));
+    ctx.closePath(); ctx.fillStyle=r.id===selected?'#ffd166':'#526174';
+    ctx.globalAlpha=r.id===selected?1:.48; ctx.fill(); })); ctx.globalAlpha=1;
+}
+function dstPoint(x,y,wm,hm) {
+  return [(x/10/wm+.5)*S.width,(.5-y/10/hm)*S.height];
+}
+function drawDstPaths(ctx) {
+  const wm=Number($('widthMm').value)||92,hm=Number($('heightMm').value)||61;
+  const px=1/(S.dpr*S.zoom);ctx.lineWidth=px;ctx.lineCap='round';
+  ctx.strokeStyle='rgba(255,191,105,.45)';ctx.globalAlpha=.55;
+  ctx.setLineDash([3*px,3*px]);
+  S.dstEvents.filter(p=>['jump','trim'].includes(p.kind)).forEach(p=>{
+    const [x0,y0]=dstPoint(p.x0,p.y0,wm,hm),[x1,y1]=dstPoint(p.x1,p.y1,wm,hm);
+    ctx.beginPath();ctx.moveTo(x0,y0);ctx.lineTo(x1,y1);ctx.stroke();
+  });
+  ctx.globalAlpha=1;ctx.setLineDash([]);
+  S.dstPaths.forEach(p=>{
+    const [x0,y0]=dstPoint(p.x0,p.y0,wm,hm),[x1,y1]=dstPoint(p.x1,p.y1,wm,hm);
+    ctx.strokeStyle=S.palette[p.color]||'#61e7c0';
+    ctx.beginPath();ctx.moveTo(x0,y0);ctx.lineTo(x1,y1);ctx.stroke();
+    ctx.fillStyle=ctx.strokeStyle;ctx.beginPath();
+    ctx.arc(x1,y1,1.2*px,0,Math.PI*2);ctx.fill();
+  });
+}
