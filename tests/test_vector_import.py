@@ -116,3 +116,40 @@ class VectorFrames(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+class LocalSvgUseTests(unittest.TestCase):
+    def test_local_svg_use_instances_and_rejections(self):
+        from src.web.api import ApiState, load_file
+
+        def load(body):
+            svg = '<svg xmlns="http://www.w3.org/2000/svg" width="30mm" height="20mm" viewBox="0 0 300 200">'
+            state = ApiState()
+            load_file(state, {"filename": "use.svg", "file": svg + body + "</svg>"})
+            return state.plan
+
+        defs = '<defs><path id="p" d="M0 0H60V40H0Z"/></defs>'
+        plan = load(defs + '<g fill="red"><use href="#p" x="20" y="20"/></g>'
+                    '<use href="#p" transform="translate(160 100)" fill="blue"/>')
+        assert [(r.shape_id, r.rgb) for r in plan.regions] == [(0, (255, 0, 0)), (1, (0, 0, 255))]
+        assert load(defs.replace('id="p"', 'id="p" fill="blue"') +
+                    '<use href="#p" x="20" y="20" fill="red"/>').regions[0].rgb == (0, 0, 255)
+        deep = "".join(f'<use id="u{i}" href="#u{i+1}"/>' for i in range(18))
+        for bad in ('<use href="https://example.invalid/a.svg#p"/>', '<use href="#missing"/>',
+                    '<use id="u" href="#u"/>', '<defs>' + deep + '</defs><use href="#u0"/>',
+                    '<defs><symbol id="s"/></defs><use href="#s"/>', defs + '<use href="#p"/>' * 1025):
+            with self.assertRaisesRegex(ValueError, "SVG use"):
+                load(bad)
+
+        from unittest.mock import patch
+
+        symbol = '<symbol id="s"><path d="M0 0H60V40H0Z"/></symbol>'
+        group = '<defs><g id="g">' + symbol + '</g></defs>'
+        self.assertEqual(len(load(group + '<use href="#g"/>' + defs + '<use href="#p" fill="red"/>').regions), 1)
+        with self.assertRaisesRegex(ValueError, "target missing or unsupported"):
+            load(group.replace("</g>", '<use href="#s"/></g>') + '<use href="#g"/>')
+
+        subtree = '<defs><g id="g"><g/><path d="M0 0H60V40H0Z"/></g></defs>'
+        with patch("src.embroidery.svg_io._USE_NODE_LIMIT", 2):
+            with self.assertRaisesRegex(ValueError, "expanded node limit"):
+                load(subtree + '<use href="#g"/>')
+            self.assertEqual(len(load('<g><g/><path fill="red" d="M0 0H60V40H0Z"/></g>').regions), 1)

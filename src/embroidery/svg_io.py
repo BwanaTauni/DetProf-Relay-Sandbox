@@ -377,9 +377,12 @@ def _walk_primitive(elem, tag, st, fill, stroke, rule, mat, flat_tol, gradients,
     tf = [tuple((a * x + c * y + e, b * x + d * y + f) for x, y in r) for r in polys]
     _fill_item(_resolve_fill(fill, gradients), tf, rule, canvas, out)
     _stroke_item(elem, st, stroke, gradients, tf, math.sqrt(abs(a * d - b * c)), out)
-def _walk(elem, pmat, fill, stroke, rule, op, flat_tol, gradients, canvas, out) -> None:
+_USE_NODE_LIMIT = 1024 * 16  # Allow sixteen visited nodes per reference at the total reference limit.
+def _walk(elem, pmat, fill, stroke, rule, op, flat_tol, gradients, canvas, out, refs, stack=()) -> None:
     """Depth-first walk in document order: groups inherit fill, stroke and fill rule.
     `display="none"` is skipped and an accumulated opacity below 0.08 is invisible."""
+    if stack and next(refs[2], None) is None:
+        raise ValueError("SVG use expanded node limit")
     tag = elem.tag.rsplit("}", 1)[-1]
     if tag in _SKIP: return
     st = _parse_style(elem.attrib.get("style", ""))
@@ -390,11 +393,25 @@ def _walk(elem, pmat, fill, stroke, rule, op, flat_tol, gradients, canvas, out) 
     fill = st.get("fill", elem.get("fill", fill)); stroke = st.get("stroke", elem.get("stroke", stroke))
     declared = st.get("fill-rule", elem.get("fill-rule", rule))
     rule = FILL_RULE_EVENODD if declared == FILL_RULE_EVENODD else FILL_RULE_NONZERO
+    if tag == "use":
+        ids, budget, _ = refs
+        href = elem.get("href", elem.get("{http://www.w3.org/1999/xlink}href", ""))
+        if not href.startswith("#") or not href[1:]:
+            raise ValueError("SVG use requires a local fragment")
+        target = ids.get(href[1:])
+        if target is None or target.tag.rsplit("}", 1)[-1] not in (*_SHAPES, "g", "use"):
+            raise ValueError("SVG use target missing or unsupported")
+        if href in stack or len(stack) >= 16 or budget[0] <= 0:
+            raise ValueError("SVG use cycle or expansion limit")
+        budget[0] -= 1
+        mat = _mat_mul(mat, (1, 0, 0, 1, parse_length(elem.get("x"), 0), parse_length(elem.get("y"), 0)))
+        _walk(target, mat, fill, stroke, rule, op, flat_tol, gradients, canvas, out, refs, (*stack, href))
+        return
     if tag in _SHAPES:
         _walk_primitive(elem, tag, st, fill, stroke, rule, mat, flat_tol, gradients, canvas, out)
         return
     for child in elem:
-        _walk(child, mat, fill, stroke, rule, op, flat_tol, gradients, canvas, out)
+        _walk(child, mat, fill, stroke, rule, op, flat_tol, gradients, canvas, out, refs, stack)
 # --- document --------------------------------------------------------------------------
 def _sanitize_svg(text: str) -> str:
     """Drop BOM, NUL and zero-width characters and anything after the closing svg tag."""
@@ -415,8 +432,9 @@ def paint_items(svg_text: str, flat_tol: float = 0.25) -> tuple[float, float, li
     ox, oy, width, height = _canvas_box(root)
     out: list[PaintItem] = []
     curve_tol = min(flat_tol, min(width, height) / 1200.0 * 0.25)
+    refs = ({e.get("id"): e for e in root.iter() if e.get("id")}, [1024], iter(range(_USE_NODE_LIMIT)))
     _walk(root, (1.0, 0.0, 0.0, 1.0, -ox, -oy), None, None, _root_rule(root), 1.0,
-          curve_tol, _gradient_colors(root), (width, height), out)
+          curve_tol, _gradient_colors(root), (width, height), out, refs)
     return width, height, out
 def _document_from(width: float, height: float, raw: list[PaintItem]) -> SvgDocument:
     """Paint items -> shapes: the palette keeps the order of the first paint of a colour."""
