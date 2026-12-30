@@ -1,8 +1,8 @@
 {
- "wave": "CODE:launch_web.bat,MAP.md",
- "opened": "2026-12-30T02:24:30+00:00",
+ "wave": "CODE:tests/test_integration_scale.py,MAP.md",
+ "opened": "2026-12-30T02:30:10+00:00",
  "allow": [
-  "launch_web.bat",
+  "tests/test_integration_scale.py",
   "MAP.md"
  ],
  "snapshot": {
@@ -13,7 +13,7 @@
   "AGENT.md": "2c9f021dfc59ac68190073fab62aeecd911b6b04d535b5b13c5bbc7786e1a70a",
   "AGENTS.md": "d41e343a3d8cfd7954f0cbc552c4221407455776989dbea429d217e4ae86a0da",
   "CONSTITUTION.md": "cbadfe6762a4ce853093226a6d5c9821bdf8804a328a45966bdd67823d612b23",
-  "MAP.md": "64d94255bb2c3f0b0de5974cc742eb8549593fe6fcd772a264d175dd1668d0e9",
+  "MAP.md": "ace398782e27969b7617362f053237b709bec837338416def4e1ddb07717ce47",
   "README.md": "5c52594ffcc8a8bc3228205ba2e5159fec856ab9cfddf7d7b75ff1e0c8c96f1f",
   "contracts/REGISTRY.json": "b3db3e60a72e3f5c6bbf5f7f7b3d5ff2a88f7753842a4bb37353046a5cf483c0",
   "demo/MAP.md": "fe291c088be149774ba9a98a2b976ba60de97011ef02628da143989bf8a9ee8b",
@@ -69,11 +69,11 @@
   "docs/ARCHITECTURE.md": "122321a040dde4f7c422e15c8ac542185be1135a1cbbdd9bfb4c6a58b40dc5c4",
   "docs/CAD_ROADMAP.md": "9e667f8ac83a0700e95cb31f42b9035bb4c9342a805ce3c11739d607b77183ca",
   "docs/HISTORY_CONSTITUTION_v31.md": "5a7f5d0c828bc5e97ab8d451304c80c45b8479597f79b6199c1c710238f40afb",
-  "docs/app.js": "a9f8aaea4a36a7f9e86b5e2b7ff13db363252e0cf40af597de1f5ae9bccc5fce",
+  "docs/app.js": "4dcf3f37c8edef4b5c48ce4b04b308e2606dff4ffc49f70136cf693246075f12",
   "docs/canvas_render.js": "64a3a2e7fbe9b58b08bb2f053ad062e89cd11feda04bbfbaf3616c5aa54d05b6",
   "docs/drawing.js": "e4afb0d3fda46a7e2af8578bdce2c9bc44dcc28b0322aa759843678a81c9ec2c",
   "docs/editor.js": "2fe61106930dbcc6f98bdb821dd2a9b845843cf7aa15b8b473400d734e6182dd",
-  "docs/index.html": "2a2f4bbeed4ef825ce8bed98a2574c4b7f6fea6e5885962c171d2dd77420a254",
+  "docs/index.html": "a3e5feaf8725e9cde5a978ffd671174e6f83c4a90ad6c47d24e98d99a3df091d",
   "docs/preflight.js": "21eaa548dace3f57016d87c42be5ea80a106dcfa62db7978137496614f6cba1a",
   "docs/style.css": "3797990ff116f6698ed88052e1dc658944a38880689e236362eee5c92bc31731",
   "fixtures/_stand/01.json": "5cec3e922fbc890c7e5753626c5befc8a19af9a31d753e2daade553051222fa1",
@@ -111,7 +111,7 @@
   "fixtures/showcase_batch/silk-svgrepo-com.svg": "71feec5f8c324929a710524853abf38aa1a667666e96b2aaa8c8284f4f94c369",
   "fixtures/showcase_batch/tastejs.svg": "1a0b6b52aed67825d9b6085d5d0613dda9148ba7e9d79e06d6eabb068a6c324b",
   "fixtures/showcase_batch/vim.svg": "73ed2e150d878c0463247ec9d907a1eda25c3d55c047797f6162443f91d422ad",
-  "launch_web.bat": "593b144c1f5fd88718944d1df4fe723ede5b6e31e9c8c028338e9577224a95a3",
+  "launch_web.bat": "c0e7d6b284c78e8ba13969daa8e465d739ac03c61847322096a31d02adcba827",
   "renders/illuminati.dst": "dd9aa71114b628cdf6c5b053b2621229e42699a5c23ff5f70db6488320ae19e4",
   "renders/showcase/Dragon_test_showcase.md": "f42a10c6c1d0d0a2066a98d5a6b5dd8864dd846a95a41336e5e31b95db0a96e6",
   "renders/showcase/Dragon_test_showcase.zip": "962b9407f1b8fe04d4c15617992d6153496b781b3f4e6b0eeb984253605b1b38",
@@ -141,7 +141,7 @@
   "src/embroidery/machine_import.py": "417ee81e37f3498eb3523c89a81542109ab591f2d44f46bffa359e35e8f636fe",
   "src/embroidery/machine_plan.py": "26fb3e278a8821809303017bf379934fa61aa22fb7f05aad23cbc5454702ec9f",
   "src/embroidery/motifs.py": "4b522b40c8d011cf59ed7d5e45e2984508cd69d991909417b36f8097b568295f",
-  "src/embroidery/plan_helpers.py": "11d258158e47e777cc3ed24a0fc3df17b62b4a49e4fcc50e77520cdf49ebfd07",
+  "src/embroidery/plan_helpers.py": "be28e9e48aa0ea9774fd2c2d5eef45f020c26b0fb7c9126ef0c7368b7ac55e55",
   "src/embroidery/planner.py": "d84712078e17e5e9c10440966781f566ce9d7483acde0d8726f3ddec2910616f",
   "src/embroidery/png_io.py": "818160d441bfa6ea65ec515100dc0082c258c863f4eea25cb3f3a055aedb724b",
   "src/embroidery/rail_locks.py": "e5777f32ab84a44acd0d04ffe55ac1030a86dc6bf8e994e8fd26e4d1710709df",
@@ -173,7 +173,7 @@
   "src/web/server.py": "9eb2a4d78e6041773e2faaa582fa975010b638b87270dc12bbe159640b46e9d4",
   "src/web/styles.css": "fe59bab2e3d689dce586c3873e296da62c6ac5aadf36fa1e67721b053f4356ec",
   "src/web/supabase_migration_v2.sql": "360b321f6795658ea396e3708c17bb5d73994ebc5f850aff04ff4f376a6122d4",
-  "src/web/svg_replan.py": "f2df9aef5d30c606d10a1b6501ab27d94c972c7c72a26dfb5ea69bf2158ad6de",
+  "src/web/svg_replan.py": "b96801a0fdd2bae59d0bd5112b6890eed9c5d685ec62e9bcb4a63fbde28de5f2",
   "src/web/themes.css": "f71cc3da06130a591cdbc88e7a5fd8aa8f768c2a76dee8d3d0a74a101cec1e09",
   "src/web/ui.js": "e67e1e49988ad089e078dd0c707924972b32d841cf8b2fe19bc20514ec5e78b4",
   "src/web/vector_plan.py": "8306613c1eb43e2135e0d383d44be3c034d469ba4c349d4e2ab689bda70ed191",
@@ -214,6 +214,6 @@
  },
  "backed": [
   "MAP.md",
-  "launch_web.bat"
+  "tests/test_integration_scale.py"
  ]
 }

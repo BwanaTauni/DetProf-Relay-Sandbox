@@ -29,14 +29,14 @@ U emb_satin src/embroidery/satin.py - 247 -> raid:off bud:- entry:no nb:emb_regi
 U emb_tatami src/embroidery/tatami.py - 212 -> raid:off bud:- entry:no nb:emb_regions,emb_satin,emb_motifs,emb_planner
 U emb_motifs src/embroidery/motifs.py - 226 -> raid:off bud:- entry:no nb:emb_regions,emb_satin,emb_tatami,emb_planner,web_api
 U emb_planner src/embroidery/planner.py - 336 -> raid:off bud:- entry:no nb:emb_svg_io,emb_png_io,emb_regions,emb_satin,emb_tatami,emb_motifs,emb_renderer,emb_cli,emb_dst_io,emb_tracer,emb_plan_helpers,emb_satin_safety,web_drawing
-U emb_plan_helpers src/embroidery/plan_helpers.py - 209 -> raid:off bud:- entry:no nb:emb_regions,emb_satin,emb_tatami,emb_motifs
+U emb_plan_helpers src/embroidery/plan_helpers.py - 213 -> raid:off bud:- entry:no nb:emb_regions,emb_satin,emb_tatami,emb_motifs
 U emb_tracer src/embroidery/tracer.py - 88 -> raid:off bud:- entry:no nb:emb_planner
 U emb_dst_io src/embroidery/dst_io.py - 383 -> raid:off bud:- entry:no nb:emb_planner,emb_cli,emb_machine_plan
 U emb_shader src/embroidery/shader.py - 197 -> raid:off bud:- entry:no nb:emb_svg_io,emb_renderer,emb_cli
 U emb_renderer src/embroidery/renderer.py - 318 -> raid:off bud:- entry:no nb:emb_planner,emb_png_io,emb_satin,emb_shader,emb_cli
 U emb_cli src/embroidery/cli.py - 194 -> raid:off bud:- entry:yes nb:emb_planner,emb_renderer,emb_shader,emb_svg_io,emb_dst_io,emb_regions
 U web_api src/web/api.py - 441 -> raid:off bud:- entry:no nb:emb_dst_io,emb_regions,emb_planner,emb_png_io,emb_renderer,emb_shader,emb_svg_io,emb_motifs,emb_satin,web_svg_replan,emb_machine_plan,web_drawing
-U web_svg_replan src/web/svg_replan.py - 386 -> raid:off bud:- entry:no nb:web_api,web_vector_plan,emb_planner,emb_regions,web_drawing
+U web_svg_replan src/web/svg_replan.py - 394 -> raid:off bud:- entry:no nb:web_api,web_vector_plan,emb_planner,emb_regions,web_drawing
 U web_vector_plan src/web/vector_plan.py - 201 -> raid:off bud:- entry:no nb:emb_planner,web_svg_replan,emb_regions
 U web_server src/web/server.py - 208 -> raid:off bud:- entry:yes nb:web_api,emb_planner
 U web_app docs/app.js - 450 -> raid:off bud:- entry:yes nb:-

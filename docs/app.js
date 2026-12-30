@@ -5,16 +5,14 @@ const S = {regions: [], spools: [], width: 640, height: 420, thumbFrame: null, s
   viewMode: 'line', dstPaths: [], dstEvents: [], palette: [], dpr: 1,
   plan: null, machineKey: null, overlayKey: '', renderAbort: null};
 // W32: HUD-бейдж — файл, задача, viewBox→мм, слои, последняя ошибка (клик — развернуть)
-const HUD = {file: '—', job: '—', jobStatus: '—', err: '', compact: true};
-const JOB_POLL_MS = 150;
+const HUD = {file: '—', job: '—', jobStatus: '—', err: '', compact: true}; const JOB_POLL_MS = 150;
 const demoRegions = [
   {id:1,color:'#38b58b',type:'tatami',angle:-45,bbox:[90,80,550,350],area:3,enabled:true},
   {id:2,color:'#f0bd58',type:'satin_straight',angle:0,bbox:[230,206,306,282],area:1,enabled:true},
   {id:3,color:'#e7edf5',type:'satin_straight',angle:0,bbox:[360,250,450,278],area:2,enabled:true}
 ];
 let renderer = null; // W38: единый нативный Canvas (docs/canvas_render.js)
-const $url = text => 'data:image/svg+xml;base64,' +
-  btoa(unescape(encodeURIComponent(text)));
+const $url = text => 'data:image/svg+xml;base64,' + btoa(unescape(encodeURIComponent(text)));
 const status = t => $('statusText').textContent = t;
 async function post(path, body, signal) {
   const res = await fetch(path, {method: 'POST', headers: {'Content-Type': 'application/json'},
@@ -26,11 +24,9 @@ async function post(path, body, signal) {
 // W06: отмена рендера — AbortController на каждый запрос; задача на сервере отменяется через cancel.
 function cancelRender() { if (S.renderAbort) { S.renderAbort.abort(); S.renderAbort = null;
   $('techSummary').textContent='Нужен пересчёт'; window.reviewB?.(); } }
-// W29: очистка буферов прошлого файла
 function cancelDst() { S.dstPaths = []; S.dstEvents = []; }
 async function runJob(op, payload, signal) {
-  const job = await post('/api/jobs', {op, payload}, signal);
-  hudSet({job: job.id, jobStatus: job.status, err: ''});
+  const job = await post('/api/jobs', {op, payload}, signal); hudSet({job:job.id,jobStatus:job.status,err:''});
   const onAbort = () => fetch(`/api/jobs/${job.id}/cancel`, {method: 'POST'}).catch(() => {});
   signal.addEventListener('abort', onAbort, {once: true});
   try {
@@ -74,7 +70,6 @@ function demoPlan() {
       polygons: [[[0, 0], [640, 0], [640, 420], [0, 420]]]}],
     regions: demoRegions.map(r => ({...r})), stitches: demoStitches()};
 }
-// W38: один вызов подаёт план в Canvas; слои и Before/After настраиваются локально
 function setPlan(plan, preserveView = false) {
   S.plan = plan; S.palette = plan.palette || []; S.width = plan.width; S.height = plan.height;
   window.reviewB?.();
@@ -195,7 +190,7 @@ function requestData() {
     width_mm:Number($('widthMm').value),height_mm:Number($('heightMm').value),
     material:$('material').value,texture:$('texture').value,
     density:Number($('density').value),pull_comp:Number($('pullComp').value),
-    thread_width_mm:Number($('threadWidth').value),spool_order:S.spools,
+    pull_comp_override:$('pullOverride').checked,thread_width_mm:Number($('threadWidth').value),spool_order:S.spools,
     quality:$('qualityMode')?.value||'fast',layer:currentLayer()}; }
 // Only geometry and machine parameters matter for preview freshness, not visual layers.
 function machineDataKey(payload = requestData()) {
@@ -358,6 +353,11 @@ function markMode(mode) {
     button.setAttribute('aria-pressed', String(mode === name));
   }
 }
+function bindPullControl() {
+  const slider=$('pullComp'),manual=$('pullOverride'),label=$('pullValue');
+  const sync=()=>label.textContent=manual.checked?`${slider.value} мм`:'По ткани';
+  slider.oninput=()=>{manual.checked=true;sync();};
+  manual.onchange=()=>{sync();renderNow().catch(e=>status(e.message));};sync();}
 function bind() {
   document.querySelector('.panel-note span:last-child').textContent =
     'Клик по области на холсте выделяет объект.';
@@ -401,7 +401,7 @@ function bind() {
   $('stitchType').onchange = () => { const r = S.regions.find(x => x.id === S.selected);
     if (setStitchType(r,$('stitchType').value)) { drawAreas(); renderNow(); } else drawAreas(); };
   $('density').oninput = e => $('densityValue').textContent = `${e.target.value} px`;
-  $('pullComp').oninput = e => $('pullValue').textContent = `${e.target.value} мм`;
+  bindPullControl();
   window.addEventListener('pagehide', cancelRender);
   bindCanvasPointer(); initQualityControl();
   document.querySelectorAll('[data-export]').forEach(b => b.onclick = () =>

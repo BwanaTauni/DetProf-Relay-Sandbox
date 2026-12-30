@@ -312,10 +312,16 @@ def _digitize_scale(plan, regions, payload, mm_per_px):
     factor=width/.35
     # W2B.1 boundary: UI density/thread widths are legacy working-pixel values at
     # the digitize scale (density slider is labelled in px); config fields are mm,
-    # so convert exactly once here. pull_comp is already mm per the UI and is
-    # superseded by fabric presets in digitize_region.
+    # so convert exactly once here. An explicit pull override is already mm.
+    override=payload.get("pull_comp_override") is True
+    try:
+        pull=float(payload.get("pull_comp",.45))
+    except (TypeError, ValueError) as exc:
+        raise ValueError("pull_comp must be numeric") from exc
+    if override and ("pull_comp" not in payload or not math.isfinite(pull) or not 0<=pull<=1.5):
+        raise ValueError("manual pull_comp must be between 0 and 1.5 mm")
     cfg=StitchConfig(mm_per_px=mm_per_px,material=str(payload.get("material","rayon")),
-        texture=str(payload.get("texture","silky")),pull_comp=float(payload.get("pull_comp",.45)),
+        texture=str(payload.get("texture","silky")),pull_comp=pull,
         tatami_pitch=float(payload.get("density",1.22))*mm_per_px,
         tatami_width=1.46*factor*mm_per_px,
         satin_width=1.10*factor*mm_per_px,underlay=False)
@@ -323,14 +329,16 @@ def _digitize_scale(plan, regions, payload, mm_per_px):
     # Older clients supplied just material. Explicit fabric drives compensation
     # while thread material stays available to the renderer and statistics.
     digitizer = cfg
-    if "fabric" in payload:
+    if "fabric" in payload or override:
         from types import SimpleNamespace
         # vars(cfg) omits the scale property. Keep the source provenance even
         # when an explicit grid happens to equal the legacy default.
         source_scale = getattr(plan, "scale", None)
         scale = (PhysicalScale(mm_per_px, source_scale.provenance)
                  if isinstance(source_scale, PhysicalScale) else cfg.scale)
-        digitizer = SimpleNamespace(**vars(cfg), scale=scale, fabric=str(payload["fabric"]))
+        digitizer = SimpleNamespace(**vars(cfg), scale=scale, pull_comp_override=override)
+        if "fabric" in payload:
+            digitizer.fabric=str(payload["fabric"])
     stitches=[s for r in ordered for s in _digitize_region(r,digitizer)]
     sx=float(payload.get("width_mm",plan.width*cfg.mm_per_px))/max(1,plan.width*cfg.mm_per_px)
     sy=float(payload.get("height_mm",plan.height*cfg.mm_per_px))/max(1,plan.height*cfg.mm_per_px)

@@ -145,6 +145,10 @@ def _grid_config(cfg):
         scale = PhysicalScale(cfg.mm_per_px,
                               getattr(cfg, "scale_provenance", "assumed"))
     pull_mm, push_mm = fabric_compensation(cfg)
+    if getattr(cfg, "pull_comp_override", False) is True:
+        pull_mm = float(cfg.pull_comp)
+        if not math.isfinite(pull_mm) or not 0 <= pull_mm <= 1.5:
+            raise ValueError("manual pull_comp must be between 0 and 1.5 mm")
     cfg = SimpleNamespace(**vars(cfg))
     cfg.pull_comp = scale.cells(pull_mm)
     cfg.tatami_pitch = scale.cells(cfg.tatami_pitch)
