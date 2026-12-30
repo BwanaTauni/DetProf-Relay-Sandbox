@@ -19,7 +19,24 @@ function initFabricPreset(){const label=document.createElement('label');label.cl
   const mode=Object.assign(document.createElement('select'),{id:'digitizerMode'});
   mode.innerHTML='<option value="manual">Ручной режим</option>'+
     '<option value="auto">Умный авто-дигитайзер</option>';
-  label.after(mode);mode.onchange=select.onchange=()=>renderNow().catch(e=>status(e.message));}
+  label.after(mode);select.onchange=()=>renderNow().catch(e=>status(e.message));
+  mode.onchange=()=>{syncAutoTypes({regions:[]});drawAreas();select.onchange();};
+  const pin=Object.assign(document.createElement('input'),{id:'typePin',type:'checkbox',disabled:true});
+  const field=document.createElement('label');field.className='field';
+  field.append(pin,' Закрепить выбранный застил в авто');$('stitchType').parentElement.after(field);
+  pin.onchange=()=>{const r=S.regions.find(x=>x.id===S.selected);
+    if(r){if(pin.checked&&!setStitchType(r,displayedType(r)))return drawAreas();
+      if(!pin.checked)r.type_override=false;renderNow().catch(e=>status(e.message));}};}
+let autoTypes=new WeakMap();
+function syncAutoTypes(plan) {
+  autoTypes=new WeakMap();if($('digitizerMode').value!=='auto')return;
+  for(const r of S.regions){const same=x=>x.shape_id===r.shape_id, matches=plan.regions.filter(same);
+    if(r.shape_id!=null&&matches.length===1&&S.regions.filter(same).length===1&&matches[0].color===r.color)
+      autoTypes.set(r,matches[0].type);}
+}
+function displayedType(r){return $('digitizerMode').value==='auto'?autoTypes.get(r)||'':r.type;}
+function canChooseType(r){return !!r&&($('digitizerMode').value!=='auto'||autoTypes.has(r));}
+function setStitchType(r,type){if(!canChooseType(r)||!type)return false;r.type=type;r.type_override=true;return true;}
 function regionLabel(r) {
   if(r.is_background)return 'Фон (выкл.)';
   const [red,green,blue]=String(r.color||'').match(/[a-f0-9]{2}/gi)||[];
@@ -27,10 +44,15 @@ function regionLabel(r) {
   const color=rgb[0]>150&&rgb[1]>85&&rgb[2]<150?'Золотой':
     rgb[0]>90&&rgb[1]<85&&rgb[2]<130?'Бордовый':'Нить';
   const type={tatami:'Татами',satin_straight:'Гладь',
-    satin_curved:'Криволинейная гладь'}[r.type]||r.type;
+    satin_curved:'Криволинейная гладь'}[displayedType(r)]||displayedType(r)||'Авто · неизвестно';
   return `${color} · ${type}`;
 }
 function drawAreas() {
+  const pin=$('typePin'), selected=S.regions.find(r=>r.id===S.selected);
+  if(pin){pin.disabled=!selected||(!selected.type_override&&!canChooseType(selected));
+    pin.checked=selected?.type_override===true;pin.title=pin.checked&&displayedType(selected)!==selected.type
+      ?'Запрошенное закрепление не применено; снимите флажок':'';}
+  $('stitchType').disabled=!canChooseType(selected);$('stitchType').value=selected?displayedType(selected):'';
   const list=$('areaList'); list.replaceChildren(); S.regions.forEach(r=>{
     const card=document.createElement('article'); card.className='object-card';
     card.classList.toggle('selected',r.id===S.selected || S.group?.includes(r));
@@ -51,7 +73,6 @@ function drawAreas() {
     card.classList.toggle('isolated',S.isolated===r.id);
     card.append(thumb,sw,name,label,iso); list.append(card); }); drawOverlay(); }
 function modifiesSelection(e) { return e.shiftKey || e.ctrlKey || e.metaKey; }
-
 // Membership follows the live editor objects across redraws. Only the primary
 // object owns handles and the stitch inspector. A new file clears both.
 function chooseRegions(hits,event,frame) {
@@ -73,14 +94,13 @@ function chooseRegions(hits,event,frame) {
   S.group=group;
   S.selected=active?.id??null;
   if (active) {
-    $('stitchType').value=active.type;
     $('angleValue').textContent=active.angle+'°';
   } else $('angleValue').textContent='—';
   drawAreas(); drawDial();
 }
 function toggleArea(id) {
   const r = S.regions.find(x => x.id === id); if (!r) return;
-  S.group=[r]; r.enabled = !r.enabled; S.selected = id; $('stitchType').value = r.type;
+  S.group=[r]; r.enabled = !r.enabled; S.selected = id;
   $('angleValue').textContent = `${r.angle}°`; drawAreas(); renderNow(); } 
 function contourVertex(p,r) {
   let best=null, dist=10/renderer.getView().scale;
@@ -128,7 +148,6 @@ function initObjectPicker() {
   document.querySelector('.panel-note span:last-child').textContent=
     'Клик/рамка · Shift/Ctrl группа · пробел панорама · колесо зум · □ размер от левого верха';
 }
-
 function marquee(start) {
   const p=worldPoint(start);
   function move(e) {
@@ -149,7 +168,6 @@ function marquee(start) {
   }
   return {move,end};
 }
-
 function handleGesture(r,key,point) {
   const had=Object.hasOwn(r,key), original=r[key];
   let changed=false;
@@ -171,7 +189,6 @@ function handleGesture(r,key,point) {
   }
   return {move,end};
 }
-
 // Bind editing only to a complete SVG polygon. A visible fragment cannot
 // safely stand in for its hidden source. Keep eligibility out of the payload.
 const editableFills=new WeakSet();
@@ -218,7 +235,6 @@ function registerEditableFills(plan) {
     if (samePolygon(r.thumbnail[0],source)) editableFills.add(r);
   }
 }
-
 function drawEditNodes(ctx) {
   const r=S.regions.find(x=>x.id===S.selected);
   if (!r || !editableFills.has(r)) return;
@@ -421,7 +437,6 @@ function bindCanvasPointer() {
   d.onpointerup=e=>finish(false,e);
   d.onpointercancel=d.onlostpointercapture=e=>finish(true,e);
 }
-
 // W23: изоляция области (подсветка карточки) и панель пропусков из W20 (stats.skipped)
 const SKIP_REASONS={empty_area:'пустая область',no_stitches:'нет стежков'};
 function isolateRegion(id){ S.isolated = S.isolated===id ? null : id; drawAreas(); }

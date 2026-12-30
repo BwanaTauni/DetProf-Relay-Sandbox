@@ -101,7 +101,7 @@ async function refreshPlan(signal, pendingKey) {
     }
   }
   S.thumbFrame = {width: plan.width, height: plan.height};
-  setPlan(plan, true); drawAreas(); }
+  setPlan(plan, true); syncAutoTypes(plan); drawAreas(); }
 async function loadDemo() {
   S.regions = demoRegions.map(r => ({...r})); S.spools = [0, 1, 2];
   setPlan(demoPlan()); S.thumbFrame = {width: S.width, height: S.height};
@@ -237,7 +237,7 @@ async function renderNow(finalQuality = false) {
   const payload = requestData(), pendingKey = machineDataKey(payload);
   const high = finalQuality || S.viewMode === 'dst' || payload.quality === 'high';
   S.machineKey = null; window.reviewB?.(); $('techSummary').textContent='Расчёт…';
-  status(S.viewMode === 'dst' ? 'Идёт расчёт машинного плана…' : 'Идёт расчёт стежков...');
+  syncAutoTypes({regions:[]}); drawAreas(); status(S.viewMode==='dst'?'Идёт расчёт плана…':'Идёт расчёт стежков...');
   if (S.server) {
     try {
       const result = await runJob('render', {...payload, quality: high ? 'high' : 'fast', final_quality: high}, ctrl.signal);
@@ -399,7 +399,7 @@ function bind() {
   ['material', 'texture', 'density', 'pullComp'].forEach(id =>
     $(id).onchange = () => renderNow().catch(e => status(e.message)));
   $('stitchType').onchange = () => { const r = S.regions.find(x => x.id === S.selected);
-    if (r) { r.type = $('stitchType').value; renderNow(); } };
+    if (setStitchType(r,$('stitchType').value)) { drawAreas(); renderNow(); } else drawAreas(); };
   $('density').oninput = e => $('densityValue').textContent = `${e.target.value} px`;
   $('pullComp').oninput = e => $('pullValue').textContent = `${e.target.value} мм`;
   window.addEventListener('pagehide', cancelRender);

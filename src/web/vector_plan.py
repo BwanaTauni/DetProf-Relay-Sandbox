@@ -73,6 +73,20 @@ def _valid_rings(raw):
     return rings
 
 
+def _explicit_pin(old, target, by_piece):
+    """Only carry an explicit choice across a one-to-one source-piece mapping."""
+    key = (target.shape_id, target.piece_index)
+    if target.piece_index < 0 or len(by_piece.get(key, ())) != 1:
+        return None
+    matches = [(r, item) for r, item in old if (r.shape_id, r.piece_index) == key]
+    if len(matches) != 1:
+        return None
+    src, item = matches[0]
+    if src.color_id != target.color_id or not isinstance(item, dict):
+        return None
+    return item if item.get("type_override") is True else None
+
+
 def _scaled_settings(base: StitchPlan, fresh: StitchPlan,
                      payload: dict[str, object]) -> tuple[dict[str, object], int]:
     """Map browser settings from the declared thumbnail frame to the fresh plan.
@@ -150,6 +164,10 @@ def _scaled_settings(base: StitchPlan, fresh: StitchPlan,
             continue
         _, item = min(candidates, key=lambda pair: _distance(pair[0], target, sx, sy))
         value = dict(item); value.pop("thumbnail", None)
+        value.pop("type_override", None)
+        pin = _explicit_pin(old, target, by_piece)
+        if pin is not None and payload.get("digitizer_mode") == "auto":
+            value.update(type=pin.get("type"), type_override=True)
         if target.rid in edits:
             value["thumbnail"] = edits[target.rid]
         mapped[str(target.rid)] = value

@@ -161,6 +161,16 @@ def _stable_neighbours(records, applied, disabled, fragmented):
     return stable
 
 
+def _pinned_mode(item, fragmented):
+    """A UI selection is explicit only for an unambiguous supported region."""
+    if fragmented or item.get("type_override") is not True:
+        return None
+    mode = item.get("type")
+    allowed = ("tatami", "satin_straight", "satin_curved", "diamonds",
+               "basketweave", "wave", "circles", "cross", "bean_outline", "satin_dot", "disabled")
+    return mode if mode in allowed else None
+
+
 def _selected_regions(plan, payload):
     """Apply enable, stitch-style, angle, and polygon edits to fresh regions.
 
@@ -193,7 +203,8 @@ def _selected_regions(plan, payload):
     for region in plan.regions:
         item=_item(region); key=(region.shape_id,region.piece_index)
         originals.setdefault(key,(region,item))
-        manual_disabled=(not auto and str(item.get("type",region.mode))=="disabled")
+        manual_disabled=(str(item.get("type",region.mode))=="disabled" if not auto
+                         else _pinned_mode(item,key in fragmented)=="disabled")
         if not item.get("enabled",not region.is_background) or manual_disabled:
             if region.piece_index>=0: disabled.add(key)
             changed=True
@@ -253,6 +264,7 @@ def _selected_regions(plan, payload):
         sources_updated=_sources_with_edits(sources,applied)
         stable = _stable_neighbours(records, applied, disabled, fragmented)
         out=[]
+        rebuilt_fragmented=fragmented_piece_keys(regions2,sources_updated or sources)
         for r in regions2:
             orig,item=originals.get((r.shape_id,r.piece_index),(r,{}))
             if (r.shape_id, r.piece_index) in stable:
@@ -261,7 +273,8 @@ def _selected_regions(plan, payload):
                 if candidate == orig:
                     r = orig
             if auto:
-                mode=r.mode
+                key=(r.shape_id,r.piece_index)
+                mode=_pinned_mode(item,key in fragmented or key in rebuilt_fragmented) or r.mode
             else:
                 mode=str(item.get("type",orig.mode))
                 if mode=="disabled": continue
@@ -280,6 +293,8 @@ def _selected_regions(plan, payload):
                 rejected_rids.add(region.rid)
             mode=(__import__("src.embroidery.plan_helpers",fromlist=["classify_auto_region"])
                   .classify_auto_region(edited) if auto else str(item.get("type",region.mode)))
+            if auto:
+                mode=_pinned_mode(item,key in fragmented) or mode
             if mode!="disabled":
                 angle=math.radians(float(item.get("angle",math.degrees(region.stitch_angle))))
                 updated.append(replace(edited,mode=mode,stitch_angle=angle))
