@@ -171,5 +171,130 @@ class TatamiScaleTests(unittest.TestCase):
                                delta=0.35 * _mean_len_mm(plans[1.0]))
 
 
+class PullOverrideTests(unittest.TestCase):
+    def _bar(self, size=12):
+        state = ApiState()
+        svg = ('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20">'
+               '<rect x="8" y="6" width="4" height="8" fill="#aa0000"/></svg>')
+        data = load_file(state, {"filename": "bar.svg", "file": svg})
+        r = data["regions"][0]
+        r.update(type="satin_straight", angle=0)
+        payload = dict(quality="high", width_mm=size, height_mm=size, density=2,
+                       fabric="felt_chevron", format="DST", regions={str(r["id"]): r},
+                       thumbnail_frame={"width": state.plan.width, "height": state.plan.height})
+        return state, payload
+
+    def _export_measure(self, state, payload):
+        import base64
+        from io import BytesIO
+        from unittest.mock import patch
+        from pyembroidery import EmbPattern, STITCH, COMMAND_MASK
+        from pyembroidery.DstReader import read
+        from src.embroidery import plan_helpers
+        from src.web.api import export, plan_data
+
+        actual_comp = []
+        grid_config = plan_helpers._grid_config
+
+        def capture(cfg):
+            grid, scale, push = grid_config(cfg)
+            actual_comp.append((grid.pull_comp * scale.mm_per_px, push))
+            return grid, scale, push
+
+        with patch.object(plan_helpers, "_grid_config", side_effect=capture):
+            blob = base64.b64decode(export(state, payload)["data"])
+        pattern = EmbPattern()
+        read(BytesIO(blob), pattern, {})
+        decoded = [(int(x), -int(y)) for x, y, c in pattern.stitches if c & COMMAND_MASK == STITCH]
+        plan = plan_data(state)
+        expected = [(e[3], e[4]) for e in plan["machine_events"] if e[0] in ("stitch", "underlay")]
+        self.assertEqual(decoded, expected)
+        self.assertGreater(state.last_plan.regions[0].area * state.last_plan.scale.mm_per_px**2, 12)
+        self.assertEqual(state.last_plan.scale.mm_per_px, .1)
+        rid = plan["regions"][0]["id"]
+        interior = [e[3] for e in plan["machine_events"] if e[0] == "stitch" and
+                    e[6] == rid and e[8] == "stitch" and not e[9] and abs(e[4]) < 15]
+        self.assertTrue(interior)
+        return blob, (min(interior), max(interior)), actual_comp[-1], len(decoded)
+
+    def test_explicit_pull_and_reset_actual_dst(self):
+        state, base = self._bar()
+        default = self._export_measure(state, dict(base, pull_comp=.45))
+        zero = self._export_measure(state, dict(base, pull_comp=0, pull_comp_override=True))
+        medium = self._export_measure(state, dict(base, pull_comp=.60, pull_comp_override=True))
+        reset = self._export_measure(state, dict(base, pull_comp=.60, pull_comp_override=False))
+        self.assertEqual(default, reset)
+        for result, endpoints, pull in ((default, (-30, 28), .75), (zero, (-22, 20), 0),
+                                        (medium, (-28, 26), .60)):
+            self.assertEqual(result[1], endpoints)
+            self.assertAlmostEqual(result[2][0], pull, places=9)
+            self.assertAlmostEqual(result[2][1], .18, places=9)
+            self.assertEqual(result[3], 170)
+        self.assertNotEqual(default[0], zero[0])
+        self.assertNotEqual(zero[0], medium[0])
+
+    def test_manual_pull_validation_and_legacy_behavior(self):
+        state, base = self._bar()
+
+        def run(**settings):
+            return render_vector_plan(state.plan, dict(base, **settings), state.source_url)
+
+        default = run(pull_comp=.45)
+        for flag in (False, None, "true", 1):
+            self.assertEqual(default.stitches, run(pull_comp=0, pull_comp_override=flag).stitches)
+        for value in (None, "bad", float("nan"), float("inf"), -.1, 1.51):
+            with self.subTest(value=value), self.assertRaises(ValueError):
+                run(pull_comp=value, pull_comp_override=True)
+        with self.assertRaises(ValueError):
+            run(pull_comp_override=True)
+        base.pop("fabric")
+        self.assertEqual(run(pull_comp=0).stitches, run(pull_comp=.6, pull_comp_override=False).stitches)
+        self.assertNotEqual(run(pull_comp=0, pull_comp_override=True).stitches, run(pull_comp=0).stitches)
+
+    def test_small_satin_cap_retained(self):
+        state, base = self._bar(size=4)
+        legacy = render_vector_plan(state.plan, dict(base, pull_comp=.45), state.source_url)
+        explicit = render_vector_plan(state.plan, dict(base, pull_comp=.60, pull_comp_override=True),
+                                      state.source_url)
+        region = legacy.regions[0]
+        self.assertLess(region.area * legacy.scale.mm_per_px**2, 12)
+        self.assertTrue(legacy.stitches)
+        self.assertEqual(legacy.stitches, explicit.stitches)
+
+
+class PullOverrideUiTests(unittest.TestCase):
+    def test_pull_checkbox_and_slider_contract(self):
+        import shutil
+        import subprocess
+        node = shutil.which("node")
+        if not node:
+            self.skipTest("Node unavailable for pull control contract")
+        script = r"""
+const assert=require('assert'), fs=require('fs'), vm=require('vm');
+const source=fs.readFileSync('docs/app.js','utf8');
+const fields={pullComp:{value:'.45'},pullOverride:{checked:false},pullValue:{}};
+const $=id=>fields[id]||{value:'12'};
+let renders=0;
+const ctx=vm.createContext({$,S:{regions:[],spools:[]},currentLayer:()=> 'full',
+  renderNow(){renders++;return Promise.resolve();}});
+for(const [start,end] of [['function requestData()','function machineDataKey('],
+                          ['function bindPullControl()','function bind()']]){
+  vm.runInContext(source.slice(source.indexOf(start),source.indexOf(end)),ctx);}
+ctx.bindPullControl();
+assert.equal(fields.pullValue.textContent,'По ткани');
+assert.equal(ctx.requestData().pull_comp_override,false);
+fields.pullComp.value='0';fields.pullComp.oninput();
+assert.equal(ctx.requestData().pull_comp_override,true);
+assert.equal(ctx.requestData().pull_comp,0);assert.equal(fields.pullValue.textContent,'0 мм');
+fields.pullOverride.checked=false;fields.pullOverride.onchange();
+assert.equal(ctx.requestData().pull_comp_override,false);
+assert.equal(fields.pullValue.textContent,'По ткани');assert.equal(renders,1);
+fields.pullOverride.checked=true;fields.pullOverride.onchange();
+assert.equal(ctx.requestData().pull_comp_override,true);
+assert.equal(ctx.requestData().pull_comp,0);assert.equal(renders,2);
+"""
+        subprocess.run([node, "-e", script], cwd=Path(__file__).resolve().parents[1], check=True)
+
+
 if __name__ == "__main__":
     unittest.main()

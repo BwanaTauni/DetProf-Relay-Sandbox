@@ -1,16 +1,4 @@
 // Object cards, contour editing, and canvas overlays.
-function entryPoint(r,key){return r[key]||[r.bbox[key==='entry'?0:2],(r.bbox[1]+r.bbox[3])/2];}
-function drawEntryExit(){const c=$('overlay'),ctx=c.getContext('2d');
-  const r=S.regions.find(x=>x.id===S.selected);
-  if(!r)return;[['entry','#25d366'],['exit','#ff4655']].forEach(([k,color])=>{
-    const p=entryPoint(r,k);ctx.beginPath();ctx.arc(p[0],p[1],6/(S.dpr*S.zoom),0,Math.PI*2);
-    ctx.fillStyle=color;ctx.fill();ctx.strokeStyle='#fff';ctx.lineWidth=1/S.zoom;ctx.stroke();});}
-function nearestContour(r,p){let best=null,dist=Infinity;
-  (r.thumbnail||[]).forEach(ring=>ring.forEach((a,i)=>{
-  const b=ring[(i+1)%ring.length],dx=b[0]-a[0],dy=b[1]-a[1];
-  const t=Math.max(0,Math.min(1,((p.x-a[0])*dx+(p.y-a[1])*dy)/(dx*dx+dy*dy||1)));
-  const q=[a[0]+t*dx,a[1]+t*dy],d=Math.hypot(q[0]-p.x,q[1]-p.y);
-  if(d<dist){dist=d;best=q;}}));return best||[p.x,p.y];}
 function initFabricPreset(){const label=document.createElement('label');label.className='field';
   label.textContent='Ткань';const select=document.createElement('select');
   [['felt_chevron','Шеврон / фетр'],['cotton_twill','Хлопок / саржа'],
@@ -125,7 +113,7 @@ function initObjectPicker() {
     const ctx=$('overlay').getContext('2d');
     for(const r of S.group||[])if(S.regions.includes(r)&&r.id!==S.selected) drawSelectedContour(ctx,r);
     if (S.editContour) drawEditNodes(ctx);
-    else {drawEntryExit();drawResize(ctx);}
+    else drawResize(ctx);
     window.rectangleTool?.paint(ctx);
     if(S.box){
       const [x,y,u,v]=S.box;
@@ -137,7 +125,7 @@ function initObjectPicker() {
   initFabricPreset();
   const old=requestData;requestData=()=>({...old(),
     fabric:$('fabricPreset').value,digitizer_mode:$('digitizerMode').value,
-    // Box midpoints are drag targets only. Only a user-set handle may override the planned endpoint.
+    // No entry/exit handles until the planner can route them safely.
     regions:Object.fromEntries(S.regions.map(r=>[String(r.id),{...r}]))});
   const button=$('selectBox');
   button.textContent='◉ Выбор объекта';
@@ -146,7 +134,7 @@ function initObjectPicker() {
     button.textContent=button.classList.toggle('active')?'◉ Выбор объекта':'✥ Панорамирование';
   };
   document.querySelector('.panel-note span:last-child').textContent=
-    'Клик/рамка · Shift/Ctrl группа · пробел панорама · колесо зум · □ размер от левого верха';
+    'Клик/рамка · Shift/Ctrl группа · пробел панорама · колесо зум · □ размер от левого верха · ввод входа/выхода временно недоступен';
 }
 function marquee(start) {
   const p=worldPoint(start);
@@ -169,13 +157,13 @@ function marquee(start) {
   return {move,end};
 }
 function handleGesture(r,key,point) {
+  if (key!=='angle') return null;
   const had=Object.hasOwn(r,key), original=r[key];
   let changed=false;
   function move(e) {
     if (S.selected!==r.id || !S.regions.includes(r)) return renderer.cancelPointer();
     const p=point(e);
-    if (key==='angle') angleFromPoint(p.x,p.y);
-    else { r[key]=nearestContour(r,p); drawOverlay(); }
+    angleFromPoint(p.x,p.y);
     changed=true;
   }
   function end(cancel) {
@@ -396,11 +384,8 @@ function canvasTool(e) {
   if (box && !S.renderAbort && Math.hypot(p.x-box.x-box.w,p.y-box.y-box.h)*renderer.getView().scale<=9)
     return resizeTool(r,p,box);
   const [x,y,u,v]=r.bbox,a=r.angle*Math.PI/180;
-  const points={angle:[(x+u)/2+34*Math.cos(a),(y+v)/2+34*Math.sin(a)],
-    entry:entryPoint(r,'entry'),exit:entryPoint(r,'exit')};
-  const dist=k=>Math.hypot(points[k][0]-p.x,points[k][1]-p.y);
-  const key=Object.keys(points).sort((a,b)=>dist(a)-dist(b))[0];
-  if (dist(key)*renderer.getView().scale<=10) return handleGesture(r,key,worldPoint);
+  const angleDistance=Math.hypot((x+u)/2+34*Math.cos(a)-p.x,(y+v)/2+34*Math.sin(a)-p.y);
+  if (angleDistance*renderer.getView().scale<=10) return handleGesture(r,'angle',worldPoint);
   return marquee(e);
 }
 

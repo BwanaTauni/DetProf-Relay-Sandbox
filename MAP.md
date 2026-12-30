@@ -35,12 +35,12 @@ U emb_dst_io src/embroidery/dst_io.py - 383 -> raid:off bud:- entry:no nb:emb_pl
 U emb_shader src/embroidery/shader.py - 197 -> raid:off bud:- entry:no nb:emb_svg_io,emb_renderer,emb_cli
 U emb_renderer src/embroidery/renderer.py - 318 -> raid:off bud:- entry:no nb:emb_planner,emb_png_io,emb_satin,emb_shader,emb_cli
 U emb_cli src/embroidery/cli.py - 194 -> raid:off bud:- entry:yes nb:emb_planner,emb_renderer,emb_shader,emb_svg_io,emb_dst_io,emb_regions
-U web_api src/web/api.py - 441 -> raid:off bud:- entry:no nb:emb_dst_io,emb_regions,emb_planner,emb_png_io,emb_renderer,emb_shader,emb_svg_io,emb_motifs,emb_satin,web_svg_replan,emb_machine_plan,web_drawing
+U web_api src/web/api.py - 434 -> raid:off bud:- entry:no nb:emb_dst_io,emb_regions,emb_planner,emb_png_io,emb_renderer,emb_shader,emb_svg_io,emb_motifs,emb_satin,web_svg_replan,emb_machine_plan,web_drawing
 U web_svg_replan src/web/svg_replan.py - 394 -> raid:off bud:- entry:no nb:web_api,web_vector_plan,emb_planner,emb_regions,web_drawing
 U web_vector_plan src/web/vector_plan.py - 201 -> raid:off bud:- entry:no nb:emb_planner,web_svg_replan,emb_regions
 U web_server src/web/server.py - 208 -> raid:off bud:- entry:yes nb:web_api,emb_planner
 U web_app docs/app.js - 450 -> raid:off bud:- entry:yes nb:-
-U web_editor docs/editor.js - 450 -> raid:off bud:- entry:no nb:-
+U web_editor docs/editor.js - 435 -> raid:off bud:- entry:no nb:-
 U web_canvas_render docs/canvas_render.js - 414 -> raid:off bud:- entry:no nb:-
 U emb_dst_routes src/embroidery/dst_routes.py - 364 -> raid:off bud:- entry:no nb:emb_satin,emb_planner,emb_regions
 U nodes_site_check src/nodes/site_check.py - 193 -> raid:off bud:- entry:no nb:site_rules

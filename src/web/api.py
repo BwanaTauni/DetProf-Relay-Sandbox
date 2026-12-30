@@ -4,7 +4,6 @@ from copy import copy, deepcopy
 from uuid import uuid4
 from src.web.drawing import add_rectangle, thread
 import base64, math, os, tempfile, re, xml.etree.ElementTree as ET
-from dataclasses import replace
 from pathlib import Path
 from src.embroidery.dst_io import export_dst, export_exp, export_pes
 from src.embroidery.machine_plan import (MachineExecutionPlan, Penetration, Jump, Trim,
@@ -89,22 +88,13 @@ def _region_json(regions) -> list[dict[str, object]]:
              "shape_id":r.shape_id,"thumbnail":[[list(p) for p in ring]
              for ring in (r.outline or _mask_rings(r))],
              "vector":_vector_json(r)} for r in regions]
-def _entry_exit_plan(plan, payload):
-    """Move each selected region's first and last stitches to serialized handles."""
-    settings=payload.get("regions",{}); stitches=list(plan.stitches)
-    for region in plan.regions:
-        item=settings.get(str(region.rid),{}) if isinstance(settings,dict) else {}
-        old=item.get("bbox",region.bbox)
-        for key,first in (("entry",True),("exit",False)):
-            point=item.get(key)
-            if not isinstance(point,(list,tuple)) or len(point)!=2: continue
-            ids=[i for i,s in enumerate(stitches) if s.region_id==region.rid]
-            if not ids: continue
-            index=ids[0] if first else ids[-1]; stitch=stitches[index]
-            x=region.bbox[0]+(float(point[0])-old[0])*region.bw/max(1,old[2]-old[0])
-            y=region.bbox[1]+(float(point[1])-old[1])*region.bh/max(1,old[3]-old[1])
-            stitches[index]=stitch._replace(**({"x0":x,"y0":y} if first else {"x1":x,"y1":y}))
-    return replace(plan,stitches=tuple(stitches))
+def _reject_entry_exit(payload):
+    """Until routing supports handles, reject explicit requests without altering A or B."""
+    settings = payload.get("regions", {})
+    if isinstance(settings, dict):
+        for rid, item in settings.items():
+            if isinstance(item, dict) and item.get("enabled", True) and ("entry" in item or "exit" in item):
+                raise ValueError(f"entry_exit_unsupported: region {rid}; manual routing is temporarily unavailable")
 def _svg_mm_size(text: str, width: int, height: int) -> tuple[float, float]:
     """Use declared physical SVG dimensions, otherwise normalize long side to 90 mm."""
     root = ET.fromstring(_sanitize_svg(text)); units = {"mm": 1., "cm": 10., "in": 25.4,
@@ -196,14 +186,14 @@ def _png_bytes(plan: StitchPlan, material: str, texture: str,
         return path.read_bytes()
 def _edited_plan_for_quality(state: ApiState, payload: dict[str, object],
                               quality: str) -> tuple[StitchPlan, float, float]:
-    """Use exactly the same geometry, edited handles and sizing for preview and export."""
+    """Use exactly the same geometry and sizing for preview and export."""
     base = state.plan
     width_mm = float(payload.get("width_mm", base.width * _plan_mm_per_px(base)))
     height_mm = float(payload.get("height_mm", base.height * _plan_mm_per_px(base)))
     factor = motif_quality_scale(width_mm, height_mm, quality)
     plan_payload = {**payload, "width_mm": width_mm * factor,
                     "height_mm": height_mm * factor, "final_quality": quality == "high"}
-    plan = _entry_exit_plan(_render_plan(base, plan_payload, state.source_url), plan_payload)
+    plan = _render_plan(base, plan_payload, state.source_url)
     return plan, width_mm, height_mm
 
 
@@ -241,6 +231,7 @@ def _candidate(state, payload):
 
 
 def render(state, payload, cancel=None):
+    _reject_entry_exit(payload)
     if "drawing_v1" not in payload:
         return _render(state, payload, cancel)
     saved = state.snapshot
@@ -321,6 +312,7 @@ def _machine_items(machine: MachineExecutionPlan) -> list[list[object]]:
 
 def dst_preview(state: ApiState, payload: dict[str, object]) -> dict[str, object]:
     """Exact high-quality machine preview, constructed once directly from B."""
+    _reject_entry_exit(payload)
     if state.plan is None:
         raise ValueError("load a design first")
     if "drawing_v1" in payload:
@@ -406,6 +398,7 @@ def plan_data(state: ApiState) -> dict[str, object]:
             "machine_end_01mm": machine.end_xy, "progress": _plan_steps(state)}
 def export(state: ApiState, payload: dict[str, object], cancel=None) -> dict[str, object]:
     """Generate an embroidery file or operator text sheet as base64."""
+    _reject_entry_exit(payload)
     if "drawing_v1" in payload:
         original, saved = state, state.snapshot
         state = _candidate(state, payload)

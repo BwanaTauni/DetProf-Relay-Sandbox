@@ -296,5 +296,92 @@ assert.equal(ctx.requestData().pull_comp,0);assert.equal(renders,2);
         subprocess.run([node, "-e", script], cwd=Path(__file__).resolve().parents[1], check=True)
 
 
+
+class EntryExitSafetyTests(unittest.TestCase):
+    def setUp(self):
+        svg = ('<svg xmlns="http://www.w3.org/2000/svg" width="30mm" height="20mm" viewBox="0 0 30 20">'
+               '<path fill="#c22" fill-rule="evenodd" d="M1 1 H20 V19 H1 Z M5 5 H16 V15 H5 Z"/>'
+               '<rect x="22" y="2" width="6" height="16" fill="#2277cc"/></svg>')
+        self.state = ApiState()
+        result = load_file(self.state, {"filename": "route.svg", "file": svg})
+        self.region = result["regions"][0]
+        self.rid = str(self.region["id"])
+        self.payload = dict(width_mm=30, height_mm=20, regions={}, quality="high", format="DST")
+
+    def test_baseline_geometry_and_machine_bytes_unchanged(self):
+        import base64
+        from src.web import api
+        from src.embroidery.motifs import motif_quality_scale
+        s, q = self.state, self.payload
+        scale = motif_quality_scale(q["width_mm"], q["height_mm"], "high")
+        direct = render_vector_plan(s.plan, dict(q, width_mm=30*scale, height_mm=20*scale,
+                                                final_quality=True), s.source_url)
+        actual, width, _ = api._edited_plan_for_quality(s, q, "high")
+        self.assertTrue(actual.stitches)
+        self.assertEqual(direct.stitches, actual.stitches)
+        self.assertEqual(build_machine_plan(direct, width/direct.width).events,
+                         build_machine_plan(actual, width/actual.width).events)
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "baseline.dst"
+            export_dst(direct, path, width/direct.width)
+            self.assertEqual(path.read_bytes(), base64.b64decode(api.export(s, q)["data"]))
+
+    def test_reject_active_malformed_and_stale_before_any_state_change(self):
+        from src.web import api
+        s, q = self.state, self.payload
+        baseline = api.export(s, q)
+        self.assertTrue(s.snapshot and s.machine_cache and s.export_cache)
+        point = self.region["thumbnail"][0][0]
+        cases = ({self.rid: {"entry": point}}, {self.rid: {"exit": point}},
+                 {self.rid: {"entry": None}}, {self.rid: {"exit": ["bad"]}},
+                 {"999999": {"entry": point}})
+        for endpoint in (api.render, api.dst_preview, api.export):
+            for regions in cases:
+                before = vars(s).copy()
+                with self.subTest(endpoint=endpoint.__name__, regions=regions):
+                    with self.assertRaisesRegex(ValueError, "entry_exit_unsupported"):
+                        endpoint(s, dict(q, regions=regions))
+                    self.assertEqual(vars(s).keys(), before.keys())
+                    for key, value in before.items():
+                        self.assertIs(vars(s)[key], value)
+        self.assertEqual(api.export(s, q), baseline)
+
+    def test_disabled_manual_handles_are_inert(self):
+        from src.web import api
+        s, q = self.state, self.payload
+        disabled = dict(q, regions={self.rid: {"enabled": False}})
+        ignored = dict(q, regions={self.rid: {"enabled": False, "entry": None, "exit": ["bad"]}})
+        self.assertEqual(api.dst_preview(s, disabled), api.dst_preview(s, ignored))
+        self.assertEqual(api.export(s, disabled), api.export(s, ignored))
+
+    def test_canvas_no_endpoint_gesture_only_angle(self):
+        import shutil
+        import subprocess
+        node = shutil.which("node")
+        if not node:
+            self.skipTest("Node unavailable for handle contract")
+        script = r"""
+const assert=require('assert'), fs=require('fs'), vm=require('vm');
+const source=fs.readFileSync('docs/editor.js','utf8');
+const r={id:1,bbox:[0,0,100,100],angle:0};
+const ctx=vm.createContext({window:{}, spacePan:false, S:{viewMode:'line',regions:[r],selected:1},
+  $:()=>({classList:{contains:()=>true}}), renderer:{getView:()=>({scale:1})}, resizeBox:()=>null,
+  worldPoint:e=>e, modifiesSelection:()=>false, marquee:()=> 'marquee',
+  angleFromPoint:()=>{r.angle=42;}, renderNow:()=>Promise.resolve()});
+for(const [start,end] of [['function handleGesture(', '// Bind editing'],
+                          ['function canvasTool(', 'let spacePan=']]){
+  vm.runInContext(source.slice(source.indexOf(start),source.indexOf(end)),ctx);}
+assert.equal(ctx.handleGesture(r,'entry',e=>e),null);
+assert.equal(ctx.handleGesture(r,'exit',e=>e),null);
+assert.equal(ctx.canvasTool({x:0,y:50}),'marquee');
+assert.equal(ctx.canvasTool({x:100,y:50}),'marquee');
+const angle=ctx.canvasTool({x:84,y:50}); angle.move({x:80,y:60}); angle.end(false);
+assert.equal(r.angle,42);assert.ok(!('entry' in r)&&!('exit' in r));
+assert.ok(source.includes('временно недоступен'));
+assert.ok(!source.includes('drawEntryExit'));
+"""
+        subprocess.run([node, "-e", script], cwd=Path(__file__).resolve().parents[1], check=True)
+
+
 if __name__ == "__main__":
     unittest.main()

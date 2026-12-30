@@ -1,6 +1,6 @@
 {
  "wave": "CODE:tests/test_integration_scale.py,MAP.md",
- "opened": "2026-12-30T02:30:10+00:00",
+ "opened": "2026-12-30T03:25:43+00:00",
  "allow": [
   "tests/test_integration_scale.py",
   "MAP.md"
@@ -13,7 +13,7 @@
   "AGENT.md": "2c9f021dfc59ac68190073fab62aeecd911b6b04d535b5b13c5bbc7786e1a70a",
   "AGENTS.md": "d41e343a3d8cfd7954f0cbc552c4221407455776989dbea429d217e4ae86a0da",
   "CONSTITUTION.md": "cbadfe6762a4ce853093226a6d5c9821bdf8804a328a45966bdd67823d612b23",
-  "MAP.md": "ace398782e27969b7617362f053237b709bec837338416def4e1ddb07717ce47",
+  "MAP.md": "e4bc9eac6c7e87c2e7c5de9e80998c8ecd4c396ed59f9d796422a7b91d438126",
   "README.md": "5c52594ffcc8a8bc3228205ba2e5159fec856ab9cfddf7d7b75ff1e0c8c96f1f",
   "contracts/REGISTRY.json": "b3db3e60a72e3f5c6bbf5f7f7b3d5ff2a88f7753842a4bb37353046a5cf483c0",
   "demo/MAP.md": "fe291c088be149774ba9a98a2b976ba60de97011ef02628da143989bf8a9ee8b",
@@ -72,7 +72,7 @@
   "docs/app.js": "4dcf3f37c8edef4b5c48ce4b04b308e2606dff4ffc49f70136cf693246075f12",
   "docs/canvas_render.js": "64a3a2e7fbe9b58b08bb2f053ad062e89cd11feda04bbfbaf3616c5aa54d05b6",
   "docs/drawing.js": "e4afb0d3fda46a7e2af8578bdce2c9bc44dcc28b0322aa759843678a81c9ec2c",
-  "docs/editor.js": "2fe61106930dbcc6f98bdb821dd2a9b845843cf7aa15b8b473400d734e6182dd",
+  "docs/editor.js": "1820dd5a865142bfded6763d19d36235436d1229ffcbb469f39fb630ffab2080",
   "docs/index.html": "a3e5feaf8725e9cde5a978ffd671174e6f83c4a90ad6c47d24e98d99a3df091d",
   "docs/preflight.js": "21eaa548dace3f57016d87c42be5ea80a106dcfa62db7978137496614f6cba1a",
   "docs/style.css": "3797990ff116f6698ed88052e1dc658944a38880689e236362eee5c92bc31731",
@@ -161,7 +161,7 @@
   "src/web/admin.js": "b4a7dbb57847b3904c911b4e664ffe1feee9e8d103097374a109b4c9e25fa0e1",
   "src/web/admin_content.js": "e5f8b6ca55d0c4468f129ff41ca4a0982303cab0cd2b85d282a6c8d251c40bcf",
   "src/web/admin_data.js": "a0c9204717e424b3eaaf5361043bf2ae2ee178f282b6dfd0d5559a910b48efcb",
-  "src/web/api.py": "f4c84070751df2d15d9de7d97822b314dfd0013b19fb040a2152b5f3d5d0cba1",
+  "src/web/api.py": "6a552648ae9e3cb54677457e61c9f6817c299cb77d116fb888ffe131b93b9520",
   "src/web/app.js": "2777c937ceef5bf45a18284d246ed9b8ddda99bd4046fa509989e8e2aab33dc0",
   "src/web/blocks.js": "37bf69384923d6a52899d8cb5e1df31b1f978a03d6889d38b4392f748b9a9077",
   "src/web/config.js": "130e03887f86cb916662fc9672e73a8bba4b4b4e1d1585ee455a1d4dea13a9f6",
@@ -192,7 +192,7 @@
   "tests/test_feature_integrity.py": "f4e03e68a676419f6933bfc0583c398c71edcd8b0662d10b6f06481f2a52ef33",
   "tests/test_hole_links.py": "cc2e7e30e8779aa3b557fcbb086ef5a7369451f4bd79c50d2b2d09b8a1cc824f",
   "tests/test_illuminati_dst_iou.py": "f8d0ce46a39b05c224a1104803750cba205f5034aaaa7c4c911f73701797027b",
-  "tests/test_integration_scale.py": "debe857686cb43770d55a9d9ba24e1522e91ec712861311eb62bf323b8f2cc53",
+  "tests/test_integration_scale.py": "d3925124050ca3076b795ccb99a95ac46309e49df42bba105a0dbe40a817db4e",
   "tests/test_limits.py": "1c0c5a74da19ace8365dce05b32fc44fbd53d5cf6aae062f222ee9ccf9d181a2",
   "tests/test_machine_import.py": "02f51c1621bd49c7f97f86a30f085a4a5ad7f48b1635a096faaab6f13218441a",
   "tests/test_machine_plan.py": "350f85a73bac081a1889bfc5094e3d9d909a300595f3bfb3d9617128cc9304a7",
